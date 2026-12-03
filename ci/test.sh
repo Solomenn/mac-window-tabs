@@ -58,5 +58,13 @@ shot 07-detached
 state 07-detached
 say "after detach: Alpha group has $(python3 ci/state.py count Alpha) tabs (want 1), Beta group has $(python3 ci/state.py count Beta) (want 1)"
 
+# 窗口贴着菜单栏时，标签压在标题栏上；Finder 窗口也挂标签
+$B/DummyWin Gamma 520 430 480 300 green &
+open -a Finder ~
+sleep 4
+shot 08-top-and-finder
+state 08-top-and-finder
+say "top window Gamma tab=$(python3 ci/state.py tab Gamma)"
+
 cp ~/Library/Logs/WindowTabs.log $S/app.log 2>/dev/null
 exit 0
