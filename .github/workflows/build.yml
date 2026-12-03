@@ -43,7 +43,7 @@ jobs:
           git push -qf "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}" ci-shots-${{ matrix.os }}
 
       - name: 发布到 Releases
-        if: matrix.os == 'macos-15'
+        if: matrix.os == 'macos-26'
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
