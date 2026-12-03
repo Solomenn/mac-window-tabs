@@ -73,6 +73,14 @@ func axSetOrigin(_ e: AXUIElement, _ p: CGPoint) {
     if let v = AXValueCreate(.cgPoint, &origin) { AXUIElementSetAttributeValue(e, kAXPositionAttribute as CFString, v) }
 }
 
+// 按窗口自己的红色关闭按钮；程序有没保存的内容时，会照常弹出"是否保存"
+func axClose(_ e: AXUIElement) {
+    var value: CFTypeRef?
+    guard AXUIElementCopyAttributeValue(e, kAXCloseButtonAttribute as CFString, &value) == .success,
+          let v = value, CFGetTypeID(v) == AXUIElementGetTypeID() else { return }
+    AXUIElementPerformAction(v as! AXUIElement, kAXPressAction as CFString)
+}
+
 func axRaise(_ e: AXUIElement, pid: pid_t) {
     let app = AXUIElementCreateApplication(pid)
     AXUIElementSetAttributeValue(app, kAXFrontmostAttribute as CFString, kCFBooleanTrue)
@@ -135,16 +143,79 @@ final class TabBarView: NSView {
     var onClick: ((CGWindowID) -> Void)?
     var onDrop: ((CGWindowID, NSPoint) -> Void)?
     var onDragMove: ((CGWindowID, NSPoint) -> Void)?
+    var onClose: ((CGWindowID) -> Void)?
+    var onMenu: ((CGWindowID) -> NSMenu?)?
+    var onScroll: ((Int) -> Void)?              // 传入 +1：切到右边一个标签；-1：切到左边一个标签
 
     private var downIndex: Int?
+    private var downOnClose = false             // 按下的位置在关闭按钮上
     private var downPoint = NSPoint.zero
     private var dragging = false
     private var ghost: NSPanel?
+    private var hoverIndex: Int?                // 鼠标停在哪个标签上
+    private var hoverClose = false              // 鼠标停在那个标签的关闭按钮上
+    private var scrollSum: CGFloat = 0
+    private var lastScroll = Date.distantPast
 
     override func acceptsFirstMouse(for event: NSEvent?) -> Bool { true }
 
     func tabRect(_ i: Int) -> NSRect {
         NSRect(x: CGFloat(i) * tabWidth, y: 0, width: tabWidth - 2, height: bounds.height)
+    }
+
+    // 关闭按钮"×"在标签右端；当前标签一直显示，其他标签在鼠标停在上面时显示
+    func closeRect(_ i: Int) -> NSRect {
+        let r = tabRect(i)
+        return NSRect(x: r.maxX - 22, y: r.midY - 8, width: 16, height: 16)
+    }
+
+    func showsClose(_ i: Int) -> Bool { i < items.count && (items[i].active || hoverIndex == i) }
+
+    override func updateTrackingAreas() {
+        super.updateTrackingAreas()
+        for t in trackingAreas { removeTrackingArea(t) }
+        addTrackingArea(NSTrackingArea(rect: .zero, options: [.mouseMoved, .mouseEnteredAndExited, .activeAlways, .inVisibleRect],
+                                       owner: self, userInfo: nil))
+    }
+
+    override func mouseMoved(with event: NSEvent) { updateHover(convert(event.locationInWindow, from: nil)) }
+    override func mouseEntered(with event: NSEvent) { updateHover(convert(event.locationInWindow, from: nil)) }
+    override func mouseExited(with event: NSEvent) {
+        hoverIndex = nil
+        hoverClose = false
+        needsDisplay = true
+    }
+
+    private func updateHover(_ p: NSPoint) {
+        let i = index(at: p)
+        let onClose = i.map { closeRect($0).contains(p) } ?? false
+        if i != hoverIndex || onClose != hoverClose {
+            hoverIndex = i
+            hoverClose = onClose
+            needsDisplay = true
+        }
+    }
+
+    // 鼠标中键点标签：关闭这个标签的窗口
+    override func otherMouseDown(with event: NSEvent) {
+        guard event.buttonNumber == 2, let i = index(at: convert(event.locationInWindow, from: nil)) else { return }
+        onClose?(items[i].id)
+    }
+
+    // 右键点标签：弹出菜单
+    override func rightMouseDown(with event: NSEvent) {
+        guard let i = index(at: convert(event.locationInWindow, from: nil)), let menu = onMenu?(items[i].id) else { return }
+        NSMenu.popUpContextMenu(menu, with: event, for: self)
+    }
+
+    // 在标签栏上滚动滚轮：往下滚切到右边一个标签，往上滚切到左边一个标签；两次切换至少隔 0.15 秒
+    override func scrollWheel(with event: NSEvent) {
+        scrollSum += event.scrollingDeltaY
+        let step: CGFloat = event.hasPreciseScrollingDeltas ? 20 : 1
+        guard abs(scrollSum) >= step, Date().timeIntervalSince(lastScroll) > 0.15 else { return }
+        onScroll?(scrollSum < 0 ? 1 : -1)
+        scrollSum = 0
+        lastScroll = Date()
     }
 
     override func draw(_ dirtyRect: NSRect) {
@@ -171,8 +242,24 @@ final class TabBarView: NSView {
                 .foregroundColor: NSColor.black,
                 .paragraphStyle: style,
             ]
-            let textRect = NSRect(x: textX, y: r.midY - 8, width: max(0, r.maxX - 8 - textX), height: 16)
+            let textRect = NSRect(x: textX, y: r.midY - 8, width: max(0, r.maxX - 26 - textX), height: 16)
             (item.title as NSString).draw(in: textRect, withAttributes: attrs)
+
+            if showsClose(i) {
+                let c = closeRect(i)
+                if hoverIndex == i && hoverClose {
+                    NSColor(white: 0, alpha: 0.14).setFill()
+                    NSBezierPath(roundedRect: c, xRadius: 4, yRadius: 4).fill()
+                }
+                let x = NSBezierPath()
+                x.move(to: NSPoint(x: c.minX + 4.5, y: c.minY + 4.5))
+                x.line(to: NSPoint(x: c.maxX - 4.5, y: c.maxY - 4.5))
+                x.move(to: NSPoint(x: c.minX + 4.5, y: c.maxY - 4.5))
+                x.line(to: NSPoint(x: c.maxX - 4.5, y: c.minY + 4.5))
+                x.lineWidth = 1.4
+                NSColor(white: 0.25, alpha: 1).setStroke()
+                x.stroke()
+            }
         }
     }
 
@@ -188,7 +275,9 @@ final class TabBarView: NSView {
     private var tracker: Timer?
 
     override func mouseDown(with event: NSEvent) {
-        downIndex = index(at: convert(event.locationInWindow, from: nil))
+        let p = convert(event.locationInWindow, from: nil)
+        downIndex = index(at: p)
+        downOnClose = downIndex.map { showsClose($0) && closeRect($0).contains(p) } ?? false
         downPoint = NSEvent.mouseLocation
         dragging = false
         log("mouseDown index=\(downIndex.map(String.init) ?? "nil")")
@@ -206,7 +295,7 @@ final class TabBarView: NSView {
         guard let i = downIndex, i < items.count else { return }
         if NSEvent.pressedMouseButtons & 1 == 0 { finish(); return }
         let now = NSEvent.mouseLocation
-        if !dragging, hypot(now.x - downPoint.x, now.y - downPoint.y) > 4 {
+        if !dragging, !downOnClose, hypot(now.x - downPoint.x, now.y - downPoint.y) > 4 {
             dragging = true
             showGhost(items[i])
         }
@@ -225,6 +314,10 @@ final class TabBarView: NSView {
             ghost?.orderOut(nil)
             ghost = nil
             onDrop?(id, NSEvent.mouseLocation)
+        } else if downOnClose {
+            // 按下和松开都在关闭按钮上才关；按下后移出按钮再松开，什么也不做
+            let p = convert(window?.convertPoint(fromScreen: NSEvent.mouseLocation) ?? .zero, from: nil)
+            if closeRect(i).contains(p) { onClose?(id) }
         } else {
             onClick?(id)
         }
@@ -262,6 +355,7 @@ final class TabBarPanel: NSPanel {
         level = .normal
         hidesOnDeactivate = false
         isReleasedWhenClosed = false
+        acceptsMouseMovedEvents = true
         collectionBehavior = [.managed, .ignoresCycle, .fullScreenAuxiliary]
         contentView = bar
     }
@@ -292,6 +386,22 @@ final class Group {
     }
 }
 
+// MARK: - 菜单项：点了就执行 handler
+
+@MainActor
+final class ActionItem: NSMenuItem {
+    var handler: () -> Void = {}
+    @objc func run() { handler() }
+
+    static func make(_ title: String, enabled: Bool = true, _ handler: @escaping () -> Void) -> ActionItem {
+        let item = ActionItem(title: title, action: #selector(ActionItem.run), keyEquivalent: "")
+        item.target = item
+        item.handler = handler
+        item.isEnabled = enabled
+        return item
+    }
+}
+
 // MARK: - 主控制
 
 @MainActor
@@ -301,6 +411,7 @@ final class Controller: NSObject {
     var wins: [CGWindowID: Win] = [:]
     var titles: [CGWindowID: (String, Date)] = [:]
     var roomTries: [CGWindowID: Int] = [:]   // 每个窗口被往下挪过几次
+    var customNames: [CGWindowID: String] = [:]   // 用户在右键菜单里给标签改的名字
     var lastState = ""
     let myPid = getpid()
     let tabHeight: CGFloat = 26
@@ -357,6 +468,7 @@ final class Controller: NSObject {
         wins = scan()
         ax.keepOnly(Set(wins.keys))
         roomTries = roomTries.filter { wins[$0.key] != nil }
+        customNames = customNames.filter { wins[$0.key] != nil }
 
         for g in groups { g.members.removeAll { wins[$0] == nil } }
         for g in groups where g.members.isEmpty { g.panel.orderOut(nil) }
@@ -375,6 +487,12 @@ final class Controller: NSObject {
         g.panel.bar.onClick = { [weak self] id in self?.focus(id) }
         g.panel.bar.onDragMove = { [weak self] id, point in self?.hover(id, at: point) }
         g.panel.bar.onDrop = { [weak self] id, point in self?.drop(id, at: point) }
+        g.panel.bar.onClose = { [weak self] id in self?.close([id]) }
+        g.panel.bar.onMenu = { [weak self] id in self?.menu(for: id) }
+        g.panel.bar.onScroll = { [weak self, weak g] step in
+            guard let self, let g, let a = g.active, let i = g.members.firstIndex(of: a), g.members.count > 1 else { return }
+            self.focus(g.members[(i + step + g.members.count) % g.members.count])
+        }
         return g
     }
 
@@ -511,6 +629,7 @@ final class Controller: NSObject {
     }
 
     func title(_ id: CGWindowID) -> String {
+        if let name = customNames[id] { return name }
         if let cached = titles[id], Date().timeIntervalSince(cached.1) < 1 { return cached.0 }
         var t = ""
         if let w = wins[id], let e = ax.element(w) { t = axString(e, kAXTitleAttribute) ?? "" }
@@ -570,6 +689,19 @@ final class Controller: NSObject {
         let size = src.frame?.size ?? w.frame.size
         let target = target(for: id, at: p)
 
+        // 落点还在自己这排标签上：调整标签顺序（只有一个标签时什么也不做）
+        if target == nil, src.barRect.insetBy(dx: -8, dy: -8).contains(p) {
+            if src.members.count > 1, let from = src.members.firstIndex(of: id) {
+                let tw = src.panel.bar.tabWidth
+                let to = min(src.members.count - 1, max(0, Int((p.x - src.barRect.minX) / tw)))
+                src.members.remove(at: from)
+                src.members.insert(id, at: to)
+                log("reorder \(title(id)) \(from) -> \(to)")
+            }
+            tick()
+            return
+        }
+
         if target == nil && src.members.count == 1 {
             log("move \(title(id)) drop=\(p)")
             axSetOrigin(e, CGPoint(x: p.x - 30, y: p.y + tabHeight / 2))
@@ -595,6 +727,72 @@ final class Controller: NSObject {
             axRaise(e, pid: w.pid)
             g.quietUntil = Date().addingTimeInterval(0.6)
         }
+        tick()
+    }
+
+    // 关闭这些窗口：按每个窗口自己的关闭按钮
+    func close(_ ids: [CGWindowID]) {
+        for id in ids {
+            guard let w = wins[id], let e = ax.element(w) else { continue }
+            log("close \(title(id))")
+            axClose(e)
+        }
+    }
+
+    // 右键标签弹出的菜单
+    func menu(for id: CGWindowID) -> NSMenu? {
+        guard let g = groups.first(where: { $0.members.contains(id) }), let i = g.members.firstIndex(of: id) else { return nil }
+        let menu = NSMenu()
+        menu.autoenablesItems = false
+        let others = g.members.filter { $0 != id }
+        let right = Array(g.members[(i + 1)...])
+        menu.addItem(ActionItem.make("关闭标签") { [weak self] in self?.close([id]) })
+        menu.addItem(ActionItem.make("关闭其他标签", enabled: !others.isEmpty) { [weak self] in self?.close(others) })
+        menu.addItem(ActionItem.make("关闭右侧标签", enabled: !right.isEmpty) { [weak self] in self?.close(right) })
+        menu.addItem(ActionItem.make("关闭这一组") { [weak self] in self?.close(g.members) })
+        menu.addItem(.separator())
+        menu.addItem(ActionItem.make("重命名标签…") { [weak self] in self?.rename(id) })
+        menu.addItem(ActionItem.make("恢复原名", enabled: customNames[id] != nil) { [weak self] in
+            self?.customNames[id] = nil
+            self?.tick()
+        })
+        menu.addItem(.separator())
+        menu.addItem(ActionItem.make("从组里拆出来", enabled: g.members.count > 1) { [weak self] in self?.detach(id) })
+        return menu
+    }
+
+    func rename(_ id: CGWindowID) {
+        NSApp.activate(ignoringOtherApps: true)
+        let alert = NSAlert()
+        alert.messageText = "重命名标签"
+        let field = NSTextField(frame: NSRect(x: 0, y: 0, width: 260, height: 24))
+        field.stringValue = title(id)
+        alert.accessoryView = field
+        alert.addButton(withTitle: "确定")
+        alert.addButton(withTitle: "取消")
+        alert.window.initialFirstResponder = field
+        if alert.runModal() == .alertFirstButtonReturn {
+            let name = field.stringValue.trimmingCharacters(in: .whitespaces)
+            customNames[id] = name.isEmpty ? nil : name
+            log("rename -> \(name)")
+        }
+        tick()
+    }
+
+    // 从组里拆出来：窗口单独成组，摆在组的位置往右下错开 40 像素的地方
+    func detach(_ id: CGWindowID) {
+        guard let src = groups.first(where: { $0.members.contains(id) }), src.members.count > 1,
+              let w = wins[id], let e = ax.element(w), let f = src.frame else { return }
+        log("detach by menu \(title(id))")
+        src.members.removeAll { $0 == id }
+        src.parkedAt[id] = nil
+        if src.active == id, let next = src.members.first { show(src, next, raise: false) }
+        let g = makeGroup([id])
+        g.frame = f.offsetBy(dx: 40, dy: 40)
+        groups.append(g)
+        if let gf = g.frame { axSetFrame(e, gf) }
+        axRaise(e, pid: w.pid)
+        g.quietUntil = Date().addingTimeInterval(0.6)
         tick()
     }
 

@@ -59,6 +59,37 @@ shot 05-click-beta
 state 05-click-beta
 say "after click Beta: active=$(python3 -c "import json;print([g['active'] for g in json.load(open('/tmp/windowtabs-state.json'))['groups']])")"
 
+order() { python3 -c "import json;print([[t['title'] for t in g['tabs']] for g in json.load(open('/tmp/windowtabs-state.json'))['groups'] if len(g['tabs'])>1])"; }
+active() { python3 -c "import json;print([g['active'] for g in json.load(open('/tmp/windowtabs-state.json'))['groups']])"; }
+
+# 在标签栏上往下滚一格：切到右边一个标签（Beta 在最右，转回 Alpha）
+read AX AY < <(python3 ci/state.py tab Alpha)
+$B/Mouse scroll $AX $AY -3
+sleep 1.5
+shot 05b-scrolled
+say "after scroll: active=$(active) (want Alpha active)"
+
+# 鼠标停在不是当前的标签上：显示关闭按钮
+read BX BY < <(python3 ci/state.py tab Beta)
+$B/Mouse hover $BX $BY
+sleep 0.8
+shot 05c-hover-close
+
+# 在同一排里把 Beta 拖到 Alpha 前面：调整顺序
+read AX AY < <(python3 ci/state.py tab Alpha)
+read BX BY < <(python3 ci/state.py tab Beta)
+drag $BX $BY $((AX - 60)) $AY 05d-reorder
+sleep 1.5
+say "after reorder: order=$(order) (want Beta before Alpha)"
+
+# 右键标签：弹出菜单，截图后按 Esc 收起
+read AX AY < <(python3 ci/state.py tab Alpha)
+$B/Mouse rclick $AX $AY
+sleep 1
+shot 05e-menu
+$B/Mouse key 53 0 0
+sleep 0.5
+
 read BX BY < <(python3 ci/state.py tab Beta)
 drag $BX $BY 600 560 06-detach
 sleep 1.5
@@ -73,6 +104,20 @@ sleep 4
 shot 08-top-and-finder
 state 08-top-and-finder
 say "top window Gamma: tab center=$(python3 ci/state.py tab Gamma) frame=$(python3 -c "import json;print([g['frame'] for g in json.load(open('/tmp/windowtabs-state.json'))['groups'] if g['active']=='Gamma'])") (want tab y 38, window y 51)"
+
+# 点 Gamma 标签上的关闭按钮：Gamma 窗口关掉
+G=$(python3 -c "import json;[print(int(t['x']+t['w']-16),int(t['y']+t['h']/2)) for g in json.load(open('/tmp/windowtabs-state.json'))['groups'] for t in g['tabs'] if t['title']=='Gamma']")
+$B/Mouse click $G
+sleep 1.5
+shot 09-closed-gamma
+say "after close button: Gamma tabs=$(python3 ci/state.py count Gamma) (want 0)"
+
+# 鼠标中键点 Finder 标签：Finder 窗口关掉
+read FX FY < <(python3 ci/state.py tab runner)
+$B/Mouse mclick $FX $FY
+sleep 1.5
+shot 10-middle-closed-finder
+say "after middle click: Finder tabs=$(python3 ci/state.py count runner) (want 0)"
 
 cp ~/Library/Logs/WindowTabs.log $S/app.log 2>/dev/null
 exit 0
