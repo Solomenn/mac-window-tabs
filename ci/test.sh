@@ -22,11 +22,15 @@ drag() {  # drag 起点x 起点y 终点x 终点y 截图名前缀
 
 $B/DummyWin Alpha 30 260 440 300 red &
 $B/DummyWin Beta 550 160 440 300 blue &
+$B/DummyWin Delta 1010 -220 300 250 gray &
 sleep 3
 open $B/WindowTabs.app
 sleep 4
 shot 01-start
 state 01-start
+win() { python3 -c "import json;[print(t['win']) for g in json.load(open('/tmp/windowtabs-state.json'))['groups'] for t in g['tabs'] if t['title']=='$1']"; }
+say "Delta (left off-screen by old version) now at $(win Delta) (want x 80 or so, on screen)"
+ALPHA_WIN=$(win Alpha)
 say "start: Alpha=$(python3 ci/state.py tab Alpha) Beta=$(python3 ci/state.py tab Beta)"
 
 read AX AY < <(python3 ci/state.py tab Alpha)
@@ -36,14 +40,16 @@ sleep 1.5
 shot 03-grouped
 state 03-grouped
 say "after join: Alpha group has $(python3 ci/state.py count Alpha) tabs (want 2)"
+say "after join: Beta window $(win Beta), Alpha window $(win Alpha), Alpha before join $ALPHA_WIN (want all three equal)"
 # 拖着组里显示的窗口（Beta）的标题栏移动，看藏起来的 Alpha 会不会露出来
 read FX FY < <(python3 -c "import json;g=[g for g in json.load(open('/tmp/windowtabs-state.json'))['groups'] if g['active']=='Beta'][0]['frame'];print(int(g['x']+g['w']-60),int(g['y']+12))")
 $B/Mouse down $FX $FY
-for i in 1 2 3 4 5 6; do $B/Mouse move $((FX + 20*i)) $((FY + 15*i)); sleep 0.1; done
+for i in 1 2 3 4 5 6; do $B/Mouse move $((FX + 20*i)) $((FY + 15*i)); sleep 0.1; [ $i = 3 ] && shot 03b-moving-frame3; done
 shot 03b-moving-group
 $B/Mouse up $((FX + 120)) $((FY + 90))
 sleep 1
 state 03b-moved
+say "after moving group: Beta window $(win Beta), Alpha window $(win Alpha) (want equal, moved by 120,90)"
 
 read AX AY < <(python3 ci/state.py tab Alpha)
 $B/Mouse click $AX $AY
