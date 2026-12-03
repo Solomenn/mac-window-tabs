@@ -180,14 +180,30 @@ final class TabBarView: NSView {
         return (i >= 0 && i < items.count) ? i : nil
     }
 
+    // 按下标签后，每 0.02 秒看一次鼠标：
+    //   鼠标键还按着，且离按下的位置超过 4 像素 → 算拖动，半透明标签跟着鼠标走
+    //   鼠标键松开了 → 拖动过就算"放下"（交给 onDrop），没拖动过就算"点击"（交给 onClick）
+    // 不靠系统发来的"拖动""松开"消息，这些消息在有的 macOS 版本里发不到不在前台的程序
+    private var tracker: Timer?
+
     override func mouseDown(with event: NSEvent) {
         downIndex = index(at: convert(event.locationInWindow, from: nil))
         downPoint = NSEvent.mouseLocation
         dragging = false
+        log("mouseDown index=\(downIndex.map(String.init) ?? "nil")")
+        tracker?.invalidate()
+        let t = Timer(timeInterval: 0.02, target: self, selector: #selector(track), userInfo: nil, repeats: true)
+        RunLoop.main.add(t, forMode: .common)
+        tracker = t
     }
 
-    override func mouseDragged(with event: NSEvent) {
+    override func mouseDragged(with event: NSEvent) { track() }
+
+    override func mouseUp(with event: NSEvent) { finish() }
+
+    @objc private func track() {
         guard let i = downIndex, i < items.count else { return }
+        if NSEvent.pressedMouseButtons & 1 == 0 { finish(); return }
         let now = NSEvent.mouseLocation
         if !dragging, hypot(now.x - downPoint.x, now.y - downPoint.y) > 4 {
             dragging = true
@@ -196,10 +212,13 @@ final class TabBarView: NSView {
         ghost?.setFrameOrigin(NSPoint(x: now.x - 30, y: now.y - bounds.height / 2))
     }
 
-    override func mouseUp(with event: NSEvent) {
+    private func finish() {
+        tracker?.invalidate()
+        tracker = nil
         defer { downIndex = nil; dragging = false }
         guard let i = downIndex, i < items.count else { return }
         let id = items[i].id
+        log("finish dragging=\(dragging)")
         if dragging {
             ghost?.orderOut(nil)
             ghost = nil
@@ -455,7 +474,7 @@ final class Controller: NSObject {
             target.syncedFrame = fw.frame
             axRaise(e, pid: w.pid)
         } else {
-            log("move \(title(id)) members=\(src.members.count)")
+            log("move \(title(id)) members=\(src.members.count) drop=\(p) bars=\(groups.filter { $0 !== src }.map { $0.barRect })")
             if src.members.count > 1 {
                 src.members.removeAll { $0 == id }
                 groups.append(makeGroup([id]))

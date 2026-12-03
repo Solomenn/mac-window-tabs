@@ -10,7 +10,11 @@ permissions:
 
 jobs:
   build:
-    runs-on: macos-15
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [macos-15, macos-26, macos-27]
+    runs-on: ${{ matrix.os }}
     steps:
       - uses: actions/checkout@v4
 
@@ -33,12 +37,13 @@ jobs:
         run: |
           echo "${GITHUB_SHA}" > shots/sha.txt
           cd shots
-          git init -q -b ci-shots
+          git init -q -b ci-shots-${{ matrix.os }}
           git add -A
           git -c user.name="github-actions[bot]" -c user.email="github-actions[bot]@users.noreply.github.com" commit -qm "shots ${GITHUB_SHA}"
-          git push -qf "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}" ci-shots
+          git push -qf "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}" ci-shots-${{ matrix.os }}
 
       - name: 发布到 Releases
+        if: matrix.os == 'macos-15'
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
