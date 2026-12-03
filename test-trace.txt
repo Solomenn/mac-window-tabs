@@ -1,0 +1,196 @@
+++ dirname ci/test.sh
++ cd ci/..
++ S=shots
++ mkdir -p shots
++ B=build
++ build/DummyWin Alpha 30 260 440 300 red
++ sleep 3
++ build/DummyWin Beta 550 160 440 300 blue
++ open build/WindowTabs.app
++ sleep 4
++ shot 01-start
++ screencapture -x shots/01-start.png
++ state 01-start
++ cp /tmp/windowtabs-state.json shots/01-start.json
+++ python3 ci/state.py tab Alpha
+++ python3 ci/state.py tab Beta
++ say 'start: Alpha=136 167 Beta=656 267'
++ echo 'start: Alpha=136 167 Beta=656 267'
++ tee -a shots/result.txt
+start: Alpha=136 167 Beta=656 267
++ read AX AY
+++ python3 ci/state.py tab Alpha
++ read BX BY
+++ python3 ci/state.py tab Beta
++ drag 656 267 136 167 02-drag
++ build/Mouse down 656 267
++ for i in 1 2 3 4 5 6
++ X=570
++ Y=251
++ build/Mouse move 570 251
++ sleep 0.25
++ '[' 1 = 2 ']'
++ '[' 1 = 4 ']'
++ '[' 1 = 6 ']'
++ for i in 1 2 3 4 5 6
++ X=483
++ Y=234
++ build/Mouse move 483 234
++ sleep 0.25
++ '[' 2 = 2 ']'
++ shot 02-drag-frame2
++ screencapture -x shots/02-drag-frame2.png
++ for i in 1 2 3 4 5 6
++ X=396
++ Y=217
++ build/Mouse move 396 217
++ sleep 0.25
++ '[' 3 = 2 ']'
++ '[' 3 = 4 ']'
++ '[' 3 = 6 ']'
++ for i in 1 2 3 4 5 6
++ X=310
++ Y=201
++ build/Mouse move 310 201
++ sleep 0.25
++ '[' 4 = 2 ']'
++ '[' 4 = 4 ']'
++ shot 02-drag-frame4
++ screencapture -x shots/02-drag-frame4.png
++ for i in 1 2 3 4 5 6
++ X=223
++ Y=184
++ build/Mouse move 223 184
++ sleep 0.25
++ '[' 5 = 2 ']'
++ '[' 5 = 4 ']'
++ '[' 5 = 6 ']'
++ for i in 1 2 3 4 5 6
++ X=136
++ Y=167
++ build/Mouse move 136 167
++ sleep 0.25
++ '[' 6 = 2 ']'
++ '[' 6 = 4 ']'
++ '[' 6 = 6 ']'
++ shot 02-drag-frame6
++ screencapture -x shots/02-drag-frame6.png
++ build/Mouse up 136 167
++ sleep 1.5
++ shot 03-grouped
++ screencapture -x shots/03-grouped.png
++ state 03-grouped
++ cp /tmp/windowtabs-state.json shots/03-grouped.json
+++ python3 ci/state.py count Alpha
++ say 'after join: Alpha group has 2 tabs (want 2)'
++ echo 'after join: Alpha group has 2 tabs (want 2)'
++ tee -a shots/result.txt
+after join: Alpha group has 2 tabs (want 2)
++ read AX AY
+++ python3 ci/state.py tab Alpha
++ build/Mouse click 136 167
++ sleep 1.5
++ shot 04-click-alpha
++ screencapture -x shots/04-click-alpha.png
++ state 04-click-alpha
++ cp /tmp/windowtabs-state.json shots/04-click-alpha.json
+++ python3 -c 'import json;print([g['\''active'\''] for g in json.load(open('\''/tmp/windowtabs-state.json'\''))['\''groups'\'']])'
++ say 'after click Alpha: active=['\''Alpha'\'']'
++ echo 'after click Alpha: active=['\''Alpha'\'']'
++ tee -a shots/result.txt
+after click Alpha: active=['Alpha']
++ read BX BY
+++ python3 ci/state.py tab Beta
++ build/Mouse click 336 167
++ sleep 1.5
++ shot 05-click-beta
++ screencapture -x shots/05-click-beta.png
++ state 05-click-beta
++ cp /tmp/windowtabs-state.json shots/05-click-beta.json
+++ python3 -c 'import json;print([g['\''active'\''] for g in json.load(open('\''/tmp/windowtabs-state.json'\''))['\''groups'\'']])'
++ say 'after click Beta: active=['\''Beta'\'']'
++ echo 'after click Beta: active=['\''Beta'\'']'
++ tee -a shots/result.txt
+after click Beta: active=['Beta']
++ read BX BY
+++ python3 ci/state.py tab Beta
++ drag 336 167 600 560 06-detach
++ build/Mouse down 336 167
++ for i in 1 2 3 4 5 6
++ X=380
++ Y=232
++ build/Mouse move 380 232
++ sleep 0.25
++ '[' 1 = 2 ']'
++ '[' 1 = 4 ']'
++ '[' 1 = 6 ']'
++ for i in 1 2 3 4 5 6
++ X=424
++ Y=298
++ build/Mouse move 424 298
++ sleep 0.25
++ '[' 2 = 2 ']'
++ shot 06-detach-frame2
++ screencapture -x shots/06-detach-frame2.png
++ for i in 1 2 3 4 5 6
++ X=468
++ Y=363
++ build/Mouse move 468 363
++ sleep 0.25
++ '[' 3 = 2 ']'
++ '[' 3 = 4 ']'
++ '[' 3 = 6 ']'
++ for i in 1 2 3 4 5 6
++ X=512
++ Y=429
++ build/Mouse move 512 429
++ sleep 0.25
++ '[' 4 = 2 ']'
++ '[' 4 = 4 ']'
++ shot 06-detach-frame4
++ screencapture -x shots/06-detach-frame4.png
++ for i in 1 2 3 4 5 6
++ X=556
++ Y=494
++ build/Mouse move 556 494
++ sleep 0.25
++ '[' 5 = 2 ']'
++ '[' 5 = 4 ']'
++ '[' 5 = 6 ']'
++ for i in 1 2 3 4 5 6
++ X=600
++ Y=560
++ build/Mouse move 600 560
++ sleep 0.25
++ '[' 6 = 2 ']'
++ '[' 6 = 4 ']'
++ '[' 6 = 6 ']'
++ shot 06-detach-frame6
++ screencapture -x shots/06-detach-frame6.png
++ build/Mouse up 600 560
++ sleep 1.5
++ shot 07-detached
++ screencapture -x shots/07-detached.png
++ state 07-detached
++ cp /tmp/windowtabs-state.json shots/07-detached.json
+++ python3 ci/state.py count Alpha
+++ python3 ci/state.py count Beta
++ say 'after detach: Alpha group has 1 tabs (want 1), Beta group has 1 (want 1)'
++ echo 'after detach: Alpha group has 1 tabs (want 1), Beta group has 1 (want 1)'
++ tee -a shots/result.txt
+after detach: Alpha group has 1 tabs (want 1), Beta group has 1 (want 1)
++ open -a Finder /Users/runner
++ build/DummyWin Gamma 520 430 480 300 green
++ sleep 4
++ shot 08-top-and-finder
++ screencapture -x shots/08-top-and-finder.png
++ state 08-top-and-finder
++ cp /tmp/windowtabs-state.json shots/08-top-and-finder.json
+++ python3 ci/state.py tab Gamma
+++ python3 -c 'import json;print([g['\''frame'\''] for g in json.load(open('\''/tmp/windowtabs-state.json'\''))['\''groups'\''] if g['\''active'\'']=='\''Gamma'\''])'
++ say 'top window Gamma: tab center=626 38 frame=[{'\''h'\'': 302, '\''w'\'': 480, '\''x'\'': 520, '\''y'\'': 51}] (want tab y 38, window y 51)'
++ echo 'top window Gamma: tab center=626 38 frame=[{'\''h'\'': 302, '\''w'\'': 480, '\''x'\'': 520, '\''y'\'': 51}] (want tab y 38, window y 51)'
++ tee -a shots/result.txt
+top window Gamma: tab center=626 38 frame=[{'h': 302, 'w': 480, 'x': 520, 'y': 51}] (want tab y 38, window y 51)
++ cp /Users/runner/Library/Logs/WindowTabs.log shots/app.log
++ exit 0

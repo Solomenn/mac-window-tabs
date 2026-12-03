@@ -1,0 +1,6 @@
+start: Alpha=136 167 Beta=656 267
+after join: Alpha group has 2 tabs (want 2)
+after click Alpha: active=['Alpha']
+after click Beta: active=['Beta']
+after detach: Alpha group has 1 tabs (want 1), Beta group has 1 (want 1)
+top window Gamma: tab center=626 38 frame=[{'h': 302, 'w': 480, 'x': 520, 'y': 51}] (want tab y 38, window y 51)
