@@ -20,8 +20,8 @@ drag() {  # drag 起点x 起点y 终点x 终点y 截图名前缀
   $B/Mouse up "$3" "$4"
 }
 
-$B/DummyWin Alpha 120 260 620 420 red &
-$B/DummyWin Beta 860 200 620 420 blue &
+$B/DummyWin Alpha 30 260 440 300 red &
+$B/DummyWin Beta 550 160 440 300 blue &
 sleep 3
 open $B/WindowTabs.app
 sleep 4
@@ -52,7 +52,7 @@ state 05-click-beta
 say "after click Beta: active=$(python3 -c "import json;print([g['active'] for g in json.load(open('/tmp/windowtabs-state.json'))['groups']])")"
 
 read BX BY < <(python3 ci/state.py tab Beta)
-drag $BX $BY 1000 700 06-detach
+drag $BX $BY 600 560 06-detach
 sleep 1.5
 shot 07-detached
 state 07-detached
