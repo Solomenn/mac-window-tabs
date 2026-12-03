@@ -64,7 +64,7 @@ open -a Finder ~
 sleep 4
 shot 08-top-and-finder
 state 08-top-and-finder
-say "top window Gamma tab=$(python3 ci/state.py tab Gamma)"
+say "top window Gamma: tab center=$(python3 ci/state.py tab Gamma) frame=$(python3 -c "import json;print([g['frame'] for g in json.load(open('/tmp/windowtabs-state.json'))['groups'] if g['active']=='Gamma'])") (want tab y 38, window y 51)"
 
 cp ~/Library/Logs/WindowTabs.log $S/app.log 2>/dev/null
 exit 0

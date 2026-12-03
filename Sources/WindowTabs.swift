@@ -274,6 +274,7 @@ final class Controller: NSObject {
     var groups: [Group] = []
     var wins: [CGWindowID: Win] = [:]
     var titles: [CGWindowID: (String, Date)] = [:]
+    var roomTries: [CGWindowID: Int] = [:]   // 每个窗口被往下挪过几次
     var lastState = ""
     let myPid = getpid()
     let tabHeight: CGFloat = 26
@@ -314,6 +315,7 @@ final class Controller: NSObject {
         guard AXIsProcessTrusted() else { return }
         wins = scan()
         ax.keepOnly(Set(wins.keys))
+        roomTries = roomTries.filter { wins[$0.key] != nil }
 
         for g in groups { g.members.removeAll { wins[$0] == nil } }
         for g in groups where g.members.isEmpty { g.panel.orderOut(nil) }
@@ -348,15 +350,37 @@ final class Controller: NSObject {
         layoutBar(g, front: front)
     }
 
-    // 当前窗口上方有空位时，标签栏放在窗口上方；没有空位（例如窗口贴着菜单栏）时，标签栏压在标题栏上、让开左边的三个圆按钮
+    // 标签栏总是放在当前窗口的正上方，不压窗口自己的内容：
+    //   窗口上方有空位？
+    //     有 → 标签栏放在窗口上方
+    //     没有（例如窗口贴着菜单栏），且这个窗口被挪过不到 3 次 → 把窗口往下挪一个标签的高度、
+    //       高度减少同样多，腾出空位；下一次 tick() 再放标签栏
+    //     没有，且已经挪过 3 次还是没空位（例如全屏窗口挪不动） → 不显示标签栏
+    //   例：Edge 窗口顶边贴着菜单栏下沿（y = 25）→ 窗口被挪到 y = 51、高度少 26 → 标签栏放在 y = 25 到 51 之间
     func layoutBar(_ g: Group, front: Win) {
         let f = front.frame
+        let top = visibleTop(of: f)
+        if f.minY - tabHeight >= top - 1 {
+            roomTries[front.id] = 0
+        } else {
+            let tries = roomTries[front.id, default: 0]
+            g.panel.orderOut(nil)
+            g.lastOrder = nil
+            g.barRect = .zero
+            if tries < 3, let e = ax.element(front) {
+                roomTries[front.id] = tries + 1
+                let newTop = top + tabHeight
+                let moved = CGRect(x: f.minX, y: newTop, width: f.width, height: max(100, f.maxY - newTop))
+                log("make room \(title(front.id)) \(f) -> \(moved)")
+                axSetFrame(e, moved)
+                g.syncedFrame = nil
+            }
+            return
+        }
+
         let n = CGFloat(g.members.count)
-        let above = f.minY - tabHeight >= visibleTop(of: f) - 1
-        let startX = above ? f.minX + 6 : f.minX + 80
-        let room = max(80, above ? f.width - 12 : f.width - 160)
-        let tabW = floor(min(200, max(60, room / n)))
-        let rect = CGRect(x: startX, y: above ? f.minY - tabHeight : f.minY + 1, width: tabW * n, height: tabHeight)
+        let tabW = floor(min(200, max(60, max(80, f.width - 12) / n)))
+        let rect = CGRect(x: f.minX + 6, y: f.minY - tabHeight, width: tabW * n, height: tabHeight)
         g.barRect = rect
 
         let items = g.members.map { id in
