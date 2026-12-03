@@ -36,6 +36,14 @@ sleep 1.5
 shot 03-grouped
 state 03-grouped
 say "after join: Alpha group has $(python3 ci/state.py count Alpha) tabs (want 2)"
+# 拖着组里显示的窗口（Beta）的标题栏移动，看藏起来的 Alpha 会不会露出来
+read FX FY < <(python3 -c "import json;g=[g for g in json.load(open('/tmp/windowtabs-state.json'))['groups'] if g['active']=='Beta'][0]['frame'];print(int(g['x']+g['w']-60),int(g['y']+12))")
+$B/Mouse down $FX $FY
+for i in 1 2 3 4 5 6; do $B/Mouse move $((FX + 20*i)) $((FY + 15*i)); sleep 0.1; done
+shot 03b-moving-group
+$B/Mouse up $((FX + 120)) $((FY + 90))
+sleep 1
+state 03b-moved
 
 read AX AY < <(python3 ci/state.py tab Alpha)
 $B/Mouse click $AX $AY

@@ -5,9 +5,9 @@
 // 程序每 0.1 秒做一次 tick()，按时间顺序：
 //   1. scan() 列出屏幕上所有普通窗口（位置、大小、前后顺序）
 //   2. 已经关掉的窗口从它所在的组里删掉；新出现的窗口各自成为只有一个成员的组
-//   3. 每个组里最靠前的窗口是"当前窗口"；当前窗口被移动或缩放过时，
-//      组里其余窗口被挪到和它一样的位置、一样的大小
-//   4. 把这个组的标签栏放到当前窗口头顶
+//   3. 每个组只有一个窗口（active）摆在组的位置上，其余窗口挪到屏幕右下角藏起来；
+//      点哪个标签，哪个窗口就摆回组的位置上
+//   4. 把这个组的标签栏放到 active 窗口头顶
 
 import Cocoa
 import ApplicationServices
@@ -134,6 +134,7 @@ final class TabBarView: NSView {
     var tabWidth: CGFloat = 160 { didSet { needsDisplay = true } }
     var onClick: ((CGWindowID) -> Void)?
     var onDrop: ((CGWindowID, NSPoint) -> Void)?
+    var onDragMove: ((CGWindowID, NSPoint) -> Void)?
 
     private var downIndex: Int?
     private var downPoint = NSPoint.zero
@@ -210,6 +211,7 @@ final class TabBarView: NSView {
             showGhost(items[i])
         }
         ghost?.setFrameOrigin(NSPoint(x: now.x - 30, y: now.y - bounds.height / 2))
+        if dragging { onDragMove?(items[i].id, now) }
     }
 
     private func finish() {
@@ -268,19 +270,24 @@ final class TabBarPanel: NSPanel {
     override var canBecomeMain: Bool { false }
 }
 
-// MARK: - 组：叠在同一个位置、共用一排标签的几个窗口
+// MARK: - 组：共用一排标签的几个窗口
+// 只有 active 这个窗口摆在组的位置（frame）上；其余窗口挪到屏幕右下角藏起来。
+// 这样拖动 active 窗口时，没有别的窗口需要跟着走。
 
 @MainActor
 final class Group {
     var members: [CGWindowID]
-    var active: CGWindowID?          // 组里最靠前的窗口
-    var syncedFrame: CGRect?         // 上次把组员对齐时用的位置和大小
+    var active: CGWindowID?          // 摆在组的位置上、显示出来的那个窗口；新建的组里是唯一的成员
+    var frame: CGRect?               // 组的位置和大小，左上角为原点；跟着 active 窗口的位置和大小走
+    var quietUntil = Date.distantPast // 程序自己刚换过 active 窗口；到这个时间之前，不根据窗口前后顺序再换
+    var parkedAt: [CGWindowID: Date] = [:]  // 每个藏起来的窗口上次被挪去右下角的时间
     var barRect = CGRect.zero        // 标签栏的位置，左上角为原点
     var lastOrder: (CGWindowID, Int)?
     let panel: TabBarPanel
 
     init(_ members: [CGWindowID]) {
         self.members = members
+        active = members.first
         panel = TabBarPanel()
     }
 }
@@ -298,10 +305,25 @@ final class Controller: NSObject {
     let myPid = getpid()
     let tabHeight: CGFloat = 26
     var timer: Timer?
+    let highlight: NSPanel
 
     override init() {
         ax = AXCache()
+        highlight = NSPanel(contentRect: .zero, styleMask: [.borderless, .nonactivatingPanel], backing: .buffered, defer: false)
         super.init()
+        highlight.isOpaque = false
+        highlight.backgroundColor = .clear
+        highlight.hasShadow = false
+        highlight.level = .floating
+        highlight.ignoresMouseEvents = true
+        highlight.hidesOnDeactivate = false
+        let v = NSView()
+        v.wantsLayer = true
+        v.layer?.backgroundColor = NSColor.systemBlue.withAlphaComponent(0.18).cgColor
+        v.layer?.borderColor = NSColor.systemBlue.cgColor
+        v.layer?.borderWidth = 4
+        v.layer?.cornerRadius = 10
+        highlight.contentView = v
     }
 
     func start() {
@@ -349,24 +371,87 @@ final class Controller: NSObject {
 
     func makeGroup(_ members: [CGWindowID]) -> Group {
         let g = Group(members)
+        g.frame = members.first.flatMap { wins[$0]?.frame }
         g.panel.bar.onClick = { [weak self] id in self?.focus(id) }
+        g.panel.bar.onDragMove = { [weak self] id, point in self?.hover(id, at: point) }
         g.panel.bar.onDrop = { [weak self] id, point in self?.drop(id, at: point) }
         return g
     }
 
+    // 每次 tick() 对每个组按顺序做：
+    //   1. active 窗口被关掉了？ → 组里第一个窗口成为 active，摆到组的位置上
+    //   2. 别的组员跑到了 active 窗口前面（例如在程序坞里点了它的程序）？ → 它成为 active，摆到组的位置上
+    //   3. active 窗口被移动或缩放过？ → 组的位置跟着改
+    //   4. 不是 active 的组员还没在右下角？ → 挪过去（同一个窗口 1 秒内只挪一次）
+    //   5. 把标签栏放到 active 窗口头顶
     func update(_ g: Group) {
         let ms = g.members.compactMap { wins[$0] }
-        guard let front = ms.min(by: { $0.z < $1.z }) else { return }
-        g.active = front.id
+        guard let first = ms.first else { return }
+        let quiet = Date() < g.quietUntil
 
-        // 当前窗口被移动或缩放过：其余组员跟着挪到同样的位置、同样的大小
-        if ms.count > 1, g.syncedFrame != front.frame {
-            for m in ms where m.id != front.id && m.frame != front.frame {
-                if let e = ax.element(m) { axSetFrame(e, front.frame) }
+        if g.active.flatMap({ wins[$0] }) == nil || !g.members.contains(g.active!) {
+            show(g, first.id, raise: false)
+            return
+        }
+        guard let front = wins[g.active!] else { return }
+
+        if !quiet, let other = ms.filter({ $0.id != front.id }).min(by: { $0.z < $1.z }), other.z < front.z {
+            log("came to front \(title(other.id))")
+            show(g, other.id, raise: false)
+            return
+        }
+
+        if !quiet, g.frame != front.frame, !isParked(front.frame) { g.frame = front.frame }
+
+        if !quiet {
+            for m in ms where m.id != front.id && !isParked(m.frame) {
+                if let t = g.parkedAt[m.id], Date().timeIntervalSince(t) < 1 { continue }
+                park(m)
+                g.parkedAt[m.id] = Date()
             }
-            g.syncedFrame = front.frame
         }
         layoutBar(g, front: front)
+    }
+
+    // 把窗口 id 摆到组的位置上、成为 active；原来的 active 窗口挪去右下角
+    func show(_ g: Group, _ id: CGWindowID, raise: Bool) {
+        guard let w = wins[id], let e = ax.element(w) else { return }
+        let old = g.active
+        if let f = g.frame { axSetFrame(e, f) } else { g.frame = w.frame }
+        if raise { axRaise(e, pid: w.pid) }
+        g.active = id
+        g.quietUntil = Date().addingTimeInterval(0.6)
+        if let o = old, o != id, g.members.contains(o), let ow = wins[o] {
+            park(ow)
+            g.parkedAt[o] = Date()
+        }
+    }
+
+    // 右下角：窗口左上角放在屏幕可用区域右下角往里 1 像素的地方，整个窗口几乎都在屏幕外
+    func parkPoint() -> CGPoint {
+        guard let s = NSScreen.screens.first else { return .zero }
+        let vf = s.visibleFrame
+        return CGPoint(x: vf.maxX - 1, y: primaryHeight() - vf.minY - 1)
+    }
+
+    func isParked(_ f: CGRect) -> Bool {
+        let p = parkPoint()
+        return f.minX >= p.x - 150 && f.minY >= p.y - 150
+    }
+
+    func park(_ w: Win) {
+        guard let e = ax.element(w) else { return }
+        axSetOrigin(e, parkPoint())
+    }
+
+    // 退出时：藏起来的窗口都摆回组的位置上
+    func restoreAll() {
+        for g in groups {
+            guard let f = g.frame else { continue }
+            for id in g.members where id != g.active {
+                if let w = wins[id], let e = ax.element(w) { axSetFrame(e, f) }
+            }
+        }
     }
 
     // 标签栏总是放在当前窗口的正上方，不压窗口自己的内容：
@@ -392,7 +477,6 @@ final class Controller: NSObject {
                 let moved = CGRect(x: f.minX, y: newTop, width: f.width, height: max(100, f.maxY - newTop))
                 log("make room \(title(front.id)) \(f) -> \(moved)")
                 axSetFrame(e, moved)
-                g.syncedFrame = nil
             }
             return
         }
@@ -440,47 +524,76 @@ final class Controller: NSObject {
         return NSRunningApplication(processIdentifier: w.pid)?.icon
     }
 
-    // 点标签：把这个标签对应的窗口提到最前面
+    // 点标签：这个标签的窗口摆到组的位置上、提到最前面；原来显示的窗口挪去右下角
     func focus(_ id: CGWindowID) {
-        guard let w = wins[id], let e = ax.element(w) else { return }
+        guard let g = groups.first(where: { $0.members.contains(id) }), let w = wins[id], let e = ax.element(w) else { return }
         log("click \(title(id))")
-        axRaise(e, pid: w.pid)
+        if g.active == id { axRaise(e, pid: w.pid) } else { show(g, id, raise: true) }
+        tick()
     }
 
-    // 松开拖动的标签：
-    //   落点在别的组的标签栏上（或那个组当前窗口的标题栏上）？
-    //     是 → 被拖的窗口加入那个组，挪到那个组当前窗口的位置、一样大，然后提到最前
-    //     否，且被拖的窗口原来在多窗口的组里 → 它离开原来的组，单独成组，窗口挪到落点下方
-    //     否，且被拖的窗口原来就单独一组 → 窗口挪到落点下方
-    func drop(_ id: CGWindowID, at point: NSPoint) {
-        guard let src = groups.first(where: { $0.members.contains(id) }),
-              let w = wins[id], let e = ax.element(w) else { return }
-        let p = toTopLeft(point)
-
+    // 落点在哪个组上：别的组的标签栏上，或那个组 active 窗口的标题栏上；几个组都符合时取最靠前的
+    func target(for id: CGWindowID, at p: CGPoint) -> Group? {
         var best: (Group, Int)?
-        for g in groups where g !== src {
+        for g in groups where !g.members.contains(id) {
             guard let a = g.active, let fw = wins[a] else { continue }
             let titleBar = CGRect(x: fw.frame.minX, y: fw.frame.minY, width: fw.frame.width, height: 32)
             if g.barRect.insetBy(dx: -8, dy: -8).contains(p) || titleBar.contains(p) {
                 if best == nil || fw.z < best!.1 { best = (g, fw.z) }
             }
         }
+        return best?.0
+    }
 
-        if let target = best?.0, let a = target.active, let fw = wins[a] {
-            log("join \(title(id)) -> \(title(a))")
-            src.members.removeAll { $0 == id }
-            target.members.append(id)
-            axSetFrame(e, fw.frame)
-            target.syncedFrame = fw.frame
-            axRaise(e, pid: w.pid)
-        } else {
-            log("move \(title(id)) members=\(src.members.count) drop=\(p) bars=\(groups.filter { $0 !== src }.map { $0.barRect })")
-            if src.members.count > 1 {
-                src.members.removeAll { $0 == id }
-                groups.append(makeGroup([id]))
-            }
+    // 拖着标签移动时：经过哪个组，就给那个组的窗口和标签栏罩上蓝色；没经过任何组就收起蓝色
+    func hover(_ id: CGWindowID, at point: NSPoint) {
+        guard let g = target(for: id, at: toTopLeft(point)), let a = g.active, let fw = wins[a] else {
+            highlight.orderOut(nil)
+            return
+        }
+        let r = toAppKit(fw.frame.union(g.barRect))
+        if highlight.frame != r { highlight.setFrame(r, display: true) }
+        if !highlight.isVisible { highlight.orderFront(nil) }
+    }
+
+    // 松开拖动的标签：
+    //   落点在别的组上？
+    //     是 → 被拖的窗口加入那个组，摆到那个组的位置上、提到最前；那个组原来显示的窗口挪去右下角
+    //     否，且被拖的窗口原来在多窗口的组里 → 它离开原来的组，单独成组，摆到落点下方
+    //     否，且被拖的窗口原来就单独一组 → 窗口挪到落点下方
+    //   被拖的窗口原来是它那个组显示的窗口、组里还有别的窗口时 → 组里第一个窗口摆回组的位置上
+    func drop(_ id: CGWindowID, at point: NSPoint) {
+        highlight.orderOut(nil)
+        guard let src = groups.first(where: { $0.members.contains(id) }),
+              let w = wins[id], let e = ax.element(w) else { return }
+        let p = toTopLeft(point)
+        let size = src.frame?.size ?? w.frame.size
+        let target = target(for: id, at: p)
+
+        if target == nil && src.members.count == 1 {
+            log("move \(title(id)) drop=\(p)")
             axSetOrigin(e, CGPoint(x: p.x - 30, y: p.y + tabHeight / 2))
             axRaise(e, pid: w.pid)
+            tick()
+            return
+        }
+
+        src.members.removeAll { $0 == id }
+        src.parkedAt[id] = nil
+        if src.active == id, let next = src.members.first { show(src, next, raise: false) }
+
+        if let t = target {
+            log("join \(title(id)) -> \(t.active.map { title($0) } ?? "")")
+            t.members.append(id)
+            show(t, id, raise: true)
+        } else {
+            log("detach \(title(id)) drop=\(p)")
+            let g = makeGroup([id])
+            g.frame = CGRect(origin: CGPoint(x: p.x - 30, y: p.y + tabHeight / 2), size: size)
+            groups.append(g)
+            if let f = g.frame { axSetFrame(e, f) }
+            axRaise(e, pid: w.pid)
+            g.quietUntil = Date().addingTimeInterval(0.6)
         }
         tick()
     }
@@ -534,6 +647,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         let trusted = AXIsProcessTrustedWithOptions(["AXTrustedCheckOptionPrompt": true] as CFDictionary)
         log("start trusted=\(trusted)")
         controller.start()
+    }
+
+    func applicationWillTerminate(_ notification: Notification) {
+        controller.restoreAll()
     }
 }
 
