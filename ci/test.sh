@@ -1,0 +1,62 @@
+#!/bin/bash
+# 测试：开两个窗口 Alpha、Beta → 启动 WindowTabs → 把 Beta 的标签拖到 Alpha 的标签上 →
+# 点 Alpha 的标签 → 点 Beta 的标签 → 把 Beta 的标签拖出去；每一步截图，结果写进 shots/result.txt
+set -x
+cd "$(dirname "$0")/.."
+S=shots
+mkdir -p $S
+B=build
+shot() { screencapture -x "$S/$1.png"; }
+say() { echo "$*" | tee -a $S/result.txt; }
+state() { cp /tmp/windowtabs-state.json "$S/$1.json" 2>/dev/null; }
+drag() {  # drag 起点x 起点y 终点x 终点y 截图名前缀
+  $B/Mouse down "$1" "$2"
+  for i in 1 2 3 4 5 6; do
+    X=$(( $1 + ($3 - $1) * i / 6 )); Y=$(( $2 + ($4 - $2) * i / 6 ))
+    $B/Mouse move $X $Y
+    sleep 0.25
+    [ $i = 2 ] || [ $i = 4 ] || [ $i = 6 ] && shot "$5-frame$i"
+  done
+  $B/Mouse up "$3" "$4"
+}
+
+$B/DummyWin Alpha 120 260 620 420 red &
+$B/DummyWin Beta 860 200 620 420 blue &
+sleep 3
+open $B/WindowTabs.app
+sleep 4
+shot 01-start
+state 01-start
+say "start: Alpha=$(python3 ci/state.py tab Alpha) Beta=$(python3 ci/state.py tab Beta)"
+
+read AX AY < <(python3 ci/state.py tab Alpha)
+read BX BY < <(python3 ci/state.py tab Beta)
+drag $BX $BY $AX $AY 02-drag
+sleep 1.5
+shot 03-grouped
+state 03-grouped
+say "after join: Alpha group has $(python3 ci/state.py count Alpha) tabs (want 2)"
+
+read AX AY < <(python3 ci/state.py tab Alpha)
+$B/Mouse click $AX $AY
+sleep 1.5
+shot 04-click-alpha
+state 04-click-alpha
+say "after click Alpha: active=$(python3 -c "import json;print([g['active'] for g in json.load(open('/tmp/windowtabs-state.json'))['groups']])")"
+
+read BX BY < <(python3 ci/state.py tab Beta)
+$B/Mouse click $BX $BY
+sleep 1.5
+shot 05-click-beta
+state 05-click-beta
+say "after click Beta: active=$(python3 -c "import json;print([g['active'] for g in json.load(open('/tmp/windowtabs-state.json'))['groups']])")"
+
+read BX BY < <(python3 ci/state.py tab Beta)
+drag $BX $BY 1000 700 06-detach
+sleep 1.5
+shot 07-detached
+state 07-detached
+say "after detach: Alpha group has $(python3 ci/state.py count Alpha) tabs (want 1), Beta group has $(python3 ci/state.py count Beta) (want 1)"
+
+cp ~/Library/Logs/WindowTabs.log $S/app.log 2>/dev/null
+exit 0

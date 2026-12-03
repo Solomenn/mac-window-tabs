@@ -1,0 +1,48 @@
+name: build
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: macos-14
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: 机器信息
+        run: |
+          mkdir -p shots
+          { sw_vers; csrutil status; swiftc --version; system_profiler SPDisplaysDataType | grep -i resolution; } 2>&1 | tee shots/machine.txt
+
+      - name: 编译
+        run: bash ci/build.sh 2>&1 | tee shots/build.txt; exit ${PIPESTATUS[0]}
+
+      - name: 打开权限
+        run: sudo python3 ci/grant.py "$PWD" 2>&1 | tee shots/grant.txt
+
+      - name: 模拟操作并截图
+        run: bash ci/test.sh > shots/test-trace.txt 2>&1
+
+      - name: 截图推到 ci-shots 分支
+        if: always()
+        run: |
+          echo "${GITHUB_SHA}" > shots/sha.txt
+          cd shots
+          git init -q -b ci-shots
+          git add -A
+          git -c user.name="github-actions[bot]" -c user.email="github-actions[bot]@users.noreply.github.com" commit -qm "shots ${GITHUB_SHA}"
+          git push -qf "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}" ci-shots
+
+      - name: 发布到 Releases
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          cd build
+          ditto -c -k --keepParent WindowTabs.app WindowTabs.zip
+          gh release delete latest -y --cleanup-tag || true
+          gh release create latest WindowTabs.zip --title "WindowTabs 最新版" --notes "下载 WindowTabs.zip，解压后把 WindowTabs.app 拖进“应用程序”文件夹。"
