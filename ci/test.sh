@@ -169,23 +169,32 @@ sleep 2
 shot 17-tab-x-quit
 say "after tab x: Epsilon process $(pgrep -f 'DummyWin Epsilon' >/dev/null && echo RUNNING || echo QUIT) (want QUIT), Epsilon tabs=$(python3 ci/state.py count Epsilon) (want 0)"
 
-# 模拟刘海（x 从 452 到 572、那一条高 38）和自动隐藏的菜单栏：把组拖到屏幕最上面
+# 模拟刘海（x 从 452 到 572、那一条高 38）和自动隐藏的菜单栏；关掉自动加入组，开一个贴着菜单栏的宽窗口 Theta
 defaults write com.solomenn.windowtabs testNotch "452,572,38"
+defaults write com.solomenn.windowtabs autoJoin -bool false
 sleep 2.5
-read FX FY < <(python3 -c "import json;g=[g for g in json.load(open('/tmp/windowtabs-state.json'))['groups'] if len(g['tabs'])>1][0]['frame'];print(int(g['x']+g['w']-60),int(g['y']+12))")
-$B/Mouse down $FX $FY
-for i in 1 2 3 4 5 6; do $B/Mouse move $((FX + (700 - FX)*i/6)) $((FY + (5 - FY)*i/6)); sleep 0.1; done
-$B/Mouse up 700 5
-sleep 3
-shot 18-notch
-state 18-notch
-say "notch: $(python3 -c "
+$B/DummyWin Theta 300 440 700 300 blue &
+sleep 4
+shot 18-notch-single
+state 18-notch-single
+say "notch single: Theta window $(win Theta) (want y 38), Theta tab center $(python3 ci/state.py tab Theta) (want y 25)"
+# 把 Alpha、Beta 的标签拖到 Theta 的标签上（落点在 Theta 标签的下半截，避开测试机一直显示的菜单栏）
+for T in Alpha Beta; do
+  read TX TY < <(python3 ci/state.py tab Theta)
+  read SX SY < <(python3 ci/state.py tab $T)
+  drag $SX $SY $TX $((TY + 9)) 19-notch-join-$T
+  sleep 2
+done
+shot 20-notch-group
+state 20-notch-group
+say "notch group: $(python3 -c "
 import json
 for g in json.load(open('/tmp/windowtabs-state.json'))['groups']:
-    if len(g['tabs'])>1:
-        print('window y', g['frame']['y'], '(want 38)', 'tabs', [(t['title'], int(t['x']), int(t['x']+t['w']), int(t['y'])) for t in g['tabs']], '(want y 12, no tab between 452 and 572)')
+    if any(t['title']=='Theta' for t in g['tabs']):
+        print('window', g['frame'], 'tabs', [(t['title'], int(t['x']), int(t['x']+t['w']), int(t['y'])) for t in g['tabs']], '(want 3 tabs, y 12, none between 452 and 572)')
 ")"
 defaults delete com.solomenn.windowtabs testNotch
+defaults delete com.solomenn.windowtabs autoJoin
 
 cp ~/Library/Logs/WindowTabs.log $S/app.log 2>/dev/null
 exit 0

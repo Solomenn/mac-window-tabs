@@ -665,6 +665,8 @@ final class Controller: NSObject {
             g.panel.orderOut(nil)
             g.lastOrder = nil
             g.barRect = .zero
+            // 鼠标左键还按着（用户正拖着窗口）：窗口归系统管，挪不动，等松手再挪
+            if NSEvent.pressedMouseButtons & 1 != 0 { return }
             if tries < 3, let e = ax.element(front) {
                 roomTries[front.id] = tries + 1
                 let moved = CGRect(x: f.minX, y: lowestTop, width: f.width, height: max(100, f.maxY - lowestTop))
@@ -675,9 +677,11 @@ final class Controller: NSObject {
         }
 
         let n = CGFloat(g.members.count)
-        let tabW = floor(min(200, max(60, max(80, f.width - 12) / n)))
-        var startX = f.minX + 6
         let y = f.minY - tabHeight
+        var room = f.width - 12
+        if let b = band, y < b.bottom, f.minX < b.notchMaxX, f.maxX > b.notchMinX { room -= b.notchMaxX - b.notchMinX }
+        let tabW = floor(min(200, max(60, max(80, room) / n)))
+        var startX = f.minX + 6
         var gapAfter: Int?
         var gapWidth: CGFloat = 0
         if let b = band, y < b.bottom, startX < b.notchMaxX, startX + tabW * n > b.notchMinX {
