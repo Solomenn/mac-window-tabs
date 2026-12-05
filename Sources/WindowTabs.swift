@@ -185,8 +185,24 @@ final class TabBarView: NSView {
 
     override func acceptsFirstMouse(for event: NSEvent?) -> Bool { true }
 
+    // 标签栏横跨刘海时，前 gapAfter 个标签排在刘海左边，其余的跳过刘海（宽 gapWidth）排在右边
+    var gapAfter: Int? { didSet { needsDisplay = true } }
+    var gapWidth: CGFloat = 0
+
+    // 第 i 个标签左边缘离标签栏左端多远
+    func tabX(_ i: Int) -> CGFloat {
+        CGFloat(i) * tabWidth + ((gapAfter.map { i >= $0 } ?? false) ? gapWidth : 0)
+    }
+
     func tabRect(_ i: Int) -> NSRect {
-        NSRect(x: CGFloat(i) * tabWidth, y: 0, width: tabWidth - 2, height: bounds.height)
+        NSRect(x: tabX(i), y: 0, width: tabWidth - 2, height: bounds.height)
+    }
+
+    // 横坐标 x（离标签栏左端多远）落在第几个标签的位置上；落在刘海里时算刘海右边那个
+    func slot(atX x: CGFloat) -> Int {
+        var v = x
+        if let k = gapAfter, x >= CGFloat(k) * tabWidth { v = max(CGFloat(k) * tabWidth, x - gapWidth) }
+        return min(max(0, items.count - 1), max(0, Int(v / tabWidth)))
     }
 
     // 关闭按钮"×"在标签右端；当前标签一直显示，其他标签在鼠标停在上面时显示
@@ -290,8 +306,7 @@ final class TabBarView: NSView {
     }
 
     private func index(at p: NSPoint) -> Int? {
-        let i = Int(p.x / tabWidth)
-        return (i >= 0 && i < items.count) ? i : nil
+        (0..<items.count).first { tabRect($0).insetBy(dx: -1, dy: 0).contains(NSPoint(x: p.x, y: min(p.y, bounds.height - 1))) }
     }
 
     // 按下标签后，每 0.02 秒看一次鼠标：
@@ -628,16 +643,22 @@ final class Controller: NSObject {
     }
 
     // 标签栏总是放在当前窗口的正上方，不压窗口自己的内容：
-    //   窗口上方有空位？
-    //     有 → 标签栏放在窗口上方
-    //     没有（例如窗口贴着菜单栏），且这个窗口被挪过不到 3 次 → 把窗口往下挪一个标签的高度、
-    //       高度减少同样多，腾出空位；下一次 tick() 再放标签栏
-    //     没有，且已经挪过 3 次还是没空位（例如全屏窗口挪不动） → 不显示标签栏
-    //   例：Edge 窗口顶边贴着菜单栏下沿（y = 25）→ 窗口被挪到 y = 51、高度少 26 → 标签栏放在 y = 25 到 51 之间
+    //   标签栏最高能放到哪：
+    //     屏幕有刘海，并且菜单栏设成了自动隐藏 → 屏幕顶边；窗口顶边最高到刘海那一条的下沿
+    //     否则 → 菜单栏下沿
+    //   窗口上方放得下标签栏？
+    //     放得下 → 标签栏放在窗口上方
+    //     放不下，且这个窗口被挪过不到 3 次 → 把窗口往下挪到刚好放得下，高度减少同样多；下一次 tick() 再放标签栏
+    //     放不下，且已经挪过 3 次（例如全屏窗口挪不动） → 不显示标签栏
+    //   标签栏碰到刘海时，碰到的标签和后面的标签跳到刘海右边接着排
+    //   例：菜单栏显示着，Edge 顶边贴着菜单栏下沿（y = 25）→ Edge 被挪到 y = 51 → 标签栏在 y = 25 到 51
+    //   例：刘海那一条高 38、菜单栏自动隐藏，Edge 顶边在 y = 0 → Edge 被挪到 y = 38 → 标签栏在 y = 12 到 38，在刘海那一条里
     func layoutBar(_ g: Group, front: Win) {
         let f = front.frame
-        let top = visibleTop(of: f)
-        if f.minY - tabHeight >= top - 1 {
+        let band = notchBand(of: f)
+        let barTop = band?.top ?? visibleTop(of: f)
+        let lowestTop = max(barTop + tabHeight, band?.bottom ?? 0)   // 窗口顶边最高能到哪
+        if f.minY >= lowestTop - 1 {
             roomTries[front.id] = 0
         } else {
             let tries = roomTries[front.id, default: 0]
@@ -646,8 +667,7 @@ final class Controller: NSObject {
             g.barRect = .zero
             if tries < 3, let e = ax.element(front) {
                 roomTries[front.id] = tries + 1
-                let newTop = top + tabHeight
-                let moved = CGRect(x: f.minX, y: newTop, width: f.width, height: max(100, f.maxY - newTop))
+                let moved = CGRect(x: f.minX, y: lowestTop, width: f.width, height: max(100, f.maxY - lowestTop))
                 log("make room \(title(front.id)) \(f) -> \(moved)")
                 axSetFrame(e, moved)
             }
@@ -656,8 +676,24 @@ final class Controller: NSObject {
 
         let n = CGFloat(g.members.count)
         let tabW = floor(min(200, max(60, max(80, f.width - 12) / n)))
-        let rect = CGRect(x: f.minX + 6, y: f.minY - tabHeight, width: tabW * n, height: tabHeight)
+        var startX = f.minX + 6
+        let y = f.minY - tabHeight
+        var gapAfter: Int?
+        var gapWidth: CGFloat = 0
+        if let b = band, y < b.bottom, startX < b.notchMaxX, startX + tabW * n > b.notchMinX {
+            let k = Int(floor((b.notchMinX - startX) / tabW))   // 刘海左边放得下几个标签
+            if k <= 0 {
+                startX = b.notchMaxX
+            } else if k < g.members.count {
+                gapAfter = k
+                gapWidth = b.notchMaxX - (startX + CGFloat(k) * tabW)
+            }
+        }
+        let rect = CGRect(x: startX, y: y, width: tabW * n + gapWidth, height: tabHeight)
         g.barRect = rect
+        let bar0 = g.panel.bar
+        if bar0.gapWidth != gapWidth { bar0.gapWidth = gapWidth }
+        if bar0.gapAfter != gapAfter { bar0.gapAfter = gapAfter }
 
         let items = g.members.map { id in
             TabItem(id: id, title: title(id), icon: icon(id), active: id == front.id)
@@ -673,6 +709,32 @@ final class Controller: NSObject {
             g.panel.order(.above, relativeTo: Int(front.id))
             g.lastOrder = (front.id, front.z)
         }
+    }
+
+    // 刘海那一条：屏幕有刘海、菜单栏自动隐藏时才有；top 是屏幕顶边，bottom 是那一条的下沿，
+    // notchMinX、notchMaxX 是刘海的左右两边（都以主屏幕左上角为原点）
+    struct NotchBand { let top: CGFloat; let bottom: CGFloat; let notchMinX: CGFloat; let notchMaxX: CGFloat }
+    var hideMenuBarCache: (Bool, Date) = (false, .distantPast)
+
+    func menuBarAutoHides() -> Bool {
+        if Date().timeIntervalSince(hideMenuBarCache.1) < 2 { return hideMenuBarCache.0 }
+        let v = UserDefaults.standard.persistentDomain(forName: UserDefaults.globalDomain)?["_HIHideMenuBar"] as? Bool ?? false
+        hideMenuBarCache = (v, Date())
+        return v
+    }
+
+    func notchBand(of f: CGRect) -> NotchBand? {
+        let center = NSPoint(x: f.midX, y: primaryHeight() - f.midY)
+        guard let s = NSScreen.screens.first(where: { $0.frame.contains(center) }) ?? NSScreen.main else { return nil }
+        let top = primaryHeight() - s.frame.maxY
+        // 测试用：defaults write com.solomenn.windowtabs testNotch "刘海左边,刘海右边,那一条的高度"，模拟主屏幕上有刘海、菜单栏自动隐藏
+        if let t = UserDefaults.standard.string(forKey: "testNotch"), s == NSScreen.screens.first {
+            let v = t.split(separator: ",").compactMap { Double($0) }
+            if v.count == 3 { return NotchBand(top: top, bottom: top + v[2], notchMinX: v[0], notchMaxX: v[1]) }
+        }
+        guard s.safeAreaInsets.top > 0, menuBarAutoHides(),
+              let left = s.auxiliaryTopLeftArea, let right = s.auxiliaryTopRightArea else { return nil }
+        return NotchBand(top: top, bottom: top + s.safeAreaInsets.top, notchMinX: left.maxX, notchMaxX: right.minX)
     }
 
     // 窗口所在屏幕上，菜单栏下沿的 y 值（左上角为原点）
@@ -749,8 +811,7 @@ final class Controller: NSObject {
         // 落点还在自己这排标签上：调整标签顺序（只有一个标签时什么也不做）
         if target == nil, src.barRect.insetBy(dx: -8, dy: -8).contains(p) {
             if src.members.count > 1, let from = src.members.firstIndex(of: id) {
-                let tw = src.panel.bar.tabWidth
-                let to = min(src.members.count - 1, max(0, Int((p.x - src.barRect.minX) / tw)))
+                let to = src.panel.bar.slot(atX: p.x - src.barRect.minX)
                 src.members.remove(at: from)
                 src.members.insert(id, at: to)
                 log("reorder \(title(id)) \(from) -> \(to)")
@@ -899,12 +960,13 @@ final class Controller: NSObject {
         for g in groups {
             var tabs: [[String: Any]] = []
             let tw = g.panel.bar.tabWidth
+            let bar = g.panel.bar
             for (i, id) in g.members.enumerated() {
                 let wf = wins[id]?.frame ?? .zero
                 tabs.append([
                     "title": title(id),
                     "win": [Double(wf.minX), Double(wf.minY), Double(wf.width), Double(wf.height)],
-                    "x": Double(g.barRect.minX + CGFloat(i) * tw), "y": Double(g.barRect.minY),
+                    "x": Double(g.barRect.minX + bar.tabX(i)), "y": Double(g.barRect.minY),
                     "w": Double(tw), "h": Double(g.barRect.height),
                 ])
             }

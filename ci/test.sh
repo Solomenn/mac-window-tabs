@@ -169,5 +169,23 @@ sleep 2
 shot 17-tab-x-quit
 say "after tab x: Epsilon process $(pgrep -f 'DummyWin Epsilon' >/dev/null && echo RUNNING || echo QUIT) (want QUIT), Epsilon tabs=$(python3 ci/state.py count Epsilon) (want 0)"
 
+# 模拟刘海（x 从 452 到 572、那一条高 38）和自动隐藏的菜单栏：把组拖到屏幕最上面
+defaults write com.solomenn.windowtabs testNotch "452,572,38"
+sleep 2.5
+read FX FY < <(python3 -c "import json;g=[g for g in json.load(open('/tmp/windowtabs-state.json'))['groups'] if len(g['tabs'])>1][0]['frame'];print(int(g['x']+g['w']-60),int(g['y']+12))")
+$B/Mouse down $FX $FY
+for i in 1 2 3 4 5 6; do $B/Mouse move $((FX + (700 - FX)*i/6)) $((FY + (5 - FY)*i/6)); sleep 0.1; done
+$B/Mouse up 700 5
+sleep 3
+shot 18-notch
+state 18-notch
+say "notch: $(python3 -c "
+import json
+for g in json.load(open('/tmp/windowtabs-state.json'))['groups']:
+    if len(g['tabs'])>1:
+        print('window y', g['frame']['y'], '(want 38)', 'tabs', [(t['title'], int(t['x']), int(t['x']+t['w']), int(t['y'])) for t in g['tabs']], '(want y 12, no tab between 452 and 572)')
+")"
+defaults delete com.solomenn.windowtabs testNotch
+
 cp ~/Library/Logs/WindowTabs.log $S/app.log 2>/dev/null
 exit 0
