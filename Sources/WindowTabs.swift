@@ -416,6 +416,7 @@ final class Group {
     var active: CGWindowID?          // 组里最前面、标签显示为选中的那个窗口；新建的组里是唯一的成员
     var frame: CGRect?               // 组的位置和大小，左上角为原点；跟着 active 窗口的位置和大小走
     var seen: (CGWindowID, CGRect)?  // 上次看到 active 窗口时，它是哪个窗口、在什么位置、多大
+    var settleUntil = Date.distantPast // 有窗口刚加入组：到这个时间之前，它自己改大小、挪位置都不带动组里其他窗口
     var quietUntil = Date.distantPast // 程序自己刚换过 active 窗口或挪过窗口；到这个时间之前，不根据窗口前后顺序和位置改组
     var barRect = CGRect.zero        // 标签栏的位置，左上角为原点
     var lastOrder: (CGWindowID, Int)?
@@ -605,6 +606,8 @@ final class Controller: NSObject {
         if quiet { return }
         defer { g.seen = (a.id, f) }
         if g.frame == nil { g.frame = f }
+        // 有窗口刚加入组的头 3 秒：程序自己调整窗口（例如小红书启动时把窗口改小）不算用户缩放，组不变
+        if Date() < g.settleUntil { return }
         guard let s = g.seen, s.0 == a.id, s.1 != f, let old = g.frame else { return }
         let target = ax.isResizable(a) ? f : CGRect(origin: CGPoint(x: old.minX + f.minX - s.1.minX, y: old.minY + f.minY - s.1.minY), size: old.size)
         g.frame = target
@@ -929,6 +932,7 @@ final class Controller: NSObject {
         if let f = g.frame { axSetFrame(e, f) }
         g.active = id
         g.quietUntil = Date().addingTimeInterval(0.6)
+        g.settleUntil = Date().addingTimeInterval(3)
         axRaise(e, pid: w.pid)
     }
 

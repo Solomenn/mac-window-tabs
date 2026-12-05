@@ -1,5 +1,5 @@
 // 测试用：打开一个带大字标题的彩色窗口
-// 用法：DummyWin 标题 x y 宽 高 颜色 [fixed]（x、y 是窗口左下角，以主屏幕左下角为原点；颜色是 red / blue / green）
+// 用法：DummyWin 标题 x y 宽 高 颜色 [fixed 或 shrink]（x、y 是窗口左下角，以主屏幕左下角为原点；颜色是 red / blue / green）
 import Cocoa
 
 @main
@@ -31,6 +31,14 @@ enum Main {
         w.setFrame(w.frameRect(forContentRect: rect), display: true)
         w.makeKeyAndOrderFront(nil)
         window = w
+        // 第 7 个参数写 shrink 时，窗口打开 1 秒后自己改小（模拟小红书这类启动时自己调窗口大小的程序）
+        if a.count > 7, a[7] == "shrink" {
+            DispatchQueue.main.asyncAfter(deadline: .now() + 1) {
+                var f = w.frame
+                f.size = NSSize(width: 320, height: 220)
+                w.setFrame(f, display: true)
+            }
+        }
         app.activate(ignoringOtherApps: true)
         app.run()
     }

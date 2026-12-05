@@ -213,5 +213,15 @@ defaults delete com.solomenn.windowtabs testNotch
 defaults delete com.solomenn.windowtabs autoJoin
 defaults write -g _HIHideMenuBar -bool false
 
+# 新程序 Kappa 加入 Theta 那一组后 1 秒自己把窗口改小：组里其他窗口不跟着变小
+read TX TY < <(python3 ci/state.py tab Theta)
+$B/Mouse click $TX $((TY + 9))
+sleep 1
+BEFORE=$(win Alpha)
+$B/DummyWin Kappa 200 200 500 400 green shrink &
+sleep 5
+shot 22-self-shrink
+say "self-shrinking app: Kappa group has $(python3 ci/state.py count Kappa) tabs (want 4), Kappa window $(win Kappa), Alpha window $(win Alpha), before $BEFORE (want Alpha unchanged)"
+
 cp ~/Library/Logs/WindowTabs.log $S/app.log 2>/dev/null
 exit 0
