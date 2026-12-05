@@ -730,11 +730,43 @@ final class Controller: NSObject {
     struct NotchBand { let top: CGFloat; let bottom: CGFloat; let notchMinX: CGFloat; let notchMaxX: CGFloat }
     var hideMenuBarCache: (Bool, Date) = (false, .distantPast)
 
+    var sawMenuBarHidden = false            // 程序运行期间，有没有看到过菜单栏不在屏幕上
+    var lastDiag = ""
+
+    // 菜单栏是不是自动隐藏的，两种办法有一种说是就算是：
+    //   1. 系统设置里"自动隐藏和显示菜单栏"（全局设置 _HIHideMenuBar 为 1）
+    //   2. 程序运行期间看到过一次菜单栏不在屏幕上（菜单栏一直显示的人永远看不到这种情况）
+    //   鼠标移到顶边、菜单栏临时出来时，结果不变，标签栏不会跟着上下跳
     func menuBarAutoHides() -> Bool {
         if Date().timeIntervalSince(hideMenuBarCache.1) < 2 { return hideMenuBarCache.0 }
-        let v = UserDefaults.standard.persistentDomain(forName: UserDefaults.globalDomain)?["_HIHideMenuBar"] as? Bool ?? false
+        let global = UserDefaults.standard.persistentDomain(forName: UserDefaults.globalDomain)
+        let pref = (global?["_HIHideMenuBar"] as? NSNumber)?.boolValue ?? false
+        let shown = menuBarOnScreen()
+        if shown == false { sawMenuBarHidden = true }
+        let v = pref || sawMenuBarHidden
         hideMenuBarCache = (v, Date())
+        if let sc = NSScreen.screens.first {
+            let d = "screen frame=\(sc.frame) visible=\(sc.visibleFrame) safeTop=\(sc.safeAreaInsets.top) " +
+                "left=\(String(describing: sc.auxiliaryTopLeftArea)) right=\(String(describing: sc.auxiliaryTopRightArea)) " +
+                "_HIHideMenuBar=\(String(describing: global?["_HIHideMenuBar"])) menuBarOnScreen=\(String(describing: shown)) autoHide=\(v)"
+            if d != lastDiag { log(d); lastDiag = d }
+        }
         return v
+    }
+
+    // 菜单栏这个窗口现在在不在屏幕上：找菜单栏那一层、横跨屏幕顶边的窗口；一个都找不到时返回 nil（不下结论）
+    func menuBarOnScreen() -> Bool? {
+        let level = Int(CGWindowLevelForKey(.mainMenuWindow))
+        guard let all = CGWindowListCopyWindowInfo([.excludeDesktopElements], kCGNullWindowID) as? [[String: Any]] else { return nil }
+        var found = false
+        for d in all where (d[kCGWindowLayer as String] as? Int) == level {
+            guard let b = d[kCGWindowBounds as String] as? [String: Any],
+                  let r = CGRect(dictionaryRepresentation: b as CFDictionary), r.width > 300 else { continue }
+            found = true
+            let onScreen = (d[kCGWindowIsOnscreen as String] as? Bool) ?? false
+            if onScreen && r.minY >= -1 { return true }
+        }
+        return found ? false : nil
     }
 
     func notchBand(of f: CGRect) -> NotchBand? {
