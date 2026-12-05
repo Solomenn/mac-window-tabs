@@ -401,6 +401,9 @@ final class TabBarPanel: NSPanel {
         contentView = bar
     }
 
+    // 系统默认会把窗口挪出菜单栏和刘海那一条；标签栏要放进那一条，所以原样保留程序给的位置
+    override func constrainFrameRect(_ frameRect: NSRect, to screen: NSScreen?) -> NSRect { frameRect }
+
     override var canBecomeKey: Bool { false }
     override var canBecomeMain: Bool { false }
 }
@@ -718,8 +721,20 @@ final class Controller: NSObject {
         let r = toAppKit(rect)
         if g.panel.frame != r { g.panel.setFrame(r, display: true) }
 
-        // 标签栏只比自己的窗口高一层：被别的窗口挡住时，标签栏也一起被挡住
-        if !g.panel.isVisible || g.lastOrder?.0 != front.id || g.lastOrder?.1 != front.z {
+        // 标签栏放在哪一层：
+        //   在刘海那一条里（标签栏顶边高过菜单栏下沿）→ 菜单栏下面一层：比所有普通窗口高，菜单栏弹出来时盖在标签上面；
+        //     系统不许普通窗口进那一条，这一层可以
+        //   否则 → 只比自己的窗口高一层：被别的窗口挡住时，标签栏也一起被挡住
+        let inBand = rect.minY < visibleTop(of: f) - 1
+        let wantLevel: NSWindow.Level = inBand ? NSWindow.Level(rawValue: Int(CGWindowLevelForKey(.mainMenuWindow)) - 1) : .normal
+        if g.panel.level != wantLevel {
+            g.panel.level = wantLevel
+            g.lastOrder = nil
+        }
+        if inBand {
+            if !g.panel.isVisible { g.panel.orderFront(nil) }
+            if g.panel.frame != r { g.panel.setFrame(r, display: true) }
+        } else if !g.panel.isVisible || g.lastOrder?.0 != front.id || g.lastOrder?.1 != front.z {
             g.panel.order(.above, relativeTo: Int(front.id))
             g.lastOrder = (front.id, front.z)
         }
@@ -1020,7 +1035,10 @@ final class Controller: NSObject {
             if let a = g.active, let fw = wins[a] {
                 frame = ["x": fw.frame.minX, "y": fw.frame.minY, "w": fw.frame.width, "h": fw.frame.height]
             }
-            out.append(["active": g.active.map { title($0) } ?? "", "tabs": tabs, "frame": frame])
+            // 标签栏实际停在哪（左上角为原点），用来核对系统有没有把它挪走
+            let pf = g.panel.frame
+            let panel = [Double(pf.minX), Double(primaryHeight() - pf.maxY), Double(pf.width), Double(pf.height)]
+            out.append(["active": g.active.map { title($0) } ?? "", "tabs": tabs, "frame": frame, "panel": panel])
         }
         guard let data = try? JSONSerialization.data(withJSONObject: ["groups": out], options: [.sortedKeys, .prettyPrinted]),
               let s = String(data: data, encoding: .utf8), s != lastState else { return }

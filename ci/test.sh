@@ -177,7 +177,7 @@ $B/DummyWin Theta 300 440 700 300 blue &
 sleep 4
 shot 18-notch-single
 state 18-notch-single
-say "notch single: Theta window $(win Theta) (want y 38), Theta tab center $(python3 ci/state.py tab Theta) (want y 25)"
+say "notch single: Theta window $(win Theta) (want y 38), Theta tab center $(python3 ci/state.py tab Theta) (want y 25), tab bar actually at $(python3 -c "import json;[print(g['panel']) for g in json.load(open('/tmp/windowtabs-state.json'))['groups'] if g['active']=='Theta']") (want y 12)"
 # 把 Alpha、Beta 的标签拖到 Theta 的标签上（落点在 Theta 标签的下半截，避开测试机一直显示的菜单栏）
 for T in Alpha Beta; do
   read TX TY < <(python3 ci/state.py tab Theta)
@@ -191,8 +191,13 @@ say "notch group: $(python3 -c "
 import json
 for g in json.load(open('/tmp/windowtabs-state.json'))['groups']:
     if any(t['title']=='Theta' for t in g['tabs']):
-        print('window', g['frame'], 'tabs', [(t['title'], int(t['x']), int(t['x']+t['w']), int(t['y'])) for t in g['tabs']], '(want 3 tabs, y 12, none between 452 and 572)')
+        print('window', g['frame'], 'tabs', [(t['title'], int(t['x']), int(t['x']+t['w']), int(t['y'])) for t in g['tabs']], '(want 3 tabs, y 12, none between 452 and 572)', 'tab bar actually at', g['panel'], '(want y 12)')
 ")"
+python3 -c "
+import Quartz
+for w in Quartz.CGWindowListCopyWindowInfo(Quartz.kCGWindowListOptionOnScreenOnly, 0):
+    if w.get('kCGWindowOwnerName') == 'WindowTabs': print('window server sees tab bar at', dict(w['kCGWindowBounds']), 'layer', w['kCGWindowLayer'])
+" >> $S/result.txt 2>&1
 defaults delete com.solomenn.windowtabs testNotch
 defaults delete com.solomenn.windowtabs autoJoin
 
