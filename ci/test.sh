@@ -170,6 +170,10 @@ shot 17-tab-x-quit
 say "after tab x: Epsilon process $(pgrep -f 'DummyWin Epsilon' >/dev/null && echo RUNNING || echo QUIT) (want QUIT), Epsilon tabs=$(python3 ci/state.py count Epsilon) (want 0)"
 
 # 模拟刘海（x 从 452 到 572、那一条高 38）和自动隐藏的菜单栏；关掉自动加入组，开一个贴着菜单栏的宽窗口 Theta
+defaults write -g _HIHideMenuBar -bool true
+killall SystemUIServer ControlCenter Dock 2>/dev/null
+sleep 4
+shot 17b-menubar-autohide
 defaults write com.solomenn.windowtabs testNotch "452,572,38"
 defaults write com.solomenn.windowtabs autoJoin -bool false
 sleep 2.5
@@ -193,6 +197,18 @@ for g in json.load(open('/tmp/windowtabs-state.json'))['groups']:
     if any(t['title']=='Theta' for t in g['tabs']):
         print('window', g['frame'], 'tabs', [(t['title'], int(t['x']), int(t['x']+t['w']), int(t['y'])) for t in g['tabs']], '(want 3 tabs, y 12, none between 452 and 572)', 'tab bar actually at', g['panel'], '(want y 12)')
 ")"
+# 点刘海那一条里的 Alpha 标签：Alpha 成为 active（点得动）
+active() { python3 -c "import json;print([g['active'] for g in json.load(open('/tmp/windowtabs-state.json'))['groups']])"; }
+say "before band click: active=$(active)"
+read TX TY < <(python3 ci/state.py tab Alpha)
+$B/Mouse click $TX $TY
+sleep 1.5
+shot 21-band-click
+say "band click on Alpha at $TX,$TY: active=$(active) (want Alpha in Theta group)"
+read TX TY < <(python3 ci/state.py tab Theta)
+$B/Mouse click $TX $TY
+sleep 1.5
+say "band click on Theta at $TX,$TY: active=$(active) (want Theta)"
 python3 -c "
 import Quartz
 for w in Quartz.CGWindowListCopyWindowInfo(Quartz.kCGWindowListOptionOnScreenOnly, 0):
@@ -200,6 +216,7 @@ for w in Quartz.CGWindowListCopyWindowInfo(Quartz.kCGWindowListOptionOnScreenOnl
 " >> $S/result.txt 2>&1
 defaults delete com.solomenn.windowtabs testNotch
 defaults delete com.solomenn.windowtabs autoJoin
+defaults write -g _HIHideMenuBar -bool false
 
 cp ~/Library/Logs/WindowTabs.log $S/app.log 2>/dev/null
 exit 0
