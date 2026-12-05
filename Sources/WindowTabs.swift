@@ -453,6 +453,7 @@ final class Controller: NSObject {
     var groups: [Group] = []
     var wins: [CGWindowID: Win] = [:]
     var titles: [CGWindowID: (String, Date)] = [:]
+    var lastSeen: [CGWindowID: Win] = [:]   // 每个窗口最后一次出现在屏幕上时的样子；程序被隐藏后靠它找回进程号
     var roomTries: [CGWindowID: Int] = [:]   // 每个窗口被往下挪过几次
     var customNames: [CGWindowID: String] = [:]   // 用户在右键菜单里给标签改的名字
     var lastState = ""
@@ -524,11 +525,16 @@ final class Controller: NSObject {
     @objc func tick() {
         guard AXIsProcessTrusted() else { return }
         wins = scan()
+        for (id, w) in wins { lastSeen[id] = w }
+        // 还存在的窗口：包括屏幕上看不到的（程序被隐藏、窗口最小化、在别的桌面上）
+        let alive = allWindowIDs()
+        lastSeen = lastSeen.filter { alive.contains($0.key) }
         ax.keepOnly(Set(wins.keys))
         roomTries = roomTries.filter { wins[$0.key] != nil }
-        customNames = customNames.filter { wins[$0.key] != nil }
+        customNames = customNames.filter { alive.contains($0.key) }
 
-        for g in groups { g.members.removeAll { wins[$0] == nil } }
+        // 窗口真的关掉了才从组里删掉；看不到的窗口标签留在原位
+        for g in groups { g.members.removeAll { !alive.contains($0) || lastSeen[$0] == nil } }
         for g in groups where g.members.isEmpty { g.panel.orderOut(nil) }
         groups.removeAll { $0.members.isEmpty }
 
@@ -581,7 +587,13 @@ final class Controller: NSObject {
     //   3. 把标签栏放到 active 窗口头顶
     func update(_ g: Group) {
         let ms = g.members.compactMap { wins[$0] }
-        guard let front = ms.min(by: { $0.z < $1.z }) else { return }
+        // 组里的窗口一个都看不到（程序都被隐藏了、都最小化了）：标签栏先收起来
+        guard let front = ms.min(by: { $0.z < $1.z }) else {
+            if g.panel.isVisible { g.panel.orderOut(nil) }
+            g.lastOrder = nil
+            g.barRect = .zero
+            return
+        }
         let quiet = Date() < g.quietUntil
 
         let activeGone = g.active.map { wins[$0] == nil || !g.members.contains($0) } ?? true
@@ -811,7 +823,7 @@ final class Controller: NSObject {
 
     func title(_ id: CGWindowID) -> String {
         if let name = customNames[id] { return name }
-        if let cached = titles[id], Date().timeIntervalSince(cached.1) < 1 { return cached.0 }
+        if let cached = titles[id], Date().timeIntervalSince(cached.1) < 1 || wins[id] == nil { return cached.0 }
         var t = ""
         if let w = wins[id], let e = ax.element(w) { t = axString(e, kAXTitleAttribute) ?? "" }
         if t.isEmpty, let w = wins[id] { t = NSRunningApplication(processIdentifier: w.pid)?.localizedName ?? "窗口" }
@@ -820,12 +832,22 @@ final class Controller: NSObject {
     }
 
     func icon(_ id: CGWindowID) -> NSImage? {
-        guard let w = wins[id] else { return nil }
+        guard let w = wins[id] ?? lastSeen[id] else { return nil }
         return NSRunningApplication(processIdentifier: w.pid)?.icon
     }
 
     // 点标签：这个标签的窗口提到最前面，成为 active；窗口都不挪位置
     func focus(_ id: CGWindowID) {
+        // 这个标签的窗口现在看不到（它的程序被隐藏了）：先把程序显示出来，0.3 秒后再把窗口提到最前
+        if wins[id] == nil, let w = lastSeen[id], let app = NSRunningApplication(processIdentifier: w.pid) {
+            log("unhide \(app.localizedName ?? "")")
+            app.unhide()
+            DispatchQueue.main.asyncAfter(deadline: .now() + 0.3) { [weak self] in
+                self?.tick()
+                self?.focus(id)
+            }
+            return
+        }
         guard let g = groups.first(where: { $0.members.contains(id) }), let w = wins[id], let e = ax.element(w) else { return }
         log("click \(title(id))")
         g.active = id
@@ -908,6 +930,70 @@ final class Controller: NSObject {
             g.quietUntil = Date().addingTimeInterval(0.6)
         }
         tick()
+    }
+
+    // 所有还存在的普通窗口的编号，包括屏幕上看不到的
+    func allWindowIDs() -> Set<CGWindowID> {
+        guard let list = CGWindowListCopyWindowInfo([.excludeDesktopElements], kCGNullWindowID) as? [[String: Any]] else { return [] }
+        var out: Set<CGWindowID> = []
+        for d in list where (d[kCGWindowLayer as String] as? Int) == 0 {
+            if let n = d[kCGWindowNumber as String] as? Int { out.insert(CGWindowID(n)) }
+        }
+        return out
+    }
+
+    // MARK: 点程序坞图标：程序在最前面就隐藏，不在最前面就照常显示（和 Windows 任务栏一样）
+    var dockToggle: Bool {                  // 菜单栏里"点程序坞图标切换显示和隐藏"的开关，默认打开
+        get { UserDefaults.standard.object(forKey: "dockToggle") as? Bool ?? true }
+        set { UserDefaults.standard.set(newValue, forKey: "dockToggle") }
+    }
+    var dockMonitor: Any?
+    var dockPending: (pid: pid_t, at: Date)?   // 按下鼠标时点的是哪个程序的图标、它当时在最前面
+
+    func startDockWatch() {
+        dockMonitor = NSEvent.addGlobalMonitorForEvents(matching: [.leftMouseDown, .leftMouseUp]) { [weak self] event in
+            let down = event.type == .leftMouseDown
+            let p = NSEvent.mouseLocation
+            Task { @MainActor in self?.dockMouse(down: down, at: p) }
+        }
+    }
+
+    // 鼠标在程序坞上按下、松开：
+    //   按下时：点的是某个程序的图标，这个程序正在最前面，并且屏幕上有它的窗口？
+    //     是 → 记下来，等松开
+    //     否 → 什么也不做，系统照常把程序调到前面（或把隐藏的程序显示出来）
+    //   松开时：1 秒内、还在同一个图标上 → 隐藏这个程序
+    //   例：VS Code 在最前面 → 点程序坞里的 VS Code → VS Code 隐藏 → 再点 → 系统把它显示出来
+    func dockMouse(down: Bool, at point: NSPoint) {
+        guard dockToggle else { return }
+        let app = dockApp(at: toTopLeft(point))
+        if down {
+            dockPending = nil
+            if let a = app, a.isActive, wins.values.contains(where: { $0.pid == a.processIdentifier }) {
+                dockPending = (a.processIdentifier, Date())
+            }
+            return
+        }
+        defer { dockPending = nil }
+        guard let pending = dockPending, Date().timeIntervalSince(pending.at) < 1,
+              let a = app, a.processIdentifier == pending.pid else { return }
+        log("dock hide \(a.localizedName ?? "")")
+        a.hide()
+    }
+
+    // 鼠标位置 p 上是不是程序坞里某个正在运行的程序的图标；是就返回这个程序
+    func dockApp(at p: CGPoint) -> NSRunningApplication? {
+        var el: AXUIElement?
+        guard AXUIElementCopyElementAtPosition(AXUIElementCreateSystemWide(), Float(p.x), Float(p.y), &el) == .success,
+              let e = el, axString(e, kAXRoleAttribute) == "AXDockItem",
+              axString(e, kAXSubroleAttribute) == "AXApplicationDockItem" else { return nil }
+        var v: CFTypeRef?
+        if AXUIElementCopyAttributeValue(e, kAXURLAttribute as CFString, &v) == .success, let u = v as? URL {
+            let path = u.standardizedFileURL.path
+            if let a = NSWorkspace.shared.runningApplications.first(where: { $0.bundleURL?.standardizedFileURL.path == path }) { return a }
+        }
+        let name = axString(e, kAXTitleAttribute)
+        return NSWorkspace.shared.runningApplications.first { $0.localizedName == name && $0.activationPolicy == .regular }
     }
 
     // 不自动加入组的系统程序：访达（文件夹窗口）、系统设置、活动监视器、预览、访达的"简介"等
@@ -1030,6 +1116,7 @@ final class Controller: NSObject {
                 let wf = wins[id]?.frame ?? .zero
                 tabs.append([
                     "title": title(id),
+                    "shown": wins[id] != nil,
                     "win": [Double(wf.minX), Double(wf.minY), Double(wf.width), Double(wf.height)],
                     "x": Double(g.barRect.minX + bar.tabX(i)), "y": Double(g.barRect.minY),
                     "w": Double(tw), "h": Double(g.barRect.height),
@@ -1084,6 +1171,14 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             quitItem?.state = self.controller.quitOnTabClose ? .on : .off
         }
         menu.addItem(quitItem)
+        let dockItem = ActionItem.make("点程序坞图标切换显示和隐藏") {}
+        dockItem.state = controller.dockToggle ? .on : .off
+        dockItem.handler = { [weak self, weak dockItem] in
+            guard let self else { return }
+            self.controller.dockToggle.toggle()
+            dockItem?.state = self.controller.dockToggle ? .on : .off
+        }
+        menu.addItem(dockItem)
         menu.addItem(.separator())
         menu.addItem(withTitle: "退出 WindowTabs", action: #selector(NSApplication.terminate(_:)), keyEquivalent: "q")
         item.menu = menu
@@ -1092,6 +1187,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         let trusted = AXIsProcessTrustedWithOptions(["AXTrustedCheckOptionPrompt": true] as CFDictionary)
         log("start trusted=\(trusted)")
         controller.start()
+        controller.startDockWatch()
     }
 }
 

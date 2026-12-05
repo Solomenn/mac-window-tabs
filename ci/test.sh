@@ -223,5 +223,20 @@ sleep 5
 shot 22-self-shrink
 say "self-shrinking app: Kappa group has $(python3 ci/state.py count Kappa) tabs (want 4), Kappa window $(win Kappa), Alpha window $(win Alpha), before $BEFORE (want Alpha unchanged)"
 
+# 程序坞：Finder 在最前面时点 Finder 图标 → Finder 隐藏；再点 → 显示；再点 → 隐藏
+finder_shown() { python3 -c "import json;print([t['shown'] for g in json.load(open('/tmp/windowtabs-state.json'))['groups'] for t in g['tabs'] if t['title']=='Applications'])"; }
+open /Applications
+sleep 2
+read DX DY < <($B/DockPos Finder)
+say "dock: Finder icon at $DX,$DY; before: Applications shown=$(finder_shown)"
+for n in 1 2 3; do
+  $B/Mouse click $DX $DY
+  sleep 2
+  shot 23-dock-click$n
+  say "dock click $n: Applications shown=$(finder_shown) (want False, True, False)"
+done
+$B/Mouse click $DX $DY
+sleep 1
+
 cp ~/Library/Logs/WindowTabs.log $S/app.log 2>/dev/null
 exit 0

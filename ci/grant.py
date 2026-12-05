@@ -11,6 +11,7 @@ clients = [
     f"{root}/build/WindowTabs.app/Contents/MacOS/WindowTabs",
     f"{root}/build/Mouse",
     f"{root}/build/DummyWin",
+    f"{root}/build/DockPos",
     "/bin/bash",
     "/bin/sh",
     "/usr/sbin/screencapture",
