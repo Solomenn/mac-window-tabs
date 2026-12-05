@@ -1,0 +1,58 @@
+2026-12-05 15:59:16 +0000 start trusted=true
+2026-12-05 15:59:21 +0000 mouseDown index=0
+2026-12-05 15:59:24 +0000 finish dragging=true
+2026-12-05 15:59:24 +0000 join Beta -> Alpha
+2026-12-05 15:59:30 +0000 mouseDown index=0
+2026-12-05 15:59:30 +0000 finish dragging=false
+2026-12-05 15:59:30 +0000 click Alpha
+2026-12-05 15:59:32 +0000 mouseDown index=1
+2026-12-05 15:59:32 +0000 finish dragging=false
+2026-12-05 15:59:32 +0000 click Beta
+2026-12-05 15:59:35 +0000 click Alpha
+2026-12-05 15:59:38 +0000 mouseDown index=1
+2026-12-05 15:59:41 +0000 finish dragging=true
+2026-12-05 15:59:41 +0000 reorder Beta 1 -> 0
+2026-12-05 15:59:45 +0000 mouseDown index=0
+2026-12-05 15:59:49 +0000 finish dragging=true
+2026-12-05 15:59:49 +0000 detach Beta drop=(600.0, 560.0)
+2026-12-05 15:59:52 +0000 make room Gamma (520.0, 25.0, 480.0, 328.0) -> (520.0, 51.0, 480.0, 302.0)
+2026-12-05 15:59:55 +0000 mouseDown index=0
+2026-12-05 15:59:56 +0000 finish dragging=false
+2026-12-05 15:59:56 +0000 close Gamma
+2026-12-05 15:59:56 +0000 quit DummyWin
+2026-12-05 15:59:58 +0000 close runner
+2026-12-05 16:00:00 +0000 mouseDown index=0
+2026-12-05 16:00:03 +0000 finish dragging=true
+2026-12-05 16:00:03 +0000 join Alpha -> Beta
+2026-12-05 16:00:05 +0000 new app joins Epsilon -> Alpha
+2026-12-05 16:00:12 +0000 mouseDown index=0
+2026-12-05 16:00:15 +0000 finish dragging=true
+2026-12-05 16:00:15 +0000 join Zeta -> Epsilon
+2026-12-05 16:00:18 +0000 mouseDown index=2
+2026-12-05 16:00:18 +0000 finish dragging=false
+2026-12-05 16:00:18 +0000 click Epsilon
+2026-12-05 16:00:24 +0000 mouseDown index=2
+2026-12-05 16:00:24 +0000 finish dragging=false
+2026-12-05 16:00:24 +0000 close Epsilon
+2026-12-05 16:00:24 +0000 quit DummyWin
+2026-12-05 16:00:35 +0000 make room Theta (300.0, 0.0, 700.0, 328.0) -> (300.0, 38.0, 700.0, 290.0)
+2026-12-05 16:00:35 +0000 make room Theta (300.0, 0.0, 700.0, 328.0) -> (300.0, 38.0, 700.0, 290.0)
+2026-12-05 16:00:39 +0000 mouseDown index=1
+2026-12-05 16:00:42 +0000 finish dragging=true
+2026-12-05 16:00:42 +0000 join Alpha -> Theta
+2026-12-05 16:00:44 +0000 mouseDown index=0
+2026-12-05 16:00:47 +0000 finish dragging=true
+2026-12-05 16:00:47 +0000 join Beta -> Alpha
+2026-12-05 16:00:50 +0000 mouseDown index=1
+2026-12-05 16:00:50 +0000 finish dragging=false
+2026-12-05 16:00:50 +0000 click Alpha
+2026-12-05 16:00:52 +0000 mouseDown index=0
+2026-12-05 16:00:52 +0000 finish dragging=false
+2026-12-05 16:00:52 +0000 click Theta
+2026-12-05 16:00:54 +0000 make room Theta (300.0, 38.0, 700.0, 290.0) -> (300.0, 51.0, 700.0, 277.0)
+2026-12-05 16:00:55 +0000 mouseDown index=0
+2026-12-05 16:00:55 +0000 finish dragging=false
+2026-12-05 16:00:55 +0000 click Theta
+2026-12-05 16:00:56 +0000 new app joins Kappa -> Theta
+2026-12-05 16:01:04 +0000 dock hide Finder
+2026-12-05 16:01:10 +0000 dock hide Finder

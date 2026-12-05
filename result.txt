@@ -1,0 +1,29 @@
+Delta (left off-screen by old version) now at [724, 428, 300, 278] (want x 80 or so, on screen)
+start: Alpha=136 167 Beta=656 267
+after join: Alpha group has 2 tabs (want 2)
+after join: Beta window [30, 180, 440, 328], Alpha window [30, 180, 440, 328], Alpha before join [30, 180, 440, 328] (want all three equal)
+after moving group: Beta window [170, 285, 440, 328], Alpha window [170, 285, 440, 328] (want equal, moved by 120,90)
+after click Alpha: active=['Delta', 'Alpha']
+after click Beta: active=['Delta', 'Beta']
+after scroll: active=['Delta', 'Alpha'] (want Alpha active)
+after reorder: order=[['Beta', 'Alpha']] (want Beta before Alpha)
+after detach: Alpha group has 1 tabs (want 1), Beta group has 1 (want 1)
+top window Gamma: tab center=626 38 frame=[{'h': 302, 'w': 480, 'x': 520, 'y': 51}] (want tab y 38, window y 51)
+after close button: Gamma tabs=0 (want 0)
+after middle click: Finder tabs=0 (want 0)
+new app: Epsilon group has 3 tabs (want 3), Epsilon window [570, 573, 440, 328], Alpha window [570, 573, 440, 328] (want equal)
+fixed app: Zeta group has 1 tabs (want 1), Alpha window [570, 573, 440, 328], before [570, 573, 440, 328] (want equal)
+fixed joined: Zeta group has 4 tabs (want 4), Alpha window [570, 573, 440, 328], before [570, 573, 440, 328] (want equal size)
+finder window: Applications group has 1 tabs (want 1), Epsilon group has 4 (want 4)
+before tab x: Epsilon running
+after tab x: Epsilon process QUIT (want QUIT), Epsilon tabs=0 (want 0)
+notch single: Theta window [300, 38, 700, 290] (want y 38), Theta tab center 672 25 (want y 25), tab bar actually at [572, 12, 200, 26] (want y 12)
+notch group: window {'h': 290, 'w': 700, 'x': 300, 'y': 38} tabs [('Theta', 306, 452, 12), ('Alpha', 572, 718, 12), ('Beta', 718, 864, 12)] (want 3 tabs, y 12, none between 452 and 572) tab bar actually at [306, 12, 558, 26] (want y 12)
+before band click: active=['Delta', 'Zeta', 'Applications', 'Beta']
+band click on Alpha at 645,25: active=['Delta', 'Zeta', 'Applications', 'Alpha'] (want Alpha in Theta group)
+band click on Theta at 379,25: active=['Delta', 'Zeta', 'Applications', 'Theta'] (want Theta)
+self-shrinking app: Kappa group has 4 tabs (want 4), Kappa window [300, 108, 320, 220], Alpha window [300, 51, 700, 277], before [300, 51, 700, 277] (want Alpha unchanged)
+dock: Finder icon at 54,738; before: Applications shown=[True]
+dock click 1: Applications shown=[False] (want False, True, False)
+dock click 2: Applications shown=[True] (want False, True, False)
+dock click 3: Applications shown=[False] (want False, True, False)
