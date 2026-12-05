@@ -209,11 +209,6 @@ read TX TY < <(python3 ci/state.py tab Theta)
 $B/Mouse click $TX $TY
 sleep 1.5
 say "band click on Theta at $TX,$TY: active=$(active) (want Theta)"
-python3 -c "
-import Quartz
-for w in Quartz.CGWindowListCopyWindowInfo(Quartz.kCGWindowListOptionOnScreenOnly, 0):
-    if w.get('kCGWindowOwnerName') == 'WindowTabs': print('window server sees tab bar at', dict(w['kCGWindowBounds']), 'layer', w['kCGWindowLayer'])
-" >> $S/result.txt 2>&1
 defaults delete com.solomenn.windowtabs testNotch
 defaults delete com.solomenn.windowtabs autoJoin
 defaults write -g _HIHideMenuBar -bool false
