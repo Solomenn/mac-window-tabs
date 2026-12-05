@@ -428,6 +428,13 @@ final class Controller: NSObject {
     let tabHeight: CGFloat = 26
     var timer: Timer?
     var fastTimer: Timer?
+    weak var currentGroup: Group?           // 用户最后用过的窗口所在的组；fastTick() 每秒 60 次更新
+    var seenPids: Set<pid_t> = []           // 出现过窗口的程序的进程号
+    var firstTick = true                    // 程序刚启动、第一次 tick() 时为 true；这时屏幕上已有的窗口都不算新程序
+    var autoJoin: Bool {                    // 菜单栏里"新打开的程序加入当前组"的开关，默认打开
+        get { UserDefaults.standard.object(forKey: "autoJoin") as? Bool ?? true }
+        set { UserDefaults.standard.set(newValue, forKey: "autoJoin") }
+    }
     let highlight: NSPanel
 
     override init() {
@@ -489,11 +496,25 @@ final class Controller: NSObject {
         for g in groups where g.members.isEmpty { g.panel.orderOut(nil) }
         groups.removeAll { $0.members.isEmpty }
 
+        // 新出现的窗口：
+        //   它的程序之前一个窗口都没有（刚启动的新程序），开关打开着，并且用户最后用的组至少有 2 个标签？
+        //     是 → 加入那个组：挪到组的位置、变成一样大，成为 active
+        //     否 → 单独成组
+        //   例：Edge 和 VS Code 合成一组，正在用 VS Code → 打开微信 → 微信的窗口出现在 VS Code 的位置，标签排在 VS Code 右边
         let known = Set(groups.flatMap { $0.members })
         for id in wins.keys.sorted() where !known.contains(id) {
-            if let w = wins[id] { rescueIfHidden(w) }
-            groups.append(makeGroup([id]))
+            guard let w = wins[id] else { continue }
+            rescueIfHidden(w)
+            let newApp = !firstTick && !seenPids.contains(w.pid)
+            if newApp, autoJoin, let g = currentGroup, groups.contains(where: { $0 === g }), g.members.count >= 2 {
+                log("new app joins \(title(id)) -> \(g.active.map { title($0) } ?? "")")
+                join(id, to: g)
+            } else {
+                groups.append(makeGroup([id]))
+            }
         }
+        seenPids.formUnion(wins.values.map { $0.pid })
+        firstTick = false
 
         for g in groups { update(g) }
         writeState()
@@ -554,8 +575,9 @@ final class Controller: NSObject {
               let v = value, CFGetTypeID(v) == AXUIElementGetTypeID() else { return }
         let e = v as! AXUIElement
         var id: CGWindowID = 0
-        guard _AXUIElementGetWindow(e, &id) == .success,
-              let g = groups.first(where: { $0.active == id }), Date() >= g.quietUntil,
+        guard _AXUIElementGetWindow(e, &id) == .success else { return }
+        if let cg = groups.first(where: { $0.members.contains(id) }) { currentGroup = cg }
+        guard let g = groups.first(where: { $0.active == id }), Date() >= g.quietUntil,
               let f = axFrame(e), f != g.frame, let w = wins[id] else { return }
         let moved = Win(id: id, pid: w.pid, frame: f, z: w.z)
         wins[id] = moved
@@ -720,11 +742,7 @@ final class Controller: NSObject {
 
         if let t = target {
             log("join \(title(id)) -> \(t.active.map { title($0) } ?? "")")
-            t.members.append(id)
-            if let f = t.frame { axSetFrame(e, f) }
-            t.active = id
-            t.quietUntil = Date().addingTimeInterval(0.6)
-            axRaise(e, pid: w.pid)
+            join(id, to: t)
         } else {
             log("detach \(title(id)) drop=\(p)")
             let g = makeGroup([id])
@@ -735,6 +753,16 @@ final class Controller: NSObject {
             g.quietUntil = Date().addingTimeInterval(0.6)
         }
         tick()
+    }
+
+    // 窗口 id 加入组 g：挪到组的位置、变成一样大，提到最前，成为 active
+    func join(_ id: CGWindowID, to g: Group) {
+        guard let w = wins[id], let e = ax.element(w) else { return }
+        g.members.append(id)
+        if let f = g.frame { axSetFrame(e, f) }
+        g.active = id
+        g.quietUntil = Date().addingTimeInterval(0.6)
+        axRaise(e, pid: w.pid)
     }
 
     // 关闭这些窗口：按每个窗口自己的关闭按钮
@@ -846,6 +874,16 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         let item = NSStatusBar.system.statusItem(withLength: NSStatusItem.squareLength)
         item.button?.image = NSImage(systemSymbolName: "rectangle.stack", accessibilityDescription: "WindowTabs")
         let menu = NSMenu()
+        menu.autoenablesItems = false
+        let joinItem = ActionItem.make("新打开的程序加入当前组") {}
+        joinItem.state = controller.autoJoin ? .on : .off
+        joinItem.handler = { [weak self, weak joinItem] in
+            guard let self else { return }
+            self.controller.autoJoin.toggle()
+            joinItem?.state = self.controller.autoJoin ? .on : .off
+        }
+        menu.addItem(joinItem)
+        menu.addItem(.separator())
         menu.addItem(withTitle: "退出 WindowTabs", action: #selector(NSApplication.terminate(_:)), keyEquivalent: "q")
         item.menu = menu
         status = item

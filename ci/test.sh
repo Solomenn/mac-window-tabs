@@ -125,5 +125,16 @@ sleep 1.5
 shot 10-middle-closed-finder
 say "after middle click: Finder tabs=$(python3 ci/state.py count runner) (want 0)"
 
+# 新程序自动加入当前组：先把 Alpha 拖到 Beta 上合成一组，再启动一个新程序 Epsilon
+read AX AY < <(python3 ci/state.py tab Alpha)
+read BX BY < <(python3 ci/state.py tab Beta)
+drag $AX $AY $BX $BY 11-regroup
+sleep 1.5
+$B/DummyWin Epsilon 300 200 360 260 green &
+sleep 3
+shot 12-new-app-joined
+state 12-new-app-joined
+say "new app: Epsilon group has $(python3 ci/state.py count Epsilon) tabs (want 3), Epsilon window $(win Epsilon), Alpha window $(win Alpha) (want equal)"
+
 cp ~/Library/Logs/WindowTabs.log $S/app.log 2>/dev/null
 exit 0
