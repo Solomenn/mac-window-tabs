@@ -678,16 +678,26 @@ final class Controller: NSObject {
 
         let n = CGFloat(g.members.count)
         let y = f.minY - tabHeight
-        var room = f.width - 12
-        if let b = band, y < b.bottom, f.minX < b.notchMaxX, f.maxX > b.notchMinX { room -= b.notchMaxX - b.notchMinX }
-        let tabW = floor(min(200, max(60, max(80, room) / n)))
         var startX = f.minX + 6
+        let endX = f.maxX - 6
+        var tabW = floor(min(200, max(60, max(80, endX - startX) / n)))
         var gapAfter: Int?
         var gapWidth: CGFloat = 0
-        if let b = band, y < b.bottom, startX < b.notchMaxX, startX + tabW * n > b.notchMinX {
-            let k = Int(floor((b.notchMinX - startX) / tabW))   // 刘海左边放得下几个标签
+        // 标签栏碰到刘海：刘海左边一段、右边一段分开排
+        //   从 200 宽试起，左边一段能放几个就放几个，其余放右边；右边放不下就把标签改窄 1，再试，最窄 60
+        //   例：窗口 x 从 300 到 1000，刘海 x 从 452 到 572，3 个标签 → 标签宽 146，
+        //       第 1 个在 306 到 452，第 2、3 个在 572 到 864
+        if let b = band, y < b.bottom, startX < b.notchMaxX, endX > b.notchMinX {
+            let leftW = max(0, b.notchMinX - startX)
+            let rightW = max(0, endX - max(b.notchMaxX, startX))
+            tabW = floor(min(200, max(60, (leftW + rightW) / n)))
+            var k = Int(floor(leftW / tabW))
+            while tabW > 60, CGFloat(g.members.count - min(k, g.members.count)) * tabW > rightW {
+                tabW -= 1
+                k = Int(floor(leftW / tabW))
+            }
             if k <= 0 {
-                startX = b.notchMaxX
+                startX = max(startX, b.notchMaxX)
             } else if k < g.members.count {
                 gapAfter = k
                 gapWidth = b.notchMaxX - (startX + CGFloat(k) * tabW)
