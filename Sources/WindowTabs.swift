@@ -135,7 +135,19 @@ final class AXCache {
         return s
     }
 
+    // 窗口能不能改大小：系统设置、计算器这类大小固定的窗口不能
+    private var resizable: [CGWindowID: Bool] = [:]
+    func isResizable(_ w: Win) -> Bool {
+        if let r = resizable[w.id] { return r }
+        guard let e = element(w) else { return true }
+        var settable: DarwinBoolean = false
+        let r = AXUIElementIsAttributeSettable(e, kAXSizeAttribute as CFString, &settable) == .success && settable.boolValue
+        resizable[w.id] = r
+        return r
+    }
+
     func keepOnly(_ ids: Set<CGWindowID>) {
+        resizable = resizable.filter { ids.contains($0.key) }
         elements = elements.filter { ids.contains($0.key) }
         standard = standard.filter { ids.contains($0.key) }
     }
@@ -385,6 +397,7 @@ final class Group {
     var members: [CGWindowID]
     var active: CGWindowID?          // 组里最前面、标签显示为选中的那个窗口；新建的组里是唯一的成员
     var frame: CGRect?               // 组的位置和大小，左上角为原点；跟着 active 窗口的位置和大小走
+    var seen: (CGWindowID, CGRect)?  // 上次看到 active 窗口时，它是哪个窗口、在什么位置、多大
     var quietUntil = Date.distantPast // 程序自己刚换过 active 窗口或挪过窗口；到这个时间之前，不根据窗口前后顺序和位置改组
     var barRect = CGRect.zero        // 标签栏的位置，左上角为原点
     var lastOrder: (CGWindowID, Int)?
@@ -497,7 +510,7 @@ final class Controller: NSObject {
         groups.removeAll { $0.members.isEmpty }
 
         // 新出现的窗口：
-        //   它的程序之前一个窗口都没有（刚启动的新程序），开关打开着，并且用户最后用的组至少有 2 个标签？
+        //   它的程序之前一个窗口都没有（刚启动的新程序），窗口能改大小，开关打开着，并且用户最后用的组至少有 2 个标签？
         //     是 → 加入那个组：挪到组的位置、变成一样大，成为 active
         //     否 → 单独成组
         //   例：Edge 和 VS Code 合成一组，正在用 VS Code → 打开微信 → 微信的窗口出现在 VS Code 的位置，标签排在 VS Code 右边
@@ -506,7 +519,7 @@ final class Controller: NSObject {
             guard let w = wins[id] else { continue }
             rescueIfHidden(w)
             let newApp = !firstTick && !seenPids.contains(w.pid)
-            if newApp, autoJoin, let g = currentGroup, groups.contains(where: { $0 === g }), g.members.count >= 2 {
+            if newApp, autoJoin, ax.isResizable(w), let g = currentGroup, groups.contains(where: { $0 === g }), g.members.count >= 2 {
                 log("new app joins \(title(id)) -> \(g.active.map { title($0) } ?? "")")
                 join(id, to: g)
             } else {
@@ -538,8 +551,9 @@ final class Controller: NSObject {
     // 每次 tick() 对每个组按顺序做：
     //   1. active 窗口被关掉了，或者别的组员跑到了它前面（点了那个窗口、在程序坞里点了它的程序）？
     //      → 组里最前面的窗口成为 active
-    //   2. active 窗口的位置或大小和组的不一样（被移动或缩放过）？
+    //   2. 同一个 active 窗口和上次看到时比，位置或大小变了（用户移动或缩放了它）？
     //      → 组的位置跟着改，其余组员挪到同样的位置、变成同样大
+    //      换了 active 窗口（点了别的标签、有窗口刚加入）时不算：组的位置和大小不变
     //   3. 把标签栏放到 active 窗口头顶
     func update(_ g: Group) {
         let ms = g.members.compactMap { wins[$0] }
@@ -553,15 +567,26 @@ final class Controller: NSObject {
         }
         guard let a = g.active.flatMap({ wins[$0] }) else { return }
 
-        if !quiet, g.frame != a.frame { sync(g, to: a.frame, except: a.id) }
+        follow(g, a, a.frame, quiet: quiet)
         layoutBar(g, front: a)
     }
 
     // 组的位置改成 f，除了 except 这个窗口，其余组员都挪到 f、变成同样大
-    func sync(_ g: Group, to f: CGRect, except: CGWindowID) {
-        g.frame = f
-        for id in g.members where id != except {
-            if let w = wins[id], w.frame != f, let e = ax.element(w) { axSetFrame(e, f) }
+    // active 窗口 a 现在在 f：
+    //   和上次看到的是同一个窗口，并且位置或大小变了？
+    //     是，并且 a 能改大小 → 组的位置和大小都改成 f，其余组员挪过去、变成一样大
+    //     是，但 a 大小固定（例如系统设置） → 只改组的位置；其余组员只挪位置，大小不变
+    //     否（换了 active 窗口，或者没变） → 组不变
+    //   例：组里是 Edge 和 VS Code，系统设置被拖进组 → 系统设置还是原来的大小，Edge 和 VS Code 也不变小
+    func follow(_ g: Group, _ a: Win, _ f: CGRect, quiet: Bool) {
+        if quiet { return }
+        defer { g.seen = (a.id, f) }
+        if g.frame == nil { g.frame = f }
+        guard let s = g.seen, s.0 == a.id, s.1 != f, let old = g.frame else { return }
+        let target = ax.isResizable(a) ? f : CGRect(origin: CGPoint(x: old.minX + f.minX - s.1.minX, y: old.minY + f.minY - s.1.minY), size: old.size)
+        g.frame = target
+        for id in g.members where id != a.id {
+            if let w = wins[id], w.frame != target, let e = ax.element(w) { axSetFrame(e, target) }
         }
     }
 
@@ -577,11 +602,11 @@ final class Controller: NSObject {
         var id: CGWindowID = 0
         guard _AXUIElementGetWindow(e, &id) == .success else { return }
         if let cg = groups.first(where: { $0.members.contains(id) }) { currentGroup = cg }
-        guard let g = groups.first(where: { $0.active == id }), Date() >= g.quietUntil,
-              let f = axFrame(e), f != g.frame, let w = wins[id] else { return }
+        guard let g = groups.first(where: { $0.active == id }), Date() >= g.quietUntil, g.seen?.0 == id,
+              let f = axFrame(e), f != g.seen?.1, let w = wins[id] else { return }
         let moved = Win(id: id, pid: w.pid, frame: f, z: w.z)
         wins[id] = moved
-        sync(g, to: f, except: id)
+        follow(g, moved, f, quiet: false)
         layoutBar(g, front: moved)
     }
 

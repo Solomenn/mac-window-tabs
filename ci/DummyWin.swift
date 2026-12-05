@@ -1,5 +1,5 @@
 // 测试用：打开一个带大字标题的彩色窗口
-// 用法：DummyWin 标题 x y 宽 高 颜色（x、y 是窗口左下角，以主屏幕左下角为原点；颜色是 red / blue / green）
+// 用法：DummyWin 标题 x y 宽 高 颜色 [fixed]（x、y 是窗口左下角，以主屏幕左下角为原点；颜色是 red / blue / green）
 import Cocoa
 
 @main
@@ -12,7 +12,10 @@ enum Main {
         let app = NSApplication.shared
         app.setActivationPolicy(.regular)
         let rect = NSRect(x: Double(a[2])!, y: Double(a[3])!, width: Double(a[4])!, height: Double(a[5])!)
-        let w = NSWindow(contentRect: rect, styleMask: [.titled, .closable, .resizable, .miniaturizable],
+        // 第 7 个参数写 fixed 时，窗口大小固定、不能缩放（模拟系统设置）
+        var style: NSWindow.StyleMask = [.titled, .closable, .resizable, .miniaturizable]
+        if a.count > 7, a[7] == "fixed" { style.remove(.resizable) }
+        let w = NSWindow(contentRect: rect, styleMask: style,
                          backing: .buffered, defer: false)
         w.title = a[1]
         let colors: [String: NSColor] = ["red": .systemRed, "blue": .systemBlue, "green": .systemGreen]

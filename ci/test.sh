@@ -136,5 +136,19 @@ shot 12-new-app-joined
 state 12-new-app-joined
 say "new app: Epsilon group has $(python3 ci/state.py count Epsilon) tabs (want 3), Epsilon window $(win Epsilon), Alpha window $(win Alpha) (want equal)"
 
+# 大小固定的新程序（模拟系统设置）：不自动加入当前组；手动拖进组后，组里其他窗口也不变大小
+BEFORE=$(win Alpha)
+$B/DummyWin Zeta 80 420 300 200 red fixed &
+sleep 3
+shot 13-fixed-app
+say "fixed app: Zeta group has $(python3 ci/state.py count Zeta) tabs (want 1), Alpha window $(win Alpha), before $BEFORE (want equal)"
+read ZX ZY < <(python3 ci/state.py tab Zeta)
+read EX EY < <(python3 ci/state.py tab Epsilon)
+drag $ZX $ZY $EX $EY 14-fixed-join
+sleep 2
+shot 15-fixed-joined
+state 15-fixed-joined
+say "fixed joined: Zeta group has $(python3 ci/state.py count Zeta) tabs (want 4), Alpha window $(win Alpha), before $BEFORE (want equal size)"
+
 cp ~/Library/Logs/WindowTabs.log $S/app.log 2>/dev/null
 exit 0
