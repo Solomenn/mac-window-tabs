@@ -48,5 +48,7 @@ jobs:
         run: |
           cd build
           ditto -c -k --keepParent WindowTabs.app WindowTabs.zip
-          gh release delete latest -y --cleanup-tag || true
-          gh release create latest WindowTabs.zip --title "WindowTabs 最新版" --notes "下载 WindowTabs.zip，解压后把 WindowTabs.app 拖进“应用程序”文件夹。"
+          # 两台测试机都会走到这里：先到的新建发布，后到的只替换安装包
+          gh release view latest >/dev/null 2>&1 && gh release upload latest WindowTabs.zip --clobber && exit 0
+          gh release create latest WindowTabs.zip --title "WindowTabs 最新版" --notes "下载 WindowTabs.zip，解压后把 WindowTabs.app 拖进“应用程序”文件夹。" \
+            || { sleep 5; gh release upload latest WindowTabs.zip --clobber; }
