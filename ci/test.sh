@@ -159,5 +159,15 @@ sleep 3
 shot 16-finder-not-joined
 say "finder window: Applications group has $(python3 ci/state.py count Applications) tabs (want 1), Epsilon group has $(python3 ci/state.py count Epsilon) (want 4)"
 
+# 点 Epsilon 标签上的 ×：窗口关掉，Epsilon 这个程序也退出
+G=$(python3 -c "import json;[print(int(t['x']+t['w']-16),int(t['y']+t['h']/2)) for g in json.load(open('/tmp/windowtabs-state.json'))['groups'] for t in g['tabs'] if t['title']=='Epsilon']")
+pgrep -f "DummyWin Epsilon" >/dev/null && say "before tab x: Epsilon running"
+$B/Mouse hover $G
+sleep 0.5
+$B/Mouse click $G
+sleep 2
+shot 17-tab-x-quit
+say "after tab x: Epsilon process $(pgrep -f 'DummyWin Epsilon' >/dev/null && echo RUNNING || echo QUIT) (want QUIT), Epsilon tabs=$(python3 ci/state.py count Epsilon) (want 0)"
+
 cp ~/Library/Logs/WindowTabs.log $S/app.log 2>/dev/null
 exit 0

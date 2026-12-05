@@ -444,6 +444,10 @@ final class Controller: NSObject {
     weak var currentGroup: Group?           // 用户最后用过的窗口所在的组；fastTick() 每秒 60 次更新
     var seenPids: Set<pid_t> = []           // 出现过窗口的程序的进程号
     var firstTick = true                    // 程序刚启动、第一次 tick() 时为 true；这时屏幕上已有的窗口都不算新程序
+    var quitOnTabClose: Bool {              // 菜单栏里"点标签上的 × 时退出程序"的开关，默认打开
+        get { UserDefaults.standard.object(forKey: "quitOnTabClose") as? Bool ?? true }
+        set { UserDefaults.standard.set(newValue, forKey: "quitOnTabClose") }
+    }
     var autoJoin: Bool {                    // 菜单栏里"新打开的程序加入当前组"的开关，默认打开
         get { UserDefaults.standard.object(forKey: "autoJoin") as? Bool ?? true }
         set { UserDefaults.standard.set(newValue, forKey: "autoJoin") }
@@ -540,7 +544,7 @@ final class Controller: NSObject {
         g.panel.bar.onClick = { [weak self] id in self?.focus(id) }
         g.panel.bar.onDragMove = { [weak self] id, point in self?.hover(id, at: point) }
         g.panel.bar.onDrop = { [weak self] id, point in self?.drop(id, at: point) }
-        g.panel.bar.onClose = { [weak self] id in self?.close([id]) }
+        g.panel.bar.onClose = { [weak self] id in self?.closeTab(id) }
         g.panel.bar.onMenu = { [weak self] id in self?.menu(for: id) }
         g.panel.bar.onScroll = { [weak self, weak g] step in
             guard let self, let g, let a = g.active, let i = g.members.firstIndex(of: a), g.members.count > 1 else { return }
@@ -809,9 +813,27 @@ final class Controller: NSObject {
     // 关闭这些窗口：按每个窗口自己的关闭按钮
     func close(_ ids: [CGWindowID]) {
         for id in ids {
-            guard let w = wins[id], let e = ax.element(w) else { continue }
+            guard let w = wins[id], let e = ax.element(w) else { log("close: no window \(id)"); continue }
             log("close \(title(id))")
             axClose(e)
+        }
+    }
+
+    // 点标签上的 ×，或者用中键点标签：和 CloseToQuit 点窗口红色 × 一样
+    //   1. 按这个窗口自己的关闭按钮，窗口关掉
+    //   2. 开关打开着，并且这个程序不是访达？
+    //      是 → 过 0.3 秒让这个程序退出（和按 ⌘Q 一样，没保存的文档照常问要不要保存）
+    //      否 → 只关窗口，程序继续运行
+    func closeTab(_ id: CGWindowID) {
+        guard let w = wins[id] else { return }
+        close([id])
+        guard quitOnTabClose, let app = NSRunningApplication(processIdentifier: w.pid),
+              app.bundleIdentifier != "com.apple.finder" else { return }
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.3) {
+            if !app.isTerminated {
+                log("quit \(app.localizedName ?? "")")
+                app.terminate()
+            }
         }
     }
 
@@ -924,6 +946,14 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             joinItem?.state = self.controller.autoJoin ? .on : .off
         }
         menu.addItem(joinItem)
+        let quitItem = ActionItem.make("点标签上的 × 时退出程序") {}
+        quitItem.state = controller.quitOnTabClose ? .on : .off
+        quitItem.handler = { [weak self, weak quitItem] in
+            guard let self else { return }
+            self.controller.quitOnTabClose.toggle()
+            quitItem?.state = self.controller.quitOnTabClose ? .on : .off
+        }
+        menu.addItem(quitItem)
         menu.addItem(.separator())
         menu.addItem(withTitle: "退出 WindowTabs", action: #selector(NSApplication.terminate(_:)), keyEquivalent: "q")
         item.menu = menu
