@@ -510,7 +510,8 @@ final class Controller: NSObject {
         groups.removeAll { $0.members.isEmpty }
 
         // 新出现的窗口：
-        //   它的程序之前一个窗口都没有（刚启动的新程序），窗口能改大小，开关打开着，并且用户最后用的组至少有 2 个标签？
+        //   它的程序是 WindowTabs 启动之后才启动的、之前一个窗口都没有，不是访达、系统设置这类系统程序，
+        //   窗口能改大小，开关打开着，并且用户最后用的组至少有 2 个标签？
         //     是 → 加入那个组：挪到组的位置、变成一样大，成为 active
         //     否 → 单独成组
         //   例：Edge 和 VS Code 合成一组，正在用 VS Code → 打开微信 → 微信的窗口出现在 VS Code 的位置，标签排在 VS Code 右边
@@ -518,7 +519,7 @@ final class Controller: NSObject {
         for id in wins.keys.sorted() where !known.contains(id) {
             guard let w = wins[id] else { continue }
             rescueIfHidden(w)
-            let newApp = !firstTick && !seenPids.contains(w.pid)
+            let newApp = !firstTick && !seenPids.contains(w.pid) && isNewlyLaunched(w.pid)
             if newApp, autoJoin, ax.isResizable(w), let g = currentGroup, groups.contains(where: { $0 === g }), g.members.count >= 2 {
                 log("new app joins \(title(id)) -> \(g.active.map { title($0) } ?? "")")
                 join(id, to: g)
@@ -778,6 +779,21 @@ final class Controller: NSObject {
             g.quietUntil = Date().addingTimeInterval(0.6)
         }
         tick()
+    }
+
+    // 不自动加入组的系统程序：访达（文件夹窗口）、系统设置、活动监视器、预览、访达的"简介"等
+    static let neverAutoJoin: Set<String> = [
+        "com.apple.finder", "com.apple.systempreferences", "com.apple.SystemPreferences",
+        "com.apple.ActivityMonitor", "com.apple.Preview", "com.apple.archiveutility",
+    ]
+    let appStart = Date()
+
+    // 这个程序是不是 WindowTabs 启动之后才启动的，并且不在上面的名单里
+    func isNewlyLaunched(_ pid: pid_t) -> Bool {
+        guard let app = NSRunningApplication(processIdentifier: pid) else { return false }
+        if let id = app.bundleIdentifier, Controller.neverAutoJoin.contains(id) { return false }
+        guard let launched = app.launchDate else { return true }
+        return launched > appStart
     }
 
     // 窗口 id 加入组 g：挪到组的位置、变成一样大，提到最前，成为 active

@@ -150,5 +150,14 @@ shot 15-fixed-joined
 state 15-fixed-joined
 say "fixed joined: Zeta group has $(python3 ci/state.py count Zeta) tabs (want 4), Alpha window $(win Alpha), before $BEFORE (want equal size)"
 
+# 打开文件夹（访达窗口）：不自动加入当前组
+read EX EY < <(python3 ci/state.py tab Epsilon)
+$B/Mouse click $EX $EY
+sleep 1
+open /Applications
+sleep 3
+shot 16-finder-not-joined
+say "finder window: Applications group has $(python3 ci/state.py count Applications) tabs (want 1), Epsilon group has $(python3 ci/state.py count Epsilon) (want 4)"
+
 cp ~/Library/Logs/WindowTabs.log $S/app.log 2>/dev/null
 exit 0
