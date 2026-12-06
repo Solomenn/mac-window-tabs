@@ -544,8 +544,13 @@ final class Controller: NSObject {
         return out
     }
 
+    var menuBarShownNow = false             // 这次 tick() 时，自动隐藏的菜单栏是不是正弹出来显示着
+
     @objc func tick() {
         guard AXIsProcessTrusted() else { return }
+        let shown = menuBarAutoHides() && (menuBarOnScreen() ?? false)
+        if shown != menuBarShownNow { log("menu bar shown=\(shown)") }
+        menuBarShownNow = shown
         wins = scan()
         for (id, w) in wins { lastSeen[id] = w }
         // 还存在的窗口：包括屏幕上看不到的（程序被隐藏、窗口最小化、在别的桌面上）
@@ -784,9 +789,13 @@ final class Controller: NSObject {
 
         // 标签栏放在哪一层：
         //   在刘海那一条里（标签栏顶边高过菜单栏下沿）→ 菜单栏上面一层：系统不许普通窗口进那一条；
-        //     鼠标一进那一条，藏着的菜单栏就弹出来，所以标签必须一直在菜单栏上面才点得到，菜单栏弹出来时标签也不藏
+        //     用户把鼠标推到屏幕顶边、菜单栏弹出来时，这排标签先收起来，让出菜单栏；菜单栏收回去后再出来
         //   否则 → 只比自己的窗口高一层：被别的窗口挡住时，标签栏也一起被挡住
         let inBand = rect.minY < visibleTop(of: f) - 1
+        if inBand && menuBarShownNow {
+            if g.panel.isVisible { g.panel.orderOut(nil) }
+            return
+        }
         let wantLevel: NSWindow.Level = inBand ? NSWindow.Level(rawValue: Int(CGWindowLevelForKey(.statusWindow)) + 1) : .normal
         if g.panel.level != wantLevel {
             g.panel.level = wantLevel

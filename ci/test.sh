@@ -212,6 +212,17 @@ read TX TY < <(python3 ci/state.py tab Theta)
 $B/Mouse click $TX $TY
 sleep 1.5
 say "band click on Theta at $TX,$TY: active=$(active) (want Theta)"
+# 把鼠标推到屏幕最顶边：菜单栏弹出来，刘海那一条里的标签收起来；鼠标移回窗口里：标签回来
+read TX TY < <(python3 ci/state.py tab Theta)
+$B/Mouse hover 200 0
+sleep 1.5
+shot 21e-menubar-shown
+SHOWN=$(python3 -c "import json;print([g['panel'] for g in json.load(open('/tmp/windowtabs-state.json'))['groups'] if any(t['title']=='Theta' for t in g['tabs'])])")
+$B/Mouse hover 600 400
+sleep 2
+shot 21f-menubar-hidden
+say "menu bar at top edge: $(grep -c 'menu bar shown=true' ~/Library/Logs/WindowTabs.log) times shown; tabs visible after leaving: $(python3 ci/state.py tab Theta) (want y 25)"
+
 # 刘海那一条里把 Beta 的标签拖出来：Beta 离开这一组
 read TX TY < <(python3 ci/state.py tab Beta)
 drag $TX $TY 500 600 21b-band-detach
