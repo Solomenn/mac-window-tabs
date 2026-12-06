@@ -244,18 +244,19 @@ vis() { python3 -c "import json;print([g['visible'] for g in json.load(open('/tm
 $B/DummyWin Sigma 150 440 500 300 green &
 sleep 4
 shot 21g-band-two-groups
-say "band overlap, Sigma in front: Sigma bar visible=$(vis Sigma), Theta bar visible=$(vis Theta) (want both True), bars $(python3 -c "import json;print([(t['title'],int(t['x']),int(t['x']+t['w'])) for g in json.load(open('/tmp/windowtabs-state.json'))['groups'] for t in g['tabs'] if t['y']<20])") (want no two overlapping)"
-# 点 Theta 窗口没被挡住的地方，让 Theta 那一组到前面 → 显示 Theta 那一组的标签，收起 Sigma 的
-read WX WY WW WH < <($B/WinCtl frame Theta)
-$B/Mouse click $((WX + WW - 40)) $((WY + 150))
+say "band overlap, Sigma in front: Sigma bar visible=$(vis Sigma), Theta bar visible=$(vis Theta) (want both True)"
+# 两排重叠的地方（x 330）：Sigma 在前，点下去点到的是 Sigma 的标签
+$B/Mouse click 330 25
+sleep 2
+say "click overlap while Sigma in front: active=$(active) (want Sigma)"
+# 点 Theta 那一组没被盖住的 Alpha 标签：Theta 那一组到前面，它的标签栏压到 Sigma 上面
+read AX AY < <(python3 ci/state.py tab Alpha)
+$B/Mouse click $AX $AY
 sleep 2
 shot 21h-band-theta-front
-say "band overlap, Theta in front: Theta bar visible=$(vis Theta), Sigma bar visible=$(vis Sigma) (want both True)"
-# 点后面那组（Sigma）挪到右边的标签：Sigma 到最前面
-read SX SY < <(python3 ci/state.py tab Sigma)
-$B/Mouse click $SX $SY
+$B/Mouse click 330 25
 sleep 2
-say "band click on shifted Sigma tab at $SX,$SY: active=$(active) (want Sigma)"
+say "click overlap after Theta group came to front: active=$(active) (want Theta)"
 pkill -f "DummyWin Sigma"
 sleep 1
 defaults delete com.solomenn.windowtabs testBandIgnoresMouse

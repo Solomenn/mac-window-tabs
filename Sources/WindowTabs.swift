@@ -544,7 +544,7 @@ final class Controller: NSObject {
         return out
     }
 
-    var bandUsed: [(id: ObjectIdentifier, minX: CGFloat, maxX: CGFloat)] = []   // 这次 tick() 里刘海那一条已经被哪些组的标签栏占了
+    var lastBandOrder: [ObjectIdentifier] = []   // 刘海那一条里各组标签栏上次排好的前后顺序（从后到前）
     var menuBarShownNow = false             // 这次 tick() 时，自动隐藏的菜单栏是不是正弹出来显示着
     var hiddenForMenu = false               // 用户把鼠标推到了屏幕最顶边，刘海那一条里的标签为菜单栏让路；菜单栏收回去后变回 false
 
@@ -609,14 +609,8 @@ final class Controller: NSObject {
         seenPids.formUnion(wins.values.map { $0.pid })
         firstTick = false
 
-        // 按组的窗口从前到后排：前面的组先在刘海那一条里占位置
-        bandUsed = []
-        let order = groups.sorted { a, b in
-            let za = a.members.compactMap { wins[$0]?.z }.min() ?? Int.max
-            let zb = b.members.compactMap { wins[$0]?.z }.min() ?? Int.max
-            return za < zb
-        }
-        for g in order { update(g) }
+        for g in groups { update(g) }
+        orderBandBars()
         saveGroups()
         writeState()
     }
@@ -776,29 +770,7 @@ final class Controller: NSObject {
 
         let n = CGFloat(g.members.count)
         let y = f.minY - tabHeight
-        var (startX, tabW, gapAfter, gapWidth) = placeRow(g, from: f.minX + 6, to: f.maxX - 6, y: y, band: band)
-        // 刘海那一条里的标签栏浮在所有窗口上面，几组挤在一起会互相盖住：
-        //   这一组要放的地方和更靠前的组已经放下的标签栏左右重叠？
-        //     是 → 接到那一组标签栏的右边去排（碰到刘海就跳到刘海右边），一直往右找空地
-        //     排到屏幕右边也放不下 → 这一组的标签先收起来
-        //     否 → 就放在自己窗口上方
-        //   例：Qoder 那一组在最前面，标签在 12 到 400；后面 Obsidian 那一组本来也从 12 开始 → 改成从 404 开始排
-        if y < visibleTop(of: f) - 1 {
-            let me = ObjectIdentifier(g)
-            let screenRight = (NSScreen.screens.first { $0.frame.contains(NSPoint(x: f.midX, y: primaryHeight() - f.midY)) } ?? NSScreen.main)?.frame.maxX ?? 2000
-            var tries = 0
-            while tries < 20, let hit = bandUsed.first(where: { $0.id != me && $0.minX < startX + tabW * n + gapWidth && $0.maxX > startX }) {
-                (startX, tabW, gapAfter, gapWidth) = placeRow(g, from: hit.maxX + 4, to: screenRight - 6, y: y, band: band, maxTab: 160)
-                tries += 1
-            }
-            if startX + tabW * n + gapWidth > screenRight + 1 || tries >= 20 {
-                if g.panel.isVisible { g.panel.orderOut(nil) }
-                g.barRect = .zero
-                return
-            }
-            bandUsed.removeAll { $0.id == me }
-            bandUsed.append((id: me, minX: startX, maxX: startX + tabW * n + gapWidth))
-        }
+        let (startX, tabW, gapAfter, gapWidth) = placeRow(g, from: f.minX + 6, to: f.maxX - 6, y: y, band: band)
         let rect = CGRect(x: startX, y: y, width: tabW * n + gapWidth, height: tabHeight)
         g.barRect = rect
         let bar0 = g.panel.bar
@@ -1120,6 +1092,23 @@ final class Controller: NSObject {
             }
         }
         return false
+    }
+
+    // 刘海那一条里的标签栏都在菜单栏上面同一层，不会自己跟着窗口分前后；照 WindowTabs 的规则手动排：
+    //   哪一组的窗口越靠前，它的标签栏就越靠上；两排重叠的地方显示前面那组的，没重叠的地方后面那组的照样露出来
+    //   例：Qoder 那一组在 Obsidian 那一组前面 → Qoder 的标签压在 Obsidian 的标签上面；点一下 Obsidian 的窗口 → 顺序对调
+    func orderBandBars() {
+        let bandLevel = NSWindow.Level(rawValue: Int(CGWindowLevelForKey(.statusWindow)) + 1)
+        let band = groups.filter { $0.panel.isVisible && $0.panel.level == bandLevel }
+        let backToFront = band.sorted { a, b in
+            let za = a.members.compactMap { wins[$0]?.z }.min() ?? Int.max
+            let zb = b.members.compactMap { wins[$0]?.z }.min() ?? Int.max
+            return za > zb
+        }
+        let ids = backToFront.map { ObjectIdentifier($0) }
+        if ids == lastBandOrder { return }
+        lastBandOrder = ids
+        for g in backToFront { g.panel.orderFront(nil) }
     }
 
     // 把分组记下来：每组是一串窗口编号；只记 2 个窗口以上的组
