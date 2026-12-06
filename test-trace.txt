@@ -1,0 +1,1321 @@
+++ dirname ci/test.sh
++ cd ci/..
++ S=shots
++ mkdir -p shots
++ B=build
++ build/DummyWin Alpha 30 260 440 300 red
++ build/DummyWin Beta 550 160 440 300 blue
++ sleep 3
++ build/DummyWin Delta 1010 -220 300 250 gray
++ open build/WindowTabs.app
++ sleep 4
++ shot 01-start
++ screencapture -x shots/01-start.png
++ state 01-start
++ cp /tmp/windowtabs-state.json shots/01-start.json
+++ win Delta
+++ python3 -c 'import json;[print(t['\''win'\'']) for g in json.load(open('\''/tmp/windowtabs-state.json'\''))['\''groups'\''] for t in g['\''tabs'\''] if t['\''title'\'']=='\''Delta'\'']'
++ say 'Delta (left off-screen by old version) now at [724, 428, 300, 278] (want x 80 or so, on screen)'
++ echo 'Delta (left off-screen by old version) now at [724, 428, 300, 278] (want x 80 or so, on screen)'
++ tee -a shots/result.txt
+Delta (left off-screen by old version) now at [724, 428, 300, 278] (want x 80 or so, on screen)
+++ win Alpha
+++ python3 -c 'import json;[print(t['\''win'\'']) for g in json.load(open('\''/tmp/windowtabs-state.json'\''))['\''groups'\''] for t in g['\''tabs'\''] if t['\''title'\'']=='\''Alpha'\'']'
++ ALPHA_WIN='[30, 180, 440, 328]'
+++ python3 ci/state.py tab Alpha
+++ python3 ci/state.py tab Beta
++ say 'start: Alpha=136 167 Beta=656 267'
++ echo 'start: Alpha=136 167 Beta=656 267'
++ tee -a shots/result.txt
+start: Alpha=136 167 Beta=656 267
++ read AX AY
+++ python3 ci/state.py tab Alpha
++ read BX BY
+++ python3 ci/state.py tab Beta
++ drag 656 267 136 167 02-drag
++ build/Mouse down 656 267
++ for i in 1 2 3 4 5 6
++ X=570
++ Y=251
++ build/Mouse move 570 251
++ sleep 0.25
++ '[' 1 = 2 ']'
++ '[' 1 = 4 ']'
++ '[' 1 = 6 ']'
++ for i in 1 2 3 4 5 6
++ X=483
++ Y=234
++ build/Mouse move 483 234
++ sleep 0.25
++ '[' 2 = 2 ']'
++ shot 02-drag-frame2
++ screencapture -x shots/02-drag-frame2.png
++ for i in 1 2 3 4 5 6
++ X=396
++ Y=217
++ build/Mouse move 396 217
++ sleep 0.25
++ '[' 3 = 2 ']'
++ '[' 3 = 4 ']'
++ '[' 3 = 6 ']'
++ for i in 1 2 3 4 5 6
++ X=310
++ Y=201
++ build/Mouse move 310 201
++ sleep 0.25
++ '[' 4 = 2 ']'
++ '[' 4 = 4 ']'
++ shot 02-drag-frame4
++ screencapture -x shots/02-drag-frame4.png
++ for i in 1 2 3 4 5 6
++ X=223
++ Y=184
++ build/Mouse move 223 184
++ sleep 0.25
++ '[' 5 = 2 ']'
++ '[' 5 = 4 ']'
++ '[' 5 = 6 ']'
++ for i in 1 2 3 4 5 6
++ X=136
++ Y=167
++ build/Mouse move 136 167
++ sleep 0.25
++ '[' 6 = 2 ']'
++ '[' 6 = 4 ']'
++ '[' 6 = 6 ']'
++ shot 02-drag-frame6
++ screencapture -x shots/02-drag-frame6.png
++ build/Mouse up 136 167
++ sleep 1.5
++ shot 03-grouped
++ screencapture -x shots/03-grouped.png
++ state 03-grouped
++ cp /tmp/windowtabs-state.json shots/03-grouped.json
+++ python3 ci/state.py count Alpha
++ say 'after join: Alpha group has 2 tabs (want 2)'
++ echo 'after join: Alpha group has 2 tabs (want 2)'
++ tee -a shots/result.txt
+after join: Alpha group has 2 tabs (want 2)
+++ win Beta
+++ python3 -c 'import json;[print(t['\''win'\'']) for g in json.load(open('\''/tmp/windowtabs-state.json'\''))['\''groups'\''] for t in g['\''tabs'\''] if t['\''title'\'']=='\''Beta'\'']'
+++ win Alpha
+++ python3 -c 'import json;[print(t['\''win'\'']) for g in json.load(open('\''/tmp/windowtabs-state.json'\''))['\''groups'\''] for t in g['\''tabs'\''] if t['\''title'\'']=='\''Alpha'\'']'
++ say 'after join: Beta window [30, 180, 440, 328], Alpha window [30, 180, 440, 328], Alpha before join [30, 180, 440, 328] (want all three equal)'
++ echo 'after join: Beta window [30, 180, 440, 328], Alpha window [30, 180, 440, 328], Alpha before join [30, 180, 440, 328] (want all three equal)'
++ tee -a shots/result.txt
+after join: Beta window [30, 180, 440, 328], Alpha window [30, 180, 440, 328], Alpha before join [30, 180, 440, 328] (want all three equal)
++ read FX FY
+++ python3 -c 'import json;g=[g for g in json.load(open('\''/tmp/windowtabs-state.json'\''))['\''groups'\''] if g['\''active'\'']=='\''Beta'\''][0]['\''frame'\''];print(int(g['\''x'\'']+g['\''w'\'']-60),int(g['\''y'\'']+12))'
++ build/Mouse down 410 192
++ for i in 1 2 3 4 5 6
++ build/Mouse move 430 207
++ sleep 0.1
++ '[' 1 = 3 ']'
++ for i in 1 2 3 4 5 6
++ build/Mouse move 450 222
++ sleep 0.1
++ '[' 2 = 3 ']'
++ for i in 1 2 3 4 5 6
++ build/Mouse move 470 237
++ sleep 0.1
++ '[' 3 = 3 ']'
++ shot 03b-moving-frame3
++ screencapture -x shots/03b-moving-frame3.png
++ for i in 1 2 3 4 5 6
++ build/Mouse move 490 252
++ sleep 0.1
++ '[' 4 = 3 ']'
++ for i in 1 2 3 4 5 6
++ build/Mouse move 510 267
++ sleep 0.1
++ '[' 5 = 3 ']'
++ for i in 1 2 3 4 5 6
++ build/Mouse move 530 282
++ sleep 0.1
++ '[' 6 = 3 ']'
++ shot 03b-moving-group
++ screencapture -x shots/03b-moving-group.png
++ build/Mouse up 530 282
++ sleep 1
++ state 03b-moved
++ cp /tmp/windowtabs-state.json shots/03b-moved.json
+++ win Beta
+++ python3 -c 'import json;[print(t['\''win'\'']) for g in json.load(open('\''/tmp/windowtabs-state.json'\''))['\''groups'\''] for t in g['\''tabs'\''] if t['\''title'\'']=='\''Beta'\'']'
+++ win Alpha
+++ python3 -c 'import json;[print(t['\''win'\'']) for g in json.load(open('\''/tmp/windowtabs-state.json'\''))['\''groups'\''] for t in g['\''tabs'\''] if t['\''title'\'']=='\''Alpha'\'']'
++ say 'after moving group: Beta window [170, 285, 440, 328], Alpha window [170, 285, 440, 328] (want equal, moved by 120,90)'
++ echo 'after moving group: Beta window [170, 285, 440, 328], Alpha window [170, 285, 440, 328] (want equal, moved by 120,90)'
++ tee -a shots/result.txt
+after moving group: Beta window [170, 285, 440, 328], Alpha window [170, 285, 440, 328] (want equal, moved by 120,90)
++ read AX AY
+++ python3 ci/state.py tab Alpha
++ build/Mouse click 276 272
++ sleep 1.5
++ shot 04-click-alpha
++ screencapture -x shots/04-click-alpha.png
++ state 04-click-alpha
++ cp /tmp/windowtabs-state.json shots/04-click-alpha.json
+++ python3 -c 'import json;print([g['\''active'\''] for g in json.load(open('\''/tmp/windowtabs-state.json'\''))['\''groups'\'']])'
++ say 'after click Alpha: active=['\''Alpha'\'', '\''Delta'\'']'
++ tee -a shots/result.txt
++ echo 'after click Alpha: active=['\''Alpha'\'', '\''Delta'\'']'
+after click Alpha: active=['Alpha', 'Delta']
++ read BX BY
+++ python3 ci/state.py tab Beta
++ build/Mouse click 476 272
++ sleep 1.5
++ shot 05-click-beta
++ screencapture -x shots/05-click-beta.png
++ state 05-click-beta
++ cp /tmp/windowtabs-state.json shots/05-click-beta.json
+++ python3 -c 'import json;print([g['\''active'\''] for g in json.load(open('\''/tmp/windowtabs-state.json'\''))['\''groups'\'']])'
++ say 'after click Beta: active=['\''Beta'\'', '\''Delta'\'']'
++ echo 'after click Beta: active=['\''Beta'\'', '\''Delta'\'']'
++ tee -a shots/result.txt
+after click Beta: active=['Beta', 'Delta']
++ read AX AY
+++ python3 ci/state.py tab Alpha
++ build/Mouse scroll 276 272 -3
++ sleep 1.5
++ shot 05b-scrolled
++ screencapture -x shots/05b-scrolled.png
+++ active
+++ python3 -c 'import json;print([g['\''active'\''] for g in json.load(open('\''/tmp/windowtabs-state.json'\''))['\''groups'\'']])'
++ say 'after scroll: active=['\''Alpha'\'', '\''Delta'\''] (want Alpha active)'
++ tee -a shots/result.txt
++ echo 'after scroll: active=['\''Alpha'\'', '\''Delta'\''] (want Alpha active)'
+after scroll: active=['Alpha', 'Delta'] (want Alpha active)
++ read BX BY
+++ python3 ci/state.py tab Beta
++ build/Mouse hover 476 272
++ sleep 0.8
++ shot 05c-hover-close
++ screencapture -x shots/05c-hover-close.png
++ read AX AY
+++ python3 ci/state.py tab Alpha
++ read BX BY
+++ python3 ci/state.py tab Beta
++ drag 476 272 216 272 05d-reorder
++ build/Mouse down 476 272
++ for i in 1 2 3 4 5 6
++ X=433
++ Y=272
++ build/Mouse move 433 272
++ sleep 0.25
++ '[' 1 = 2 ']'
++ '[' 1 = 4 ']'
++ '[' 1 = 6 ']'
++ for i in 1 2 3 4 5 6
++ X=390
++ Y=272
++ build/Mouse move 390 272
++ sleep 0.25
++ '[' 2 = 2 ']'
++ shot 05d-reorder-frame2
++ screencapture -x shots/05d-reorder-frame2.png
++ for i in 1 2 3 4 5 6
++ X=346
++ Y=272
++ build/Mouse move 346 272
++ sleep 0.25
++ '[' 3 = 2 ']'
++ '[' 3 = 4 ']'
++ '[' 3 = 6 ']'
++ for i in 1 2 3 4 5 6
++ X=303
++ Y=272
++ build/Mouse move 303 272
++ sleep 0.25
++ '[' 4 = 2 ']'
++ '[' 4 = 4 ']'
++ shot 05d-reorder-frame4
++ screencapture -x shots/05d-reorder-frame4.png
++ for i in 1 2 3 4 5 6
++ X=260
++ Y=272
++ build/Mouse move 260 272
++ sleep 0.25
++ '[' 5 = 2 ']'
++ '[' 5 = 4 ']'
++ '[' 5 = 6 ']'
++ for i in 1 2 3 4 5 6
++ X=216
++ Y=272
++ build/Mouse move 216 272
++ sleep 0.25
++ '[' 6 = 2 ']'
++ '[' 6 = 4 ']'
++ '[' 6 = 6 ']'
++ shot 05d-reorder-frame6
++ screencapture -x shots/05d-reorder-frame6.png
++ build/Mouse up 216 272
++ sleep 1.5
+++ order
+++ python3 -c 'import json;print([[t['\''title'\''] for t in g['\''tabs'\'']] for g in json.load(open('\''/tmp/windowtabs-state.json'\''))['\''groups'\''] if len(g['\''tabs'\''])>1])'
++ say 'after reorder: order=[['\''Beta'\'', '\''Alpha'\'']] (want Beta before Alpha)'
++ echo 'after reorder: order=[['\''Beta'\'', '\''Alpha'\'']] (want Beta before Alpha)'
++ tee -a shots/result.txt
+after reorder: order=[['Beta', 'Alpha']] (want Beta before Alpha)
++ read AX AY
+++ python3 ci/state.py tab Alpha
++ build/Mouse rclick 476 272
++ sleep 1
++ shot 05e-menu
++ screencapture -x shots/05e-menu.png
++ build/Mouse key 53 0 0
++ sleep 0.5
++ read BX BY
+++ python3 ci/state.py tab Beta
++ drag 276 272 600 560 06-detach
++ build/Mouse down 276 272
++ for i in 1 2 3 4 5 6
++ X=330
++ Y=320
++ build/Mouse move 330 320
++ sleep 0.25
++ '[' 1 = 2 ']'
++ '[' 1 = 4 ']'
++ '[' 1 = 6 ']'
++ for i in 1 2 3 4 5 6
++ X=384
++ Y=368
++ build/Mouse move 384 368
++ sleep 0.25
++ '[' 2 = 2 ']'
++ shot 06-detach-frame2
++ screencapture -x shots/06-detach-frame2.png
++ for i in 1 2 3 4 5 6
++ X=438
++ Y=416
++ build/Mouse move 438 416
++ sleep 0.25
++ '[' 3 = 2 ']'
++ '[' 3 = 4 ']'
++ '[' 3 = 6 ']'
++ for i in 1 2 3 4 5 6
++ X=492
++ Y=464
++ build/Mouse move 492 464
++ sleep 0.25
++ '[' 4 = 2 ']'
++ '[' 4 = 4 ']'
++ shot 06-detach-frame4
++ screencapture -x shots/06-detach-frame4.png
++ for i in 1 2 3 4 5 6
++ X=546
++ Y=512
++ build/Mouse move 546 512
++ sleep 0.25
++ '[' 5 = 2 ']'
++ '[' 5 = 4 ']'
++ '[' 5 = 6 ']'
++ for i in 1 2 3 4 5 6
++ X=600
++ Y=560
++ build/Mouse move 600 560
++ sleep 0.25
++ '[' 6 = 2 ']'
++ '[' 6 = 4 ']'
++ '[' 6 = 6 ']'
++ shot 06-detach-frame6
++ screencapture -x shots/06-detach-frame6.png
++ build/Mouse up 600 560
++ sleep 1.5
++ shot 07-detached
++ screencapture -x shots/07-detached.png
++ state 07-detached
++ cp /tmp/windowtabs-state.json shots/07-detached.json
+++ python3 ci/state.py count Alpha
+++ python3 ci/state.py count Beta
++ say 'after detach: Alpha group has 1 tabs (want 1), Beta group has 1 (want 1)'
++ echo 'after detach: Alpha group has 1 tabs (want 1), Beta group has 1 (want 1)'
++ tee -a shots/result.txt
+after detach: Alpha group has 1 tabs (want 1), Beta group has 1 (want 1)
++ open -a Finder /Users/runner
++ build/DummyWin Gamma 520 430 480 300 green
++ sleep 4
++ shot 08-top-and-finder
++ screencapture -x shots/08-top-and-finder.png
++ state 08-top-and-finder
++ cp /tmp/windowtabs-state.json shots/08-top-and-finder.json
+++ python3 ci/state.py tab Gamma
+++ python3 -c 'import json;print([g['\''frame'\''] for g in json.load(open('\''/tmp/windowtabs-state.json'\''))['\''groups'\''] if g['\''active'\'']=='\''Gamma'\''])'
++ say 'top window Gamma: tab center=626 38 frame=[{'\''h'\'': 302, '\''w'\'': 480, '\''x'\'': 520, '\''y'\'': 51}] (want tab y 38, window y 51)'
++ echo 'top window Gamma: tab center=626 38 frame=[{'\''h'\'': 302, '\''w'\'': 480, '\''x'\'': 520, '\''y'\'': 51}] (want tab y 38, window y 51)'
++ tee -a shots/result.txt
+top window Gamma: tab center=626 38 frame=[{'h': 302, 'w': 480, 'x': 520, 'y': 51}] (want tab y 38, window y 51)
+++ python3 -c 'import json;[print(int(t['\''x'\'']+t['\''w'\'']-16),int(t['\''y'\'']+t['\''h'\'']/2)) for g in json.load(open('\''/tmp/windowtabs-state.json'\''))['\''groups'\''] for t in g['\''tabs'\''] if t['\''title'\'']=='\''Gamma'\'']'
++ G='710 38'
++ build/Mouse click 710 38
++ sleep 1.5
++ shot 09-closed-gamma
++ screencapture -x shots/09-closed-gamma.png
+++ python3 ci/state.py count Gamma
++ say 'after close button: Gamma tabs=0 (want 0)'
++ echo 'after close button: Gamma tabs=0 (want 0)'
++ tee -a shots/result.txt
+after close button: Gamma tabs=0 (want 0)
++ read FX FY
+++ python3 ci/state.py tab runner
++ build/Mouse mclick 158 75
++ sleep 1.5
++ shot 10-middle-closed-finder
++ screencapture -x shots/10-middle-closed-finder.png
+++ python3 ci/state.py count runner
++ say 'after middle click: Finder tabs=0 (want 0)'
++ echo 'after middle click: Finder tabs=0 (want 0)'
++ tee -a shots/result.txt
+after middle click: Finder tabs=0 (want 0)
++ read AX AY
+++ python3 ci/state.py tab Alpha
++ read BX BY
+++ python3 ci/state.py tab Beta
++ drag 276 272 676 560 11-regroup
++ build/Mouse down 276 272
++ for i in 1 2 3 4 5 6
++ X=342
++ Y=320
++ build/Mouse move 342 320
++ sleep 0.25
++ '[' 1 = 2 ']'
++ '[' 1 = 4 ']'
++ '[' 1 = 6 ']'
++ for i in 1 2 3 4 5 6
++ X=409
++ Y=368
++ build/Mouse move 409 368
++ sleep 0.25
++ '[' 2 = 2 ']'
++ shot 11-regroup-frame2
++ screencapture -x shots/11-regroup-frame2.png
++ for i in 1 2 3 4 5 6
++ X=476
++ Y=416
++ build/Mouse move 476 416
++ sleep 0.25
++ '[' 3 = 2 ']'
++ '[' 3 = 4 ']'
++ '[' 3 = 6 ']'
++ for i in 1 2 3 4 5 6
++ X=542
++ Y=464
++ build/Mouse move 542 464
++ sleep 0.25
++ '[' 4 = 2 ']'
++ '[' 4 = 4 ']'
++ shot 11-regroup-frame4
++ screencapture -x shots/11-regroup-frame4.png
++ for i in 1 2 3 4 5 6
++ X=609
++ Y=512
++ build/Mouse move 609 512
++ sleep 0.25
++ '[' 5 = 2 ']'
++ '[' 5 = 4 ']'
++ '[' 5 = 6 ']'
++ for i in 1 2 3 4 5 6
++ X=676
++ Y=560
++ build/Mouse move 676 560
++ sleep 0.25
++ '[' 6 = 2 ']'
++ '[' 6 = 4 ']'
++ '[' 6 = 6 ']'
++ shot 11-regroup-frame6
++ screencapture -x shots/11-regroup-frame6.png
++ build/Mouse up 676 560
++ sleep 1.5
++ sleep 3
++ build/DummyWin Epsilon 300 200 360 260 green
++ shot 12-new-app-joined
++ screencapture -x shots/12-new-app-joined.png
++ state 12-new-app-joined
++ cp /tmp/windowtabs-state.json shots/12-new-app-joined.json
+++ python3 ci/state.py count Epsilon
+++ win Epsilon
+++ python3 -c 'import json;[print(t['\''win'\'']) for g in json.load(open('\''/tmp/windowtabs-state.json'\''))['\''groups'\''] for t in g['\''tabs'\''] if t['\''title'\'']=='\''Epsilon'\'']'
+++ win Alpha
+++ python3 -c 'import json;[print(t['\''win'\'']) for g in json.load(open('\''/tmp/windowtabs-state.json'\''))['\''groups'\''] for t in g['\''tabs'\''] if t['\''title'\'']=='\''Alpha'\'']'
++ say 'new app: Epsilon group has 3 tabs (want 3), Epsilon window [570, 573, 440, 328], Alpha window [570, 573, 440, 328] (want equal)'
++ echo 'new app: Epsilon group has 3 tabs (want 3), Epsilon window [570, 573, 440, 328], Alpha window [570, 573, 440, 328] (want equal)'
++ tee -a shots/result.txt
+new app: Epsilon group has 3 tabs (want 3), Epsilon window [570, 573, 440, 328], Alpha window [570, 573, 440, 328] (want equal)
+++ win Alpha
+++ python3 -c 'import json;[print(t['\''win'\'']) for g in json.load(open('\''/tmp/windowtabs-state.json'\''))['\''groups'\''] for t in g['\''tabs'\''] if t['\''title'\'']=='\''Alpha'\'']'
++ BEFORE='[570, 573, 440, 328]'
++ sleep 3
++ build/DummyWin Zeta 80 420 300 200 red fixed
++ shot 13-fixed-app
++ screencapture -x shots/13-fixed-app.png
+++ python3 ci/state.py count Zeta
+++ win Alpha
+++ python3 -c 'import json;[print(t['\''win'\'']) for g in json.load(open('\''/tmp/windowtabs-state.json'\''))['\''groups'\''] for t in g['\''tabs'\''] if t['\''title'\'']=='\''Alpha'\'']'
++ say 'fixed app: Zeta group has 1 tabs (want 1), Alpha window [570, 573, 440, 328], before [570, 573, 440, 328] (want equal)'
++ echo 'fixed app: Zeta group has 1 tabs (want 1), Alpha window [570, 573, 440, 328], before [570, 573, 440, 328] (want equal)'
++ tee -a shots/result.txt
+fixed app: Zeta group has 1 tabs (want 1), Alpha window [570, 573, 440, 328], before [570, 573, 440, 328] (want equal)
++ read ZX ZY
+++ python3 ci/state.py tab Zeta
++ read EX EY
+++ python3 ci/state.py tab Epsilon
++ drag 186 107 931 560 14-fixed-join
++ build/Mouse down 186 107
++ for i in 1 2 3 4 5 6
++ X=310
++ Y=182
++ build/Mouse move 310 182
++ sleep 0.25
++ '[' 1 = 2 ']'
++ '[' 1 = 4 ']'
++ '[' 1 = 6 ']'
++ for i in 1 2 3 4 5 6
++ X=434
++ Y=258
++ build/Mouse move 434 258
++ sleep 0.25
++ '[' 2 = 2 ']'
++ shot 14-fixed-join-frame2
++ screencapture -x shots/14-fixed-join-frame2.png
++ for i in 1 2 3 4 5 6
++ X=558
++ Y=333
++ build/Mouse move 558 333
++ sleep 0.25
++ '[' 3 = 2 ']'
++ '[' 3 = 4 ']'
++ '[' 3 = 6 ']'
++ for i in 1 2 3 4 5 6
++ X=682
++ Y=409
++ build/Mouse move 682 409
++ sleep 0.25
++ '[' 4 = 2 ']'
++ '[' 4 = 4 ']'
++ shot 14-fixed-join-frame4
++ screencapture -x shots/14-fixed-join-frame4.png
++ for i in 1 2 3 4 5 6
++ X=806
++ Y=484
++ build/Mouse move 806 484
++ sleep 0.25
++ '[' 5 = 2 ']'
++ '[' 5 = 4 ']'
++ '[' 5 = 6 ']'
++ for i in 1 2 3 4 5 6
++ X=931
++ Y=560
++ build/Mouse move 931 560
++ sleep 0.25
++ '[' 6 = 2 ']'
++ '[' 6 = 4 ']'
++ '[' 6 = 6 ']'
++ shot 14-fixed-join-frame6
++ screencapture -x shots/14-fixed-join-frame6.png
++ build/Mouse up 931 560
++ sleep 2
++ shot 15-fixed-joined
++ screencapture -x shots/15-fixed-joined.png
++ state 15-fixed-joined
++ cp /tmp/windowtabs-state.json shots/15-fixed-joined.json
+++ python3 ci/state.py count Zeta
+++ win Alpha
+++ python3 -c 'import json;[print(t['\''win'\'']) for g in json.load(open('\''/tmp/windowtabs-state.json'\''))['\''groups'\''] for t in g['\''tabs'\''] if t['\''title'\'']=='\''Alpha'\'']'
++ say 'fixed joined: Zeta group has 4 tabs (want 4), Alpha window [570, 573, 440, 328], before [570, 573, 440, 328] (want equal size)'
++ echo 'fixed joined: Zeta group has 4 tabs (want 4), Alpha window [570, 573, 440, 328], before [570, 573, 440, 328] (want equal size)'
++ tee -a shots/result.txt
+fixed joined: Zeta group has 4 tabs (want 4), Alpha window [570, 573, 440, 328], before [570, 573, 440, 328] (want equal size)
++ read EX EY
+++ python3 ci/state.py tab Epsilon
++ build/Mouse click 756 560
++ sleep 1
++ open /Applications
++ sleep 3
++ shot 16-finder-not-joined
++ screencapture -x shots/16-finder-not-joined.png
+++ python3 ci/state.py count Applications
+++ python3 ci/state.py count Epsilon
++ say 'finder window: Applications group has 1 tabs (want 1), Epsilon group has 4 (want 4)'
++ echo 'finder window: Applications group has 1 tabs (want 1), Epsilon group has 4 (want 4)'
++ tee -a shots/result.txt
+finder window: Applications group has 1 tabs (want 1), Epsilon group has 4 (want 4)
+++ python3 -c 'import json;[print(int(t['\''x'\'']+t['\''w'\'']-16),int(t['\''y'\'']+t['\''h'\'']/2)) for g in json.load(open('\''/tmp/windowtabs-state.json'\''))['\''groups'\''] for t in g['\''tabs'\''] if t['\''title'\'']=='\''Epsilon'\'']'
++ G='881 560'
++ pgrep -f 'DummyWin Epsilon'
++ say 'before tab x: Epsilon running'
++ echo 'before tab x: Epsilon running'
++ tee -a shots/result.txt
+before tab x: Epsilon running
++ build/Mouse hover 881 560
++ sleep 0.5
++ build/Mouse click 881 560
++ sleep 2
++ shot 17-tab-x-quit
++ screencapture -x shots/17-tab-x-quit.png
+++ pgrep -f 'DummyWin Epsilon'
+++ echo QUIT
+++ python3 ci/state.py count Epsilon
++ say 'after tab x: Epsilon process QUIT (want QUIT), Epsilon tabs=0 (want 0)'
++ echo 'after tab x: Epsilon process QUIT (want QUIT), Epsilon tabs=0 (want 0)'
++ tee -a shots/result.txt
+after tab x: Epsilon process QUIT (want QUIT), Epsilon tabs=0 (want 0)
++ defaults write -g _HIHideMenuBar -bool true
++ killall SystemUIServer ControlCenter Dock
++ sleep 4
++ shot 17b-menubar-autohide
++ screencapture -x shots/17b-menubar-autohide.png
++ defaults write com.solomenn.windowtabs testNotch 452,572,38
++ defaults write com.solomenn.windowtabs autoJoin -bool false
++ sleep 2.5
++ sleep 4
++ build/DummyWin Theta 300 440 700 300 blue
++ shot 18-notch-single
++ screencapture -x shots/18-notch-single.png
++ state 18-notch-single
++ cp /tmp/windowtabs-state.json shots/18-notch-single.json
+++ win Theta
+++ python3 -c 'import json;[print(t['\''win'\'']) for g in json.load(open('\''/tmp/windowtabs-state.json'\''))['\''groups'\''] for t in g['\''tabs'\''] if t['\''title'\'']=='\''Theta'\'']'
+++ python3 ci/state.py tab Theta
+++ python3 -c 'import json;[print(g['\''panel'\'']) for g in json.load(open('\''/tmp/windowtabs-state.json'\''))['\''groups'\''] if g['\''active'\'']=='\''Theta'\'']'
++ say 'notch single: Theta window [300, 38, 700, 290] (want y 38), Theta tab center 672 25 (want y 25), tab bar actually at [572, 12, 200, 26] (want y 12)'
++ echo 'notch single: Theta window [300, 38, 700, 290] (want y 38), Theta tab center 672 25 (want y 25), tab bar actually at [572, 12, 200, 26] (want y 12)'
++ tee -a shots/result.txt
+notch single: Theta window [300, 38, 700, 290] (want y 38), Theta tab center 672 25 (want y 25), tab bar actually at [572, 12, 200, 26] (want y 12)
++ build/WinCtl setframe Theta 300 50 700 282
++ sleep 1.5
++ shot 18b-notch-snap-up
++ screencapture -x shots/18b-notch-snap-up.png
+++ build/WinCtl frame Theta
+++ python3 -c 'import json;[print(g['\''panel'\'']) for g in json.load(open('\''/tmp/windowtabs-state.json'\''))['\''groups'\''] if g['\''active'\'']=='\''Theta'\'']'
++ say 'notch snap up: Theta window 300 38 700 294 (want y 38), tab bar at [572, 12, 200, 26] (want y 12)'
++ echo 'notch snap up: Theta window 300 38 700 294 (want y 38), tab bar at [572, 12, 200, 26] (want y 12)'
++ tee -a shots/result.txt
+notch snap up: Theta window 300 38 700 294 (want y 38), tab bar at [572, 12, 200, 26] (want y 12)
++ for T in Alpha Beta
++ read TX TY
+++ python3 ci/state.py tab Theta
++ read SX SY
+++ python3 ci/state.py tab Alpha
++ drag 720 560 672 34 19-notch-join-Alpha
++ build/Mouse down 720 560
++ for i in 1 2 3 4 5 6
++ X=712
++ Y=473
++ build/Mouse move 712 473
++ sleep 0.25
++ '[' 1 = 2 ']'
++ '[' 1 = 4 ']'
++ '[' 1 = 6 ']'
++ for i in 1 2 3 4 5 6
++ X=704
++ Y=385
++ build/Mouse move 704 385
++ sleep 0.25
++ '[' 2 = 2 ']'
++ shot 19-notch-join-Alpha-frame2
++ screencapture -x shots/19-notch-join-Alpha-frame2.png
++ for i in 1 2 3 4 5 6
++ X=696
++ Y=297
++ build/Mouse move 696 297
++ sleep 0.25
++ '[' 3 = 2 ']'
++ '[' 3 = 4 ']'
++ '[' 3 = 6 ']'
++ for i in 1 2 3 4 5 6
++ X=688
++ Y=210
++ build/Mouse move 688 210
++ sleep 0.25
++ '[' 4 = 2 ']'
++ '[' 4 = 4 ']'
++ shot 19-notch-join-Alpha-frame4
++ screencapture -x shots/19-notch-join-Alpha-frame4.png
++ for i in 1 2 3 4 5 6
++ X=680
++ Y=122
++ build/Mouse move 680 122
++ sleep 0.25
++ '[' 5 = 2 ']'
++ '[' 5 = 4 ']'
++ '[' 5 = 6 ']'
++ for i in 1 2 3 4 5 6
++ X=672
++ Y=34
++ build/Mouse move 672 34
++ sleep 0.25
++ '[' 6 = 2 ']'
++ '[' 6 = 4 ']'
++ '[' 6 = 6 ']'
++ shot 19-notch-join-Alpha-frame6
++ screencapture -x shots/19-notch-join-Alpha-frame6.png
++ build/Mouse up 672 34
++ sleep 2
++ for T in Alpha Beta
++ read TX TY
+++ python3 ci/state.py tab Theta
++ read SX SY
+++ python3 ci/state.py tab Beta
++ drag 648 560 672 34 19-notch-join-Beta
++ build/Mouse down 648 560
++ for i in 1 2 3 4 5 6
++ X=652
++ Y=473
++ build/Mouse move 652 473
++ sleep 0.25
++ '[' 1 = 2 ']'
++ '[' 1 = 4 ']'
++ '[' 1 = 6 ']'
++ for i in 1 2 3 4 5 6
++ X=656
++ Y=385
++ build/Mouse move 656 385
++ sleep 0.25
++ '[' 2 = 2 ']'
++ shot 19-notch-join-Beta-frame2
++ screencapture -x shots/19-notch-join-Beta-frame2.png
++ for i in 1 2 3 4 5 6
++ X=660
++ Y=297
++ build/Mouse move 660 297
++ sleep 0.25
++ '[' 3 = 2 ']'
++ '[' 3 = 4 ']'
++ '[' 3 = 6 ']'
++ for i in 1 2 3 4 5 6
++ X=664
++ Y=210
++ build/Mouse move 664 210
++ sleep 0.25
++ '[' 4 = 2 ']'
++ '[' 4 = 4 ']'
++ shot 19-notch-join-Beta-frame4
++ screencapture -x shots/19-notch-join-Beta-frame4.png
++ for i in 1 2 3 4 5 6
++ X=668
++ Y=122
++ build/Mouse move 668 122
++ sleep 0.25
++ '[' 5 = 2 ']'
++ '[' 5 = 4 ']'
++ '[' 5 = 6 ']'
++ for i in 1 2 3 4 5 6
++ X=672
++ Y=34
++ build/Mouse move 672 34
++ sleep 0.25
++ '[' 6 = 2 ']'
++ '[' 6 = 4 ']'
++ '[' 6 = 6 ']'
++ shot 19-notch-join-Beta-frame6
++ screencapture -x shots/19-notch-join-Beta-frame6.png
++ build/Mouse up 672 34
++ sleep 2
++ shot 20-notch-group
++ screencapture -x shots/20-notch-group.png
++ state 20-notch-group
++ cp /tmp/windowtabs-state.json shots/20-notch-group.json
+++ python3 -c '
+import json
+for g in json.load(open('\''/tmp/windowtabs-state.json'\''))['\''groups'\'']:
+    if any(t['\''title'\'']=='\''Theta'\'' for t in g['\''tabs'\'']):
+        print('\''window'\'', g['\''frame'\''], '\''tabs'\'', [(t['\''title'\''], int(t['\''x'\'']), int(t['\''x'\'']+t['\''w'\'']), int(t['\''y'\''])) for t in g['\''tabs'\'']], '\''(want 3 tabs, y 12, none between 452 and 572)'\'', '\''tab bar actually at'\'', g['\''panel'\''], '\''(want y 12)'\'')
+'
++ say 'notch group: window {'\''h'\'': 294, '\''w'\'': 700, '\''x'\'': 300, '\''y'\'': 38} tabs [('\''Theta'\'', 306, 452, 12), ('\''Alpha'\'', 572, 718, 12), ('\''Beta'\'', 718, 864, 12)] (want 3 tabs, y 12, none between 452 and 572) tab bar actually at [306, 12, 558, 26] (want y 12)'
++ echo 'notch group: window {'\''h'\'': 294, '\''w'\'': 700, '\''x'\'': 300, '\''y'\'': 38} tabs [('\''Theta'\'', 306, 452, 12), ('\''Alpha'\'', 572, 718, 12), ('\''Beta'\'', 718, 864, 12)] (want 3 tabs, y 12, none between 452 and 572) tab bar actually at [306, 12, 558, 26] (want y 12)'
++ tee -a shots/result.txt
+notch group: window {'h': 294, 'w': 700, 'x': 300, 'y': 38} tabs [('Theta', 306, 452, 12), ('Alpha', 572, 718, 12), ('Beta', 718, 864, 12)] (want 3 tabs, y 12, none between 452 and 572) tab bar actually at [306, 12, 558, 26] (want y 12)
++ defaults write com.solomenn.windowtabs testBandIgnoresMouse -bool true
++ sleep 1
+++ active
+++ python3 -c 'import json;print([g['\''active'\''] for g in json.load(open('\''/tmp/windowtabs-state.json'\''))['\''groups'\'']])'
++ say 'before band click: active=['\''Delta'\'', '\''Zeta'\'', '\''Applications'\'', '\''Beta'\'']'
++ echo 'before band click: active=['\''Delta'\'', '\''Zeta'\'', '\''Applications'\'', '\''Beta'\'']'
++ tee -a shots/result.txt
+before band click: active=['Delta', 'Zeta', 'Applications', 'Beta']
++ read TX TY
+++ python3 ci/state.py tab Alpha
++ build/Mouse click 645 25
++ sleep 1.5
++ shot 21-band-click
++ screencapture -x shots/21-band-click.png
+++ active
+++ python3 -c 'import json;print([g['\''active'\''] for g in json.load(open('\''/tmp/windowtabs-state.json'\''))['\''groups'\'']])'
++ say 'band click on Alpha at 645,25: active=['\''Delta'\'', '\''Zeta'\'', '\''Applications'\'', '\''Alpha'\''] (want Alpha in Theta group)'
++ echo 'band click on Alpha at 645,25: active=['\''Delta'\'', '\''Zeta'\'', '\''Applications'\'', '\''Alpha'\''] (want Alpha in Theta group)'
++ tee -a shots/result.txt
+band click on Alpha at 645,25: active=['Delta', 'Zeta', 'Applications', 'Alpha'] (want Alpha in Theta group)
++ read TX TY
+++ python3 ci/state.py tab Theta
++ build/Mouse click 379 25
++ sleep 1.5
+++ active
+++ python3 -c 'import json;print([g['\''active'\''] for g in json.load(open('\''/tmp/windowtabs-state.json'\''))['\''groups'\'']])'
++ say 'band click on Theta at 379,25: active=['\''Delta'\'', '\''Zeta'\'', '\''Applications'\'', '\''Theta'\''] (want Theta)'
++ echo 'band click on Theta at 379,25: active=['\''Delta'\'', '\''Zeta'\'', '\''Applications'\'', '\''Theta'\''] (want Theta)'
++ tee -a shots/result.txt
+band click on Theta at 379,25: active=['Delta', 'Zeta', 'Applications', 'Theta'] (want Theta)
++ build/Mouse hover 200 0
++ sleep 1
++ build/Mouse hover 210 14
++ sleep 1
++ shot 21e-menubar-in-use
++ screencapture -x shots/21e-menubar-in-use.png
+++ python3 -c 'import json;print([g['\''panel'\''] for g in json.load(open('\''/tmp/windowtabs-state.json'\''))['\''groups'\''] if any(t['\''title'\'']=='\''Theta'\'' for t in g['\''tabs'\''])])'
++ VIS1='[[306, 12, 558, 26]]'
++ build/Mouse hover 600 400
++ sleep 3
++ shot 21f-menubar-gone
++ screencapture -x shots/21f-menubar-gone.png
++ read TX TY
+++ python3 ci/state.py tab Alpha
++ build/Mouse click 645 25
++ sleep 1.5
+++ grep -c 'tabs make way' /Users/runner/Library/Logs/WindowTabs.log
+++ active
+++ python3 -c 'import json;print([g['\''active'\''] for g in json.load(open('\''/tmp/windowtabs-state.json'\''))['\''groups'\'']])'
++ say 'menu bar gesture: made way 1 times (want 1); after menu bar gone, click Alpha: active=['\''Delta'\'', '\''Zeta'\'', '\''Applications'\'', '\''Alpha'\''] (want Alpha)'
++ echo 'menu bar gesture: made way 1 times (want 1); after menu bar gone, click Alpha: active=['\''Delta'\'', '\''Zeta'\'', '\''Applications'\'', '\''Alpha'\''] (want Alpha)'
++ tee -a shots/result.txt
+menu bar gesture: made way 1 times (want 1); after menu bar gone, click Alpha: active=['Delta', 'Zeta', 'Applications', 'Alpha'] (want Alpha)
++ read TX TY
+++ python3 ci/state.py tab Beta
++ drag 791 25 500 600 21b-band-detach
++ build/Mouse down 791 25
++ for i in 1 2 3 4 5 6
++ X=743
++ Y=120
++ build/Mouse move 743 120
++ sleep 0.25
++ '[' 1 = 2 ']'
++ '[' 1 = 4 ']'
++ '[' 1 = 6 ']'
++ for i in 1 2 3 4 5 6
++ X=694
++ Y=216
++ build/Mouse move 694 216
++ sleep 0.25
++ '[' 2 = 2 ']'
++ shot 21b-band-detach-frame2
++ screencapture -x shots/21b-band-detach-frame2.png
++ for i in 1 2 3 4 5 6
++ X=646
++ Y=312
++ build/Mouse move 646 312
++ sleep 0.25
++ '[' 3 = 2 ']'
++ '[' 3 = 4 ']'
++ '[' 3 = 6 ']'
++ for i in 1 2 3 4 5 6
++ X=597
++ Y=408
++ build/Mouse move 597 408
++ sleep 0.25
++ '[' 4 = 2 ']'
++ '[' 4 = 4 ']'
++ shot 21b-band-detach-frame4
++ screencapture -x shots/21b-band-detach-frame4.png
++ for i in 1 2 3 4 5 6
++ X=549
++ Y=504
++ build/Mouse move 549 504
++ sleep 0.25
++ '[' 5 = 2 ']'
++ '[' 5 = 4 ']'
++ '[' 5 = 6 ']'
++ for i in 1 2 3 4 5 6
++ X=500
++ Y=600
++ build/Mouse move 500 600
++ sleep 0.25
++ '[' 6 = 2 ']'
++ '[' 6 = 4 ']'
++ '[' 6 = 6 ']'
++ shot 21b-band-detach-frame6
++ screencapture -x shots/21b-band-detach-frame6.png
++ build/Mouse up 500 600
++ sleep 2
++ shot 21c-band-detached
++ screencapture -x shots/21c-band-detached.png
+++ python3 ci/state.py count Beta
+++ python3 ci/state.py count Theta
++ say 'band drag out Beta: Beta group has 1 tabs (want 1), Theta group has 2 (want 2)'
++ tee -a shots/result.txt
++ echo 'band drag out Beta: Beta group has 1 tabs (want 1), Theta group has 2 (want 2)'
+band drag out Beta: Beta group has 1 tabs (want 1), Theta group has 2 (want 2)
++ read SX SY
+++ python3 ci/state.py tab Beta
++ read TX TY
+++ python3 ci/state.py tab Theta
++ drag 576 600 672 34 21d-band-rejoin
++ build/Mouse down 576 600
++ for i in 1 2 3 4 5 6
++ X=592
++ Y=506
++ build/Mouse move 592 506
++ sleep 0.25
++ '[' 1 = 2 ']'
++ '[' 1 = 4 ']'
++ '[' 1 = 6 ']'
++ for i in 1 2 3 4 5 6
++ X=608
++ Y=412
++ build/Mouse move 608 412
++ sleep 0.25
++ '[' 2 = 2 ']'
++ shot 21d-band-rejoin-frame2
++ screencapture -x shots/21d-band-rejoin-frame2.png
++ for i in 1 2 3 4 5 6
++ X=624
++ Y=317
++ build/Mouse move 624 317
++ sleep 0.25
++ '[' 3 = 2 ']'
++ '[' 3 = 4 ']'
++ '[' 3 = 6 ']'
++ for i in 1 2 3 4 5 6
++ X=640
++ Y=223
++ build/Mouse move 640 223
++ sleep 0.25
++ '[' 4 = 2 ']'
++ '[' 4 = 4 ']'
++ shot 21d-band-rejoin-frame4
++ screencapture -x shots/21d-band-rejoin-frame4.png
++ for i in 1 2 3 4 5 6
++ X=656
++ Y=129
++ build/Mouse move 656 129
++ sleep 0.25
++ '[' 5 = 2 ']'
++ '[' 5 = 4 ']'
++ '[' 5 = 6 ']'
++ for i in 1 2 3 4 5 6
++ X=672
++ Y=34
++ build/Mouse move 672 34
++ sleep 0.25
++ '[' 6 = 2 ']'
++ '[' 6 = 4 ']'
++ '[' 6 = 6 ']'
++ shot 21d-band-rejoin-frame6
++ screencapture -x shots/21d-band-rejoin-frame6.png
++ build/Mouse up 672 34
++ sleep 2
+++ python3 ci/state.py count Theta
++ say 'band drag back Beta: Theta group has 3 (want 3)'
++ echo 'band drag back Beta: Theta group has 3 (want 3)'
++ tee -a shots/result.txt
+band drag back Beta: Theta group has 3 (want 3)
++ sleep 4
++ build/DummyWin Sigma 150 440 500 300 green
++ shot 21g-band-two-groups
++ screencapture -x shots/21g-band-two-groups.png
+++ vis Sigma
+++ python3 -c 'import json;print([g['\''visible'\''] for g in json.load(open('\''/tmp/windowtabs-state.json'\''))['\''groups'\''] if any(t['\''title'\'']=='\''Sigma'\'' for t in g['\''tabs'\''])])'
+++ vis Theta
+++ python3 -c 'import json;print([g['\''visible'\''] for g in json.load(open('\''/tmp/windowtabs-state.json'\''))['\''groups'\''] if any(t['\''title'\'']=='\''Theta'\'' for t in g['\''tabs'\''])])'
++ say 'band overlap, Sigma in front: Sigma bar visible=[True], Theta bar visible=[True] (want both True)'
++ echo 'band overlap, Sigma in front: Sigma bar visible=[True], Theta bar visible=[True] (want both True)'
++ tee -a shots/result.txt
+band overlap, Sigma in front: Sigma bar visible=[True], Theta bar visible=[True] (want both True)
++ build/Mouse click 330 25
++ sleep 2
+++ active
+++ python3 -c 'import json;print([g['\''active'\''] for g in json.load(open('\''/tmp/windowtabs-state.json'\''))['\''groups'\'']])'
++ say 'click overlap while Sigma in front: active=['\''Delta'\'', '\''Zeta'\'', '\''Applications'\'', '\''Theta'\'', '\''Sigma'\''] (want Sigma)'
++ echo 'click overlap while Sigma in front: active=['\''Delta'\'', '\''Zeta'\'', '\''Applications'\'', '\''Theta'\'', '\''Sigma'\''] (want Sigma)'
++ tee -a shots/result.txt
+click overlap while Sigma in front: active=['Delta', 'Zeta', 'Applications', 'Theta', 'Sigma'] (want Sigma)
++ read AX AY
+++ python3 ci/state.py tab Alpha
++ build/Mouse click 645 25
++ sleep 2
++ shot 21h-band-theta-front
++ screencapture -x shots/21h-band-theta-front.png
++ build/Mouse click 330 25
++ sleep 2
+++ active
+++ python3 -c 'import json;print([g['\''active'\''] for g in json.load(open('\''/tmp/windowtabs-state.json'\''))['\''groups'\'']])'
++ say 'click overlap after Theta group came to front: active=['\''Delta'\'', '\''Zeta'\'', '\''Applications'\'', '\''Theta'\'', '\''Sigma'\''] (want Theta)'
++ echo 'click overlap after Theta group came to front: active=['\''Delta'\'', '\''Zeta'\'', '\''Applications'\'', '\''Theta'\'', '\''Sigma'\''] (want Theta)'
++ tee -a shots/result.txt
+click overlap after Theta group came to front: active=['Delta', 'Zeta', 'Applications', 'Theta', 'Sigma'] (want Theta)
++ pkill -f 'DummyWin Sigma'
++ sleep 1
+ci/test.sh: line 266:  4264 Terminated: 15          $B/DummyWin Sigma 150 440 500 300 green
++ defaults delete com.solomenn.windowtabs testBandIgnoresMouse
++ defaults delete com.solomenn.windowtabs testNotch
++ defaults delete com.solomenn.windowtabs autoJoin
++ defaults write -g _HIHideMenuBar -bool false
++ read TX TY
+++ python3 ci/state.py tab Theta
++ build/Mouse click 73 9
++ sleep 1
+++ win Alpha
+++ python3 -c 'import json;[print(t['\''win'\'']) for g in json.load(open('\''/tmp/windowtabs-state.json'\''))['\''groups'\''] for t in g['\''tabs'\''] if t['\''title'\'']=='\''Alpha'\'']'
++ BEFORE='[300, 51, 700, 281]'
++ sleep 5
++ build/DummyWin Kappa 200 200 500 400 green shrink
++ shot 22-self-shrink
++ screencapture -x shots/22-self-shrink.png
+++ python3 ci/state.py count Kappa
+++ win Kappa
+++ python3 -c 'import json;[print(t['\''win'\'']) for g in json.load(open('\''/tmp/windowtabs-state.json'\''))['\''groups'\''] for t in g['\''tabs'\''] if t['\''title'\'']=='\''Kappa'\'']'
+++ win Alpha
+++ python3 -c 'import json;[print(t['\''win'\'']) for g in json.load(open('\''/tmp/windowtabs-state.json'\''))['\''groups'\''] for t in g['\''tabs'\''] if t['\''title'\'']=='\''Alpha'\'']'
++ say 'self-shrinking app: Kappa group has 4 tabs (want 4), Kappa window [300, 112, 320, 220], Alpha window [300, 51, 700, 281], before [300, 51, 700, 281] (want Alpha unchanged)'
++ echo 'self-shrinking app: Kappa group has 4 tabs (want 4), Kappa window [300, 112, 320, 220], Alpha window [300, 51, 700, 281], before [300, 51, 700, 281] (want Alpha unchanged)'
++ tee -a shots/result.txt
+self-shrinking app: Kappa group has 4 tabs (want 4), Kappa window [300, 112, 320, 220], Alpha window [300, 51, 700, 281], before [300, 51, 700, 281] (want Alpha unchanged)
++ open /Applications
++ sleep 2
++ read DX DY
+++ build/DockPos Finder
+++ finder_shown
+++ python3 -c 'import json;print([t['\''shown'\''] for g in json.load(open('\''/tmp/windowtabs-state.json'\''))['\''groups'\''] for t in g['\''tabs'\''] if t['\''title'\'']=='\''Applications'\''])'
++ say 'dock: Finder icon at 54,738; before: Applications shown=[True]'
++ echo 'dock: Finder icon at 54,738; before: Applications shown=[True]'
++ tee -a shots/result.txt
+dock: Finder icon at 54,738; before: Applications shown=[True]
++ for n in 1 2 3
++ build/Mouse click 54 738
++ sleep 2
++ shot 23-dock-click1
++ screencapture -x shots/23-dock-click1.png
+++ finder_shown
+++ python3 -c 'import json;print([t['\''shown'\''] for g in json.load(open('\''/tmp/windowtabs-state.json'\''))['\''groups'\''] for t in g['\''tabs'\''] if t['\''title'\'']=='\''Applications'\''])'
++ say 'dock click 1: Applications shown=[False] (want False, True, False)'
++ echo 'dock click 1: Applications shown=[False] (want False, True, False)'
++ tee -a shots/result.txt
+dock click 1: Applications shown=[False] (want False, True, False)
++ for n in 1 2 3
++ build/Mouse click 54 738
++ sleep 2
++ shot 23-dock-click2
++ screencapture -x shots/23-dock-click2.png
+++ finder_shown
+++ python3 -c 'import json;print([t['\''shown'\''] for g in json.load(open('\''/tmp/windowtabs-state.json'\''))['\''groups'\''] for t in g['\''tabs'\''] if t['\''title'\'']=='\''Applications'\''])'
++ say 'dock click 2: Applications shown=[True] (want False, True, False)'
++ echo 'dock click 2: Applications shown=[True] (want False, True, False)'
++ tee -a shots/result.txt
+dock click 2: Applications shown=[True] (want False, True, False)
++ for n in 1 2 3
++ build/Mouse click 54 738
++ sleep 2
++ shot 23-dock-click3
++ screencapture -x shots/23-dock-click3.png
+++ finder_shown
+++ python3 -c 'import json;print([t['\''shown'\''] for g in json.load(open('\''/tmp/windowtabs-state.json'\''))['\''groups'\''] for t in g['\''tabs'\''] if t['\''title'\'']=='\''Applications'\''])'
++ say 'dock click 3: Applications shown=[False] (want False, True, False)'
++ echo 'dock click 3: Applications shown=[False] (want False, True, False)'
++ tee -a shots/result.txt
+dock click 3: Applications shown=[False] (want False, True, False)
++ build/Mouse click 54 738
++ sleep 1
+++ python3 -c 'import json;[print(int(t['\''x'\'']+t['\''w'\'']-16),int(t['\''y'\'']+t['\''h'\'']/2)) for g in json.load(open('\''/tmp/windowtabs-state.json'\''))['\''groups'\''] for t in g['\''tabs'\''] if t['\''title'\'']=='\''Applications'\'' and t['\''shown'\'']]'
++ G='242 76'
++ '[' -n '242 76' ']'
++ build/Mouse hover 242 76
++ sleep 0.5
++ build/Mouse click 242 76
++ sleep 1.5
++ shot 24a-before-scenarios
++ screencapture -x shots/24a-before-scenarios.png
+++ group_of Theta
+++ python3 -c 'import json;print([[t['\''title'\''] for t in g['\''tabs'\'']] for g in json.load(open('\''/tmp/windowtabs-state.json'\''))['\''groups'\''] if any(t['\''title'\'']=='\''Theta'\'' for t in g['\''tabs'\''])])'
++ say 'scenarios start: Theta group=[['\''Theta'\'', '\''Alpha'\'', '\''Beta'\'', '\''Kappa'\'']]'
++ echo 'scenarios start: Theta group=[['\''Theta'\'', '\''Alpha'\'', '\''Beta'\'', '\''Kappa'\'']]'
++ tee -a shots/result.txt
+scenarios start: Theta group=[['Theta', 'Alpha', 'Beta', 'Kappa']]
++ focus_theta
++ read TX TY
+++ python3 ci/state.py tab Theta
++ build/Mouse click 344 108
++ sleep 1
++ sleep 4
++ build/DummyWin Mu 200 200 400 300 red reopen
++ focus_theta
++ read TX TY
+++ python3 ci/state.py tab Theta
++ build/Mouse click 374 47
++ sleep 1
++ sleep 4
++ shot 24b-reopen
++ screencapture -x shots/24b-reopen.png
+++ group_of Mu2
+++ python3 -c 'import json;print([[t['\''title'\''] for t in g['\''tabs'\'']] for g in json.load(open('\''/tmp/windowtabs-state.json'\''))['\''groups'\''] if any(t['\''title'\'']=='\''Mu2'\'' for t in g['\''tabs'\''])])'
++ say '1 background app reopens: Mu2 in [['\''Theta'\'', '\''Alpha'\'', '\''Beta'\'', '\''Kappa'\'', '\''Mu2'\'']] (want in Theta group, and no Mu tab left over from the closed window)'
++ echo '1 background app reopens: Mu2 in [['\''Theta'\'', '\''Alpha'\'', '\''Beta'\'', '\''Kappa'\'', '\''Mu2'\'']] (want in Theta group, and no Mu tab left over from the closed window)'
++ tee -a shots/result.txt
+1 background app reopens: Mu2 in [['Theta', 'Alpha', 'Beta', 'Kappa', 'Mu2']] (want in Theta group, and no Mu tab left over from the closed window)
++ open -n build/DummyApp.app --args Omi 200 200 400 300 blue hideandwait
++ sleep 4
+++ python3 -c 'import json;[print(int(t['\''x'\'']+t['\''w'\'']/2),int(t['\''y'\'']+t['\''h'\'']/2)) for g in json.load(open('\''/tmp/windowtabs-state.json'\''))['\''groups'\''] for t in g['\''tabs'\''] if t['\''title'\'']=='\''Omi'\'']'
++ G='933 38'
+++ group_of Omi
+++ python3 -c 'import json;print([[t['\''title'\''] for t in g['\''tabs'\'']] for g in json.load(open('\''/tmp/windowtabs-state.json'\''))['\''groups'\''] if any(t['\''title'\'']=='\''Omi'\'' for t in g['\''tabs'\''])])'
+++ python3 -c 'import json;print([t['\''shown'\''] for g in json.load(open('\''/tmp/windowtabs-state.json'\''))['\''groups'\''] for t in g['\''tabs'\''] if t['\''title'\'']=='\''Omi'\''])'
++ say '1b Omi hid its window: Omi in [['\''Theta'\'', '\''Alpha'\'', '\''Beta'\'', '\''Kappa'\'', '\''Mu2'\'', '\''Omi'\'']], shown=[False]'
++ echo '1b Omi hid its window: Omi in [['\''Theta'\'', '\''Alpha'\'', '\''Beta'\'', '\''Kappa'\'', '\''Mu2'\'', '\''Omi'\'']], shown=[False]'
++ tee -a shots/result.txt
+1b Omi hid its window: Omi in [['Theta', 'Alpha', 'Beta', 'Kappa', 'Mu2', 'Omi']], shown=[False]
++ '[' -n '933 38' ']'
++ build/Mouse click 933 38
++ sleep 3
+++ python3 -c 'import json;print([t['\''shown'\''] for g in json.load(open('\''/tmp/windowtabs-state.json'\''))['\''groups'\''] for t in g['\''tabs'\''] if t['\''title'\'']=='\''Omi'\''])'
++ say '1b click Omi tab: shown=[True] (want True)'
++ echo '1b click Omi tab: shown=[True] (want True)'
++ tee -a shots/result.txt
+1b click Omi tab: shown=[True] (want True)
++ focus_theta
++ read TX TY
+++ python3 ci/state.py tab Theta
++ build/Mouse click 363 47
++ sleep 1
++ sleep 5
++ build/DummyWin Nu 150 150 400 300 green second
++ shot 24c-second-window
++ screencapture -x shots/24c-second-window.png
+++ group_of Nu
+++ python3 -c 'import json;print([[t['\''title'\''] for t in g['\''tabs'\'']] for g in json.load(open('\''/tmp/windowtabs-state.json'\''))['\''groups'\''] if any(t['\''title'\'']=='\''Nu'\'' for t in g['\''tabs'\''])])'
+++ group_of Nu2
+++ python3 -c 'import json;print([[t['\''title'\''] for t in g['\''tabs'\'']] for g in json.load(open('\''/tmp/windowtabs-state.json'\''))['\''groups'\''] if any(t['\''title'\'']=='\''Nu2'\'' for t in g['\''tabs'\''])])'
++ say '2 second window of same app: Nu in [['\''Theta'\'', '\''Alpha'\'', '\''Beta'\'', '\''Kappa'\'', '\''Mu2'\'', '\''Omi'\'', '\''Nu'\'']] (want in Theta group), Nu2 in [['\''Nu2'\'']] (want alone)'
++ echo '2 second window of same app: Nu in [['\''Theta'\'', '\''Alpha'\'', '\''Beta'\'', '\''Kappa'\'', '\''Mu2'\'', '\''Omi'\'', '\''Nu'\'']] (want in Theta group), Nu2 in [['\''Nu2'\'']] (want alone)'
++ tee -a shots/result.txt
+2 second window of same app: Nu in [['Theta', 'Alpha', 'Beta', 'Kappa', 'Mu2', 'Omi', 'Nu']] (want in Theta group), Nu2 in [['Nu2']] (want alone)
++ xclose Nu2
+++ python3 -c 'import json;[print(int(t['\''x'\'']+t['\''w'\'']-16),int(t['\''y'\'']+t['\''h'\'']/2)) for g in json.load(open('\''/tmp/windowtabs-state.json'\''))['\''groups'\''] for t in g['\''tabs'\''] if t['\''title'\'']=='\''Nu2'\'' and t['\''shown'\'']]'
+++ head -1
++ G='400 337'
++ '[' -n '400 337' ']'
++ read GX GY
++ build/WinCtl raise Nu2
++ sleep 0.5
+++ python3 -c 'import json;[print(int(t['\''x'\'']+t['\''w'\'']-16),int(t['\''y'\'']+t['\''h'\'']/2)) for g in json.load(open('\''/tmp/windowtabs-state.json'\''))['\''groups'\''] for t in g['\''tabs'\''] if t['\''title'\'']=='\''Nu2'\'' and t['\''shown'\'']]'
+++ head -1
++ G='400 337'
++ build/Mouse hover 400 337
++ sleep 0.5
++ build/Mouse click 400 337
++ sleep 2
+++ python3 ci/state.py count Nu2
+++ pgrep -f 'DummyWin Nu '
+++ echo RUNNING
++ say '2b close secondary window Nu2: Nu2 tabs=0 (want 0), Nu process RUNNING (want RUNNING)'
++ echo '2b close secondary window Nu2: Nu2 tabs=0 (want 0), Nu process RUNNING (want RUNNING)'
++ tee -a shots/result.txt
+2b close secondary window Nu2: Nu2 tabs=0 (want 0), Nu process RUNNING (want RUNNING)
++ read DX DY
+++ python3 ci/state.py tab Delta
++ read WX WY WW WH
+++ build/WinCtl frame Theta
++ drag 830 415 650 65 24f-drop-on-titlebar
++ build/Mouse down 830 415
++ for i in 1 2 3 4 5 6
++ X=800
++ Y=357
++ build/Mouse move 800 357
++ sleep 0.25
++ '[' 1 = 2 ']'
++ '[' 1 = 4 ']'
++ '[' 1 = 6 ']'
++ for i in 1 2 3 4 5 6
++ X=770
++ Y=299
++ build/Mouse move 770 299
++ sleep 0.25
++ '[' 2 = 2 ']'
++ shot 24f-drop-on-titlebar-frame2
++ screencapture -x shots/24f-drop-on-titlebar-frame2.png
++ for i in 1 2 3 4 5 6
++ X=740
++ Y=240
++ build/Mouse move 740 240
++ sleep 0.25
++ '[' 3 = 2 ']'
++ '[' 3 = 4 ']'
++ '[' 3 = 6 ']'
++ for i in 1 2 3 4 5 6
++ X=710
++ Y=182
++ build/Mouse move 710 182
++ sleep 0.25
++ '[' 4 = 2 ']'
++ '[' 4 = 4 ']'
++ shot 24f-drop-on-titlebar-frame4
++ screencapture -x shots/24f-drop-on-titlebar-frame4.png
++ for i in 1 2 3 4 5 6
++ X=680
++ Y=124
++ build/Mouse move 680 124
++ sleep 0.25
++ '[' 5 = 2 ']'
++ '[' 5 = 4 ']'
++ '[' 5 = 6 ']'
++ for i in 1 2 3 4 5 6
++ X=650
++ Y=65
++ build/Mouse move 650 65
++ sleep 0.25
++ '[' 6 = 2 ']'
++ '[' 6 = 4 ']'
++ '[' 6 = 6 ']'
++ shot 24f-drop-on-titlebar-frame6
++ screencapture -x shots/24f-drop-on-titlebar-frame6.png
++ build/Mouse up 650 65
++ sleep 2
+++ python3 ci/state.py count Delta
++ say '2c drop tab on another window'\''s title bar: Delta group has 1 tabs (want 1)'
++ echo '2c drop tab on another window'\''s title bar: Delta group has 1 tabs (want 1)'
++ tee -a shots/result.txt
+2c drop tab on another window's title bar: Delta group has 1 tabs (want 1)
++ open -n build/DummyApp.app --args Psi 260 160 420 300 green noreopen
++ sleep 4
++ build/WinCtl minimize Psi
++ sleep 2
++ read DX DY
+++ build/DockPos DummyApp last
++ build/Mouse click 864 741
++ sleep 2
++ shot 24g-dock-restore
++ screencapture -x shots/24g-dock-restore.png
+++ build/WinCtl frame Psi
+++ python3 -c 'import json;print([t['\''shown'\''] for g in json.load(open('\''/tmp/windowtabs-state.json'\''))['\''groups'\''] for t in g['\''tabs'\''] if t['\''title'\'']=='\''Psi'\''])'
++ say '2d dock click on app with only a minimized window: Psi window 260 280 420 328, shown=[True] (want True)'
++ echo '2d dock click on app with only a minimized window: Psi window 260 280 420 328, shown=[True] (want True)'
++ tee -a shots/result.txt
+2d dock click on app with only a minimized window: Psi window 260 280 420 328, shown=[True] (want True)
++ build/WinCtl minimize Alpha
++ sleep 2
+++ group_of Alpha
+++ python3 -c 'import json;print([[t['\''title'\''] for t in g['\''tabs'\'']] for g in json.load(open('\''/tmp/windowtabs-state.json'\''))['\''groups'\''] if any(t['\''title'\'']=='\''Alpha'\'' for t in g['\''tabs'\''])])'
++ say '3 minimized: Alpha in [['\''Theta'\'', '\''Alpha'\'', '\''Beta'\'', '\''Kappa'\'', '\''Mu2'\'', '\''Omi'\'', '\''Nu'\'']] (want still in Theta group)'
++ echo '3 minimized: Alpha in [['\''Theta'\'', '\''Alpha'\'', '\''Beta'\'', '\''Kappa'\'', '\''Mu2'\'', '\''Omi'\'', '\''Nu'\'']] (want still in Theta group)'
++ tee -a shots/result.txt
+3 minimized: Alpha in [['Theta', 'Alpha', 'Beta', 'Kappa', 'Mu2', 'Omi', 'Nu']] (want still in Theta group)
++ build/WinCtl restore Alpha
++ sleep 2
+++ group_of Alpha
+++ python3 -c 'import json;print([[t['\''title'\''] for t in g['\''tabs'\'']] for g in json.load(open('\''/tmp/windowtabs-state.json'\''))['\''groups'\''] if any(t['\''title'\'']=='\''Alpha'\'' for t in g['\''tabs'\''])])'
+++ build/WinCtl frame Alpha
+++ build/WinCtl frame Theta
++ say '3 restored: Alpha in [['\''Theta'\'', '\''Alpha'\'', '\''Beta'\'', '\''Kappa'\'', '\''Mu2'\'', '\''Omi'\'', '\''Nu'\'']], Alpha window 300 51 700 281, Theta window 300 51 700 281 (want same group, same position and size)'
++ echo '3 restored: Alpha in [['\''Theta'\'', '\''Alpha'\'', '\''Beta'\'', '\''Kappa'\'', '\''Mu2'\'', '\''Omi'\'', '\''Nu'\'']], Alpha window 300 51 700 281, Theta window 300 51 700 281 (want same group, same position and size)'
++ tee -a shots/result.txt
+3 restored: Alpha in [['Theta', 'Alpha', 'Beta', 'Kappa', 'Mu2', 'Omi', 'Nu']], Alpha window 300 51 700 281, Theta window 300 51 700 281 (want same group, same position and size)
++ build/WinCtl minimize Alpha
++ sleep 2
++ read TX TY
+++ python3 ci/state.py tab Theta
+++ python3 -c 'import json;[print(int(t['\''x'\'']+t['\''w'\'']/2),int(t['\''y'\'']+t['\''h'\'']/2)) for g in json.load(open('\''/tmp/windowtabs-state.json'\''))['\''groups'\''] for t in g['\''tabs'\''] if t['\''title'\'']=='\''Alpha'\'']'
++ G='453 38'
++ build/Mouse click 453 38
++ sleep 2
+++ python3 -c 'import json;print([t['\''shown'\''] for g in json.load(open('\''/tmp/windowtabs-state.json'\''))['\''groups'\''] for t in g['\''tabs'\''] if t['\''title'\'']=='\''Alpha'\''])'
++ say '3b click tab of minimized Alpha: Alpha shown=[True] (want True)'
++ echo '3b click tab of minimized Alpha: Alpha shown=[True] (want True)'
++ tee -a shots/result.txt
+3b click tab of minimized Alpha: Alpha shown=[True] (want True)
++ focus_theta
++ read TX TY
+++ python3 ci/state.py tab Theta
++ build/Mouse click 355 47
++ sleep 1
++ sleep 3.5
++ read WX WY WW WH
+++ build/WinCtl frame Theta
++ build/Mouse dclick 650 63
++ sleep 2.5
++ shot 24d-zoom
++ screencapture -x shots/24d-zoom.png
+++ build/WinCtl frame Theta
+++ build/WinCtl frame Beta
++ say '4 double-click title bar of Theta: Theta window 0 51 1024 717 (was 300 51 700 281), Beta window 0 51 1024 692 (want Beta same as Theta)'
++ echo '4 double-click title bar of Theta: Theta window 0 51 1024 717 (was 300 51 700 281), Beta window 0 51 1024 692 (want Beta same as Theta)'
++ tee -a shots/result.txt
+4 double-click title bar of Theta: Theta window 0 51 1024 717 (was 300 51 700 281), Beta window 0 51 1024 692 (want Beta same as Theta)
+++ build/WinCtl frame Beta
++ BEFORE='0 51 1024 692'
++ build/WinCtl fullscreen Theta
++ sleep 4
++ shot 24e-fullscreen
++ screencapture -x shots/24e-fullscreen.png
++ build/WinCtl unfullscreen Theta
++ sleep 4
+++ build/WinCtl frame Beta
+++ build/WinCtl frame Theta
+++ group_of Theta
+++ python3 -c 'import json;print([[t['\''title'\''] for t in g['\''tabs'\'']] for g in json.load(open('\''/tmp/windowtabs-state.json'\''))['\''groups'\''] if any(t['\''title'\'']=='\''Theta'\'' for t in g['\''tabs'\''])])'
++ say '6 fullscreen and back: Beta window 0 51 1024 692, before 0 51 1024 692 (want same), Theta window 0 51 1024 717, Theta group=[['\''Theta'\'', '\''Alpha'\'', '\''Beta'\'', '\''Kappa'\'', '\''Mu2'\'', '\''Omi'\'', '\''Nu'\'']]'
++ echo '6 fullscreen and back: Beta window 0 51 1024 692, before 0 51 1024 692 (want same), Theta window 0 51 1024 717, Theta group=[['\''Theta'\'', '\''Alpha'\'', '\''Beta'\'', '\''Kappa'\'', '\''Mu2'\'', '\''Omi'\'', '\''Nu'\'']]'
++ tee -a shots/result.txt
+6 fullscreen and back: Beta window 0 51 1024 692, before 0 51 1024 692 (want same), Theta window 0 51 1024 717, Theta group=[['Theta', 'Alpha', 'Beta', 'Kappa', 'Mu2', 'Omi', 'Nu']]
++ focus_theta
++ read TX TY
+++ python3 ci/state.py tab Theta
++ build/Mouse click 78 47
++ sleep 1
++ sleep 12
++ build/DummyWin Xi 200 200 500 400 red shrinklate
+++ build/WinCtl frame Xi
+++ build/WinCtl frame Beta
+++ build/WinCtl frame Theta
++ say '7 app shrinks itself later: Xi window 0 497 320 220, Beta window 0 51 1024 692, Theta window 0 51 1024 667 (want Beta and Theta unchanged, not 320 220)'
++ echo '7 app shrinks itself later: Xi window 0 497 320 220, Beta window 0 51 1024 692, Theta window 0 51 1024 667 (want Beta and Theta unchanged, not 320 220)'
++ tee -a shots/result.txt
+7 app shrinks itself later: Xi window 0 497 320 220, Beta window 0 51 1024 692, Theta window 0 51 1024 667 (want Beta and Theta unchanged, not 320 220)
++ focus_theta
++ read TX TY
+++ python3 ci/state.py tab Theta
++ build/Mouse click 36 493
++ sleep 1
++ sleep 1
++ build/WinCtl setframe Beta 0 60 900 420
++ sleep 1.5
++ shot 24h-back-window-moved
++ screencapture -x shots/24h-back-window-moved.png
+++ build/WinCtl frame Beta
+++ build/WinCtl frame Theta
++ say '8 back window moved to x 0: Beta window 0 51 1024 667, Theta window 0 51 1024 667 (want same)'
++ echo '8 back window moved to x 0: Beta window 0 51 1024 667, Theta window 0 51 1024 667 (want same)'
++ tee -a shots/result.txt
+8 back window moved to x 0: Beta window 0 51 1024 667, Theta window 0 51 1024 667 (want same)
++ build/WinCtl raise Beta
++ sleep 1.5
++ shot 24i-back-window-raised
++ screencapture -x shots/24i-back-window-raised.png
+++ build/WinCtl frame Beta
+++ python3 -c 'import json;print([g['\''panel'\''] for g in json.load(open('\''/tmp/windowtabs-state.json'\''))['\''groups'\''] if g['\''active'\'']=='\''Beta'\''])'
++ say '8 Beta raised: Beta window 0 51 1024 667, tab bar at [[6, 25, 1008, 26]] (want bar x = Beta window x + 6)'
++ tee -a shots/result.txt
++ echo '8 Beta raised: Beta window 0 51 1024 667, tab bar at [[6, 25, 1008, 26]] (want bar x = Beta window x + 6)'
+8 Beta raised: Beta window 0 51 1024 667, tab bar at [[6, 25, 1008, 26]] (want bar x = Beta window x + 6)
+++ build/WinCtl frame Beta
++ BEFORE='0 51 1024 667'
++ pkill -f 'DummyWin Kappa'
++ sleep 2
+ci/test.sh: line 418:  4497 Terminated: 15          $B/DummyWin Kappa 200 200 500 400 green shrink
+++ python3 ci/state.py count Kappa
+++ group_of Theta
+++ python3 -c 'import json;print([[t['\''title'\''] for t in g['\''tabs'\'']] for g in json.load(open('\''/tmp/windowtabs-state.json'\''))['\''groups'\''] if any(t['\''title'\'']=='\''Theta'\'' for t in g['\''tabs'\''])])'
+++ build/WinCtl frame Beta
++ say '5 app quit: Kappa tabs=0 (want 0), Theta group=[['\''Theta'\'', '\''Alpha'\'', '\''Beta'\'', '\''Mu2'\'', '\''Omi'\'', '\''Nu'\'', '\''Xi'\'']], Beta window 0 51 1024 667, before 0 51 1024 667 (want same)'
++ echo '5 app quit: Kappa tabs=0 (want 0), Theta group=[['\''Theta'\'', '\''Alpha'\'', '\''Beta'\'', '\''Mu2'\'', '\''Omi'\'', '\''Nu'\'', '\''Xi'\'']], Beta window 0 51 1024 667, before 0 51 1024 667 (want same)'
++ tee -a shots/result.txt
+5 app quit: Kappa tabs=0 (want 0), Theta group=[['Theta', 'Alpha', 'Beta', 'Mu2', 'Omi', 'Nu', 'Xi']], Beta window 0 51 1024 667, before 0 51 1024 667 (want same)
+++ group_of Theta
+++ python3 -c 'import json;print([[t['\''title'\''] for t in g['\''tabs'\'']] for g in json.load(open('\''/tmp/windowtabs-state.json'\''))['\''groups'\''] if any(t['\''title'\'']=='\''Theta'\'' for t in g['\''tabs'\''])])'
++ BEFORE='[['\''Theta'\'', '\''Alpha'\'', '\''Beta'\'', '\''Mu2'\'', '\''Omi'\'', '\''Nu'\'', '\''Xi'\'']]'
++ pkill -x WindowTabs
++ sleep 2
++ open build/WindowTabs.app
++ sleep 5
+++ group_of Theta
+++ python3 -c 'import json;print([[t['\''title'\''] for t in g['\''tabs'\'']] for g in json.load(open('\''/tmp/windowtabs-state.json'\''))['\''groups'\''] if any(t['\''title'\'']=='\''Theta'\'' for t in g['\''tabs'\''])])'
++ say 'after restarting WindowTabs: Theta group=[['\''Theta'\'', '\''Alpha'\'', '\''Beta'\'', '\''Mu2'\'', '\''Omi'\'', '\''Nu'\'', '\''Xi'\'']], before [['\''Theta'\'', '\''Alpha'\'', '\''Beta'\'', '\''Mu2'\'', '\''Omi'\'', '\''Nu'\'', '\''Xi'\'']] (want same)'
++ echo 'after restarting WindowTabs: Theta group=[['\''Theta'\'', '\''Alpha'\'', '\''Beta'\'', '\''Mu2'\'', '\''Omi'\'', '\''Nu'\'', '\''Xi'\'']], before [['\''Theta'\'', '\''Alpha'\'', '\''Beta'\'', '\''Mu2'\'', '\''Omi'\'', '\''Nu'\'', '\''Xi'\'']] (want same)'
++ tee -a shots/result.txt
+after restarting WindowTabs: Theta group=[['Theta', 'Alpha', 'Beta', 'Mu2', 'Omi', 'Nu', 'Xi']], before [['Theta', 'Alpha', 'Beta', 'Mu2', 'Omi', 'Nu', 'Xi']] (want same)
++ cp /Users/runner/Library/Logs/WindowTabs.log shots/app.log
++ exit 0

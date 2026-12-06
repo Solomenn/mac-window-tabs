@@ -1,0 +1,2 @@
+build/WindowTabs.app: replacing existing signature
+build/DummyApp.app: replacing existing signature

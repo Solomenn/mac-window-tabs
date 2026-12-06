@@ -1,0 +1,276 @@
+2026-12-06 15:42:35 +0000 start trusted=true
+2026-12-06 15:42:35 +0000 screen frame=(0.0, 0.0, 1024.0, 768.0) visible=(0.0, 55.0, 1024.0, 688.0) safeTop=0.0 left=nil right=nil _HIHideMenuBar=nil menuBarOnScreen=Optional(true) autoHide=false
+2026-12-06 15:42:39 +0000 mouseDown index=0
+2026-12-06 15:42:42 +0000 finish dragging=true
+2026-12-06 15:42:42 +0000 join Beta -> Alpha
+2026-12-06 15:42:48 +0000 mouseDown index=0
+2026-12-06 15:42:48 +0000 finish dragging=false
+2026-12-06 15:42:48 +0000 click Alpha
+2026-12-06 15:42:48 +0000 click Alpha result: frontmost=true
+2026-12-06 15:42:50 +0000 mouseDown index=1
+2026-12-06 15:42:50 +0000 finish dragging=false
+2026-12-06 15:42:50 +0000 click Beta
+2026-12-06 15:42:50 +0000 click Beta result: frontmost=true
+2026-12-06 15:42:52 +0000 click Alpha
+2026-12-06 15:42:52 +0000 click Alpha result: frontmost=true
+2026-12-06 15:42:55 +0000 mouseDown index=1
+2026-12-06 15:42:58 +0000 finish dragging=true
+2026-12-06 15:42:58 +0000 reorder Beta 1 -> 0
+2026-12-06 15:43:02 +0000 mouseDown index=0
+2026-12-06 15:43:05 +0000 finish dragging=true
+2026-12-06 15:43:05 +0000 detach Beta drop=(600.0, 560.0)
+2026-12-06 15:43:08 +0000 new window Gamma stays alone: appHadWindows=false allowed=true autoJoin=true resizable=true currentGroupTabs=1
+2026-12-06 15:43:08 +0000 new window runner stays alone: appHadWindows=false allowed=false autoJoin=true resizable=true currentGroupTabs=1
+2026-12-06 15:43:08 +0000 make room Gamma (520.0, 25.0, 480.0, 328.0) -> (520.0, 51.0, 480.0, 302.0)
+2026-12-06 15:43:08 +0000 screen frame=(0.0, 0.0, 1024.0, 768.0) visible=(0.0, 54.0, 1024.0, 689.0) safeTop=0.0 left=nil right=nil _HIHideMenuBar=nil menuBarOnScreen=Optional(true) autoHide=false
+2026-12-06 15:43:12 +0000 mouseDown index=0
+2026-12-06 15:43:12 +0000 finish dragging=false
+2026-12-06 15:43:12 +0000 close Gamma
+2026-12-06 15:43:12 +0000 quit DummyWin
+2026-12-06 15:43:14 +0000 close runner
+2026-12-06 15:43:14 +0000 screen frame=(0.0, 0.0, 1024.0, 768.0) visible=(0.0, 55.0, 1024.0, 688.0) safeTop=0.0 left=nil right=nil _HIHideMenuBar=nil menuBarOnScreen=Optional(true) autoHide=false
+2026-12-06 15:43:16 +0000 mouseDown index=0
+2026-12-06 15:43:19 +0000 finish dragging=true
+2026-12-06 15:43:19 +0000 join Alpha -> Beta
+2026-12-06 15:43:21 +0000 new app joins Epsilon -> Alpha
+2026-12-06 15:43:23 +0000 screen frame=(0.0, 0.0, 1024.0, 768.0) visible=(0.0, 54.0, 1024.0, 689.0) safeTop=0.0 left=nil right=nil _HIHideMenuBar=nil menuBarOnScreen=Optional(true) autoHide=false
+2026-12-06 15:43:24 +0000 new window Zeta stays alone: appHadWindows=false allowed=true autoJoin=true resizable=false currentGroupTabs=3
+2026-12-06 15:43:25 +0000 screen frame=(0.0, 0.0, 1024.0, 768.0) visible=(0.0, 53.0, 1024.0, 690.0) safeTop=0.0 left=nil right=nil _HIHideMenuBar=nil menuBarOnScreen=Optional(true) autoHide=false
+2026-12-06 15:43:27 +0000 mouseDown index=0
+2026-12-06 15:43:30 +0000 finish dragging=true
+2026-12-06 15:43:30 +0000 join Zeta -> Epsilon
+2026-12-06 15:43:33 +0000 mouseDown index=2
+2026-12-06 15:43:33 +0000 finish dragging=false
+2026-12-06 15:43:33 +0000 click Epsilon
+2026-12-06 15:43:33 +0000 click Epsilon result: frontmost=true
+2026-12-06 15:43:35 +0000 new window Applications stays alone: appHadWindows=false allowed=false autoJoin=true resizable=true currentGroupTabs=4
+2026-12-06 15:43:38 +0000 mouseDown index=2
+2026-12-06 15:43:38 +0000 finish dragging=false
+2026-12-06 15:43:38 +0000 close Epsilon
+2026-12-06 15:43:39 +0000 quit DummyWin
+2026-12-06 15:43:39 +0000 screen frame=(0.0, 0.0, 1024.0, 768.0) visible=(0.0, 54.0, 1024.0, 689.0) safeTop=0.0 left=nil right=nil _HIHideMenuBar=nil menuBarOnScreen=Optional(true) autoHide=false
+2026-12-06 15:43:41 +0000 screen frame=(0.0, 0.0, 1024.0, 768.0) visible=(0.0, 54.0, 1024.0, 689.0) safeTop=0.0 left=nil right=nil _HIHideMenuBar=Optional(1) menuBarOnScreen=Optional(true) autoHide=true
+2026-12-06 15:43:41 +0000 menu bar shown=true
+2026-12-06 15:43:44 +0000 screen frame=(0.0, 0.0, 1024.0, 768.0) visible=(0.0, 59.0, 1024.0, 684.0) safeTop=0.0 left=nil right=nil _HIHideMenuBar=Optional(1) menuBarOnScreen=Optional(true) autoHide=true
+2026-12-06 15:43:48 +0000 menu bar shown=false
+2026-12-06 15:43:48 +0000 new window Theta stays alone: appHadWindows=false allowed=true autoJoin=false resizable=true currentGroupTabs=1
+2026-12-06 15:43:48 +0000 make room Theta (300.0, 0.0, 700.0, 328.0) -> (300.0, 38.0, 700.0, 290.0)
+2026-12-06 15:43:50 +0000 screen frame=(0.0, 0.0, 1024.0, 768.0) visible=(0.0, 57.0, 1024.0, 686.0) safeTop=0.0 left=nil right=nil _HIHideMenuBar=Optional(1) menuBarOnScreen=Optional(false) autoHide=true
+2026-12-06 15:43:52 +0000 snap up Theta (300.0, 50.0, 700.0, 282.0) -> (300.0, 38.0, 700.0, 294.0)
+2026-12-06 15:43:54 +0000 mouseDown index=1
+2026-12-06 15:43:57 +0000 finish dragging=true
+2026-12-06 15:43:57 +0000 join Alpha -> Theta
+2026-12-06 15:43:57 +0000 menu bar shown=true
+2026-12-06 15:43:58 +0000 screen frame=(0.0, 0.0, 1024.0, 768.0) visible=(0.0, 57.0, 1024.0, 686.0) safeTop=0.0 left=nil right=nil _HIHideMenuBar=Optional(1) menuBarOnScreen=Optional(true) autoHide=true
+2026-12-06 15:43:59 +0000 mouseDown index=0
+2026-12-06 15:44:02 +0000 finish dragging=true
+2026-12-06 15:44:02 +0000 join Beta -> Alpha
+2026-12-06 15:44:06 +0000 tab bar click taken over by WindowTabs type=1
+2026-12-06 15:44:06 +0000 mouseDown index=1
+2026-12-06 15:44:06 +0000 finish dragging=false
+2026-12-06 15:44:06 +0000 click Alpha
+2026-12-06 15:44:06 +0000 click Alpha result: frontmost=true
+2026-12-06 15:44:08 +0000 tab bar click taken over by WindowTabs type=1
+2026-12-06 15:44:08 +0000 mouseDown index=0
+2026-12-06 15:44:08 +0000 finish dragging=false
+2026-12-06 15:44:08 +0000 click Theta
+2026-12-06 15:44:08 +0000 menu bar shown=false
+2026-12-06 15:44:09 +0000 click Theta result: frontmost=true
+2026-12-06 15:44:10 +0000 tabs make way for menu bar
+2026-12-06 15:44:10 +0000 screen frame=(0.0, 0.0, 1024.0, 768.0) visible=(0.0, 57.0, 1024.0, 686.0) safeTop=0.0 left=nil right=nil _HIHideMenuBar=Optional(1) menuBarOnScreen=Optional(false) autoHide=true
+2026-12-06 15:44:10 +0000 menu bar shown=true
+2026-12-06 15:44:12 +0000 screen frame=(0.0, 0.0, 1024.0, 768.0) visible=(0.0, 57.0, 1024.0, 686.0) safeTop=0.0 left=nil right=nil _HIHideMenuBar=Optional(1) menuBarOnScreen=Optional(true) autoHide=true
+2026-12-06 15:44:13 +0000 menu bar shown=false
+2026-12-06 15:44:14 +0000 screen frame=(0.0, 0.0, 1024.0, 768.0) visible=(0.0, 57.0, 1024.0, 686.0) safeTop=0.0 left=nil right=nil _HIHideMenuBar=Optional(1) menuBarOnScreen=Optional(false) autoHide=true
+2026-12-06 15:44:16 +0000 tab bar click taken over by WindowTabs type=1
+2026-12-06 15:44:16 +0000 mouseDown index=1
+2026-12-06 15:44:16 +0000 finish dragging=false
+2026-12-06 15:44:16 +0000 click Alpha
+2026-12-06 15:44:16 +0000 menu bar shown=true
+2026-12-06 15:44:16 +0000 screen frame=(0.0, 0.0, 1024.0, 768.0) visible=(0.0, 57.0, 1024.0, 686.0) safeTop=0.0 left=nil right=nil _HIHideMenuBar=Optional(1) menuBarOnScreen=Optional(true) autoHide=true
+2026-12-06 15:44:16 +0000 click Alpha result: frontmost=true
+2026-12-06 15:44:18 +0000 tab bar click taken over by WindowTabs type=1
+2026-12-06 15:44:18 +0000 mouseDown index=2
+2026-12-06 15:44:21 +0000 finish dragging=true
+2026-12-06 15:44:21 +0000 detach Beta drop=(500.0, 600.0)
+2026-12-06 15:44:23 +0000 mouseDown index=0
+2026-12-06 15:44:26 +0000 finish dragging=true
+2026-12-06 15:44:26 +0000 join Beta -> Alpha
+2026-12-06 15:44:29 +0000 menu bar shown=false
+2026-12-06 15:44:29 +0000 new window Sigma stays alone: appHadWindows=false allowed=true autoJoin=false resizable=true currentGroupTabs=3
+2026-12-06 15:44:29 +0000 make room Sigma (150.0, 0.0, 500.0, 328.0) -> (150.0, 38.0, 500.0, 290.0)
+2026-12-06 15:44:29 +0000 screen frame=(0.0, 0.0, 1024.0, 768.0) visible=(0.0, 57.0, 1024.0, 686.0) safeTop=0.0 left=nil right=nil _HIHideMenuBar=Optional(1) menuBarOnScreen=Optional(false) autoHide=true
+2026-12-06 15:44:31 +0000 screen frame=(0.0, 0.0, 1024.0, 768.0) visible=(0.0, 55.0, 1024.0, 688.0) safeTop=0.0 left=nil right=nil _HIHideMenuBar=Optional(1) menuBarOnScreen=Optional(false) autoHide=true
+2026-12-06 15:44:33 +0000 tab bar click taken over by WindowTabs type=1
+2026-12-06 15:44:33 +0000 mouseDown index=0
+2026-12-06 15:44:33 +0000 finish dragging=false
+2026-12-06 15:44:33 +0000 click Theta
+2026-12-06 15:44:33 +0000 menu bar shown=true
+2026-12-06 15:44:33 +0000 menu bar shown=false
+2026-12-06 15:44:33 +0000 click Theta result: frontmost=true
+2026-12-06 15:44:36 +0000 tab bar click taken over by WindowTabs type=1
+2026-12-06 15:44:36 +0000 mouseDown index=1
+2026-12-06 15:44:36 +0000 finish dragging=false
+2026-12-06 15:44:36 +0000 click Alpha
+2026-12-06 15:44:36 +0000 menu bar shown=true
+2026-12-06 15:44:36 +0000 click Alpha result: frontmost=true
+2026-12-06 15:44:37 +0000 screen frame=(0.0, 0.0, 1024.0, 768.0) visible=(0.0, 55.0, 1024.0, 688.0) safeTop=0.0 left=nil right=nil _HIHideMenuBar=Optional(1) menuBarOnScreen=Optional(true) autoHide=true
+2026-12-06 15:44:38 +0000 tab bar click taken over by WindowTabs type=1
+2026-12-06 15:44:38 +0000 mouseDown index=0
+2026-12-06 15:44:38 +0000 finish dragging=false
+2026-12-06 15:44:38 +0000 click Theta
+2026-12-06 15:44:38 +0000 menu bar shown=false
+2026-12-06 15:44:38 +0000 click Theta result: frontmost=true
+2026-12-06 15:44:39 +0000 screen frame=(0.0, 0.0, 1024.0, 768.0) visible=(0.0, 55.0, 1024.0, 688.0) safeTop=0.0 left=nil right=nil _HIHideMenuBar=Optional(1) menuBarOnScreen=Optional(false) autoHide=true
+2026-12-06 15:44:41 +0000 screen frame=(0.0, 0.0, 1024.0, 768.0) visible=(0.0, 57.0, 1024.0, 686.0) safeTop=0.0 left=nil right=nil _HIHideMenuBar=Optional(1) menuBarOnScreen=Optional(false) autoHide=true
+2026-12-06 15:44:42 +0000 make room Theta (300.0, 38.0, 700.0, 294.0) -> (300.0, 51.0, 700.0, 281.0)
+2026-12-06 15:44:42 +0000 align Alpha (300.0, 38.0, 700.0, 294.0) -> (300.0, 51.0, 700.0, 281.0)
+2026-12-06 15:44:42 +0000 align Beta (300.0, 38.0, 700.0, 294.0) -> (300.0, 51.0, 700.0, 281.0)
+2026-12-06 15:44:42 +0000 menu bar shown=true
+2026-12-06 15:44:43 +0000 new app joins Kappa -> Theta
+2026-12-06 15:44:43 +0000 screen frame=(0.0, 0.0, 1024.0, 768.0) visible=(0.0, 57.0, 1024.0, 686.0) safeTop=0.0 left=nil right=nil _HIHideMenuBar=Optional(0) menuBarOnScreen=Optional(true) autoHide=true
+2026-12-06 15:44:45 +0000 screen frame=(0.0, 0.0, 1024.0, 768.0) visible=(0.0, 55.0, 1024.0, 688.0) safeTop=0.0 left=nil right=nil _HIHideMenuBar=Optional(0) menuBarOnScreen=Optional(true) autoHide=true
+2026-12-06 15:44:51 +0000 dock hide Finder
+2026-12-06 15:44:56 +0000 dock hide Finder
+2026-12-06 15:45:01 +0000 mouseDown index=0
+2026-12-06 15:45:01 +0000 finish dragging=false
+2026-12-06 15:45:01 +0000 close Applications
+2026-12-06 15:45:03 +0000 mouseDown index=0
+2026-12-06 15:45:03 +0000 finish dragging=false
+2026-12-06 15:45:03 +0000 click Theta
+2026-12-06 15:45:03 +0000 menu bar shown=false
+2026-12-06 15:45:03 +0000 click Theta result: frontmost=true
+2026-12-06 15:45:04 +0000 align Kappa (300.0, 112.0, 320.0, 220.0) -> (300.0, 51.0, 700.0, 281.0)
+2026-12-06 15:45:04 +0000 menu bar shown=true
+2026-12-06 15:45:04 +0000 new app joins Mu -> Theta
+2026-12-06 15:45:06 +0000 screen frame=(0.0, 0.0, 1024.0, 768.0) visible=(0.0, 54.0, 1024.0, 689.0) safeTop=0.0 left=nil right=nil _HIHideMenuBar=Optional(0) menuBarOnScreen=Optional(true) autoHide=true
+2026-12-06 15:45:08 +0000 mouseDown index=0
+2026-12-06 15:45:09 +0000 finish dragging=false
+2026-12-06 15:45:09 +0000 click Theta
+2026-12-06 15:45:09 +0000 menu bar shown=false
+2026-12-06 15:45:09 +0000 click Theta result: frontmost=true
+2026-12-06 15:45:10 +0000 new app joins Mu2 -> Theta
+2026-12-06 15:45:10 +0000 drop leftover tab Mu
+2026-12-06 15:45:10 +0000 menu bar shown=true
+2026-12-06 15:45:14 +0000 new app joins Omi -> Mu2
+2026-12-06 15:45:15 +0000 screen frame=(0.0, 0.0, 1024.0, 768.0) visible=(0.0, 53.0, 1024.0, 690.0) safeTop=0.0 left=nil right=nil _HIHideMenuBar=Optional(0) menuBarOnScreen=Optional(true) autoHide=true
+2026-12-06 15:45:18 +0000 mouseDown index=5
+2026-12-06 15:45:19 +0000 finish dragging=false
+2026-12-06 15:45:19 +0000 bring back DummyApp hidden=false retry=0
+2026-12-06 15:45:19 +0000 came to front Omi
+2026-12-06 15:45:19 +0000 click Omi
+2026-12-06 15:45:19 +0000 click Omi result: frontmost=true
+2026-12-06 15:45:22 +0000 tab bar click taken over by WindowTabs type=1
+2026-12-06 15:45:22 +0000 mouseDown index=0
+2026-12-06 15:45:22 +0000 tab bar click taken over by WindowTabs type=1
+2026-12-06 15:45:22 +0000 mouseDown index=0
+2026-12-06 15:45:22 +0000 finish dragging=false
+2026-12-06 15:45:22 +0000 click Theta
+2026-12-06 15:45:22 +0000 menu bar shown=false
+2026-12-06 15:45:22 +0000 click Theta result: frontmost=true
+2026-12-06 15:45:23 +0000 screen frame=(0.0, 0.0, 1024.0, 768.0) visible=(0.0, 53.0, 1024.0, 690.0) safeTop=0.0 left=nil right=nil _HIHideMenuBar=Optional(0) menuBarOnScreen=Optional(false) autoHide=true
+2026-12-06 15:45:23 +0000 menu bar shown=true
+2026-12-06 15:45:23 +0000 new app joins Nu -> Theta
+2026-12-06 15:45:25 +0000 screen frame=(0.0, 0.0, 1024.0, 768.0) visible=(0.0, 51.0, 1024.0, 692.0) safeTop=0.0 left=nil right=nil _HIHideMenuBar=Optional(0) menuBarOnScreen=Optional(true) autoHide=true
+2026-12-06 15:45:26 +0000 new window Nu2 stays alone: appHadWindows=true allowed=true autoJoin=true resizable=true currentGroupTabs=7
+2026-12-06 15:45:31 +0000 mouseDown index=0
+2026-12-06 15:45:31 +0000 finish dragging=false
+2026-12-06 15:45:31 +0000 close Nu2
+2026-12-06 15:45:31 +0000 close only, 1 other windows left
+2026-12-06 15:45:34 +0000 mouseDown index=0
+2026-12-06 15:45:37 +0000 finish dragging=true
+2026-12-06 15:45:37 +0000 move Delta drop=(650.0, 65.0)
+2026-12-06 15:45:39 +0000 new window Psi stays alone: appHadWindows=false allowed=true autoJoin=true resizable=true currentGroupTabs=1
+2026-12-06 15:45:40 +0000 screen frame=(0.0, 0.0, 1024.0, 768.0) visible=(0.0, 50.0, 1024.0, 693.0) safeTop=0.0 left=nil right=nil _HIHideMenuBar=Optional(0) menuBarOnScreen=Optional(true) autoHide=true
+2026-12-06 15:45:48 +0000 screen frame=(0.0, 0.0, 1024.0, 768.0) visible=(0.0, 49.0, 1024.0, 694.0) safeTop=0.0 left=nil right=nil _HIHideMenuBar=Optional(0) menuBarOnScreen=Optional(true) autoHide=true
+2026-12-06 15:45:49 +0000 dock restore minimized window of DummyApp title=Psi
+2026-12-06 15:45:50 +0000 screen frame=(0.0, 0.0, 1024.0, 768.0) visible=(0.0, 50.0, 1024.0, 693.0) safeTop=0.0 left=nil right=nil _HIHideMenuBar=Optional(0) menuBarOnScreen=Optional(true) autoHide=true
+2026-12-06 15:45:53 +0000 align Alpha (300.0, 72.0, 700.0, 282.0) -> (300.0, 51.0, 700.0, 281.0)
+2026-12-06 15:45:54 +0000 screen frame=(0.0, 0.0, 1024.0, 768.0) visible=(0.0, 49.0, 1024.0, 694.0) safeTop=0.0 left=nil right=nil _HIHideMenuBar=Optional(0) menuBarOnScreen=Optional(true) autoHide=true
+2026-12-06 15:45:55 +0000 came to front Alpha
+2026-12-06 15:45:56 +0000 screen frame=(0.0, 0.0, 1024.0, 768.0) visible=(0.0, 50.0, 1024.0, 693.0) safeTop=0.0 left=nil right=nil _HIHideMenuBar=Optional(0) menuBarOnScreen=Optional(true) autoHide=true
+2026-12-06 15:45:58 +0000 screen frame=(0.0, 0.0, 1024.0, 768.0) visible=(0.0, 49.0, 1024.0, 694.0) safeTop=0.0 left=nil right=nil _HIHideMenuBar=Optional(0) menuBarOnScreen=Optional(true) autoHide=true
+2026-12-06 15:45:59 +0000 mouseDown index=1
+2026-12-06 15:45:59 +0000 finish dragging=false
+2026-12-06 15:45:59 +0000 bring back DummyWin hidden=false retry=0
+2026-12-06 15:46:00 +0000 came to front Alpha
+2026-12-06 15:46:00 +0000 click Alpha
+2026-12-06 15:46:00 +0000 click Alpha result: frontmost=true
+2026-12-06 15:46:00 +0000 screen frame=(0.0, 0.0, 1024.0, 768.0) visible=(0.0, 50.0, 1024.0, 693.0) safeTop=0.0 left=nil right=nil _HIHideMenuBar=Optional(0) menuBarOnScreen=Optional(true) autoHide=true
+2026-12-06 15:46:02 +0000 tab bar click taken over by WindowTabs type=1
+2026-12-06 15:46:02 +0000 mouseDown index=0
+2026-12-06 15:46:02 +0000 finish dragging=false
+2026-12-06 15:46:02 +0000 click Theta
+2026-12-06 15:46:02 +0000 menu bar shown=false
+2026-12-06 15:46:02 +0000 click Theta result: frontmost=true
+2026-12-06 15:46:03 +0000 screen frame=(0.0, 0.0, 1024.0, 768.0) visible=(0.0, 50.0, 1024.0, 693.0) safeTop=0.0 left=nil right=nil _HIHideMenuBar=Optional(0) menuBarOnScreen=Optional(false) autoHide=true
+2026-12-06 15:46:07 +0000 tab bar click taken over by WindowTabs type=1
+2026-12-06 15:46:07 +0000 mouseDown index=0
+2026-12-06 15:46:07 +0000 finish dragging=false
+2026-12-06 15:46:07 +0000 click Delta
+2026-12-06 15:46:07 +0000 tab bar click taken over by WindowTabs type=1
+2026-12-06 15:46:07 +0000 mouseDown index=0
+2026-12-06 15:46:07 +0000 menu bar shown=true
+2026-12-06 15:46:07 +0000 finish dragging=false
+2026-12-06 15:46:07 +0000 click Delta
+2026-12-06 15:46:07 +0000 align Alpha (300.0, 51.0, 700.0, 281.0) -> (0.0, 0.0, 1024.0, 718.0)
+2026-12-06 15:46:07 +0000 align Beta (300.0, 51.0, 700.0, 281.0) -> (0.0, 0.0, 1024.0, 718.0)
+2026-12-06 15:46:07 +0000 align Kappa (300.0, 51.0, 700.0, 281.0) -> (0.0, 0.0, 1024.0, 718.0)
+2026-12-06 15:46:07 +0000 align Mu2 (300.0, 51.0, 700.0, 281.0) -> (0.0, 0.0, 1024.0, 718.0)
+2026-12-06 15:46:07 +0000 align Omi (300.0, 51.0, 700.0, 281.0) -> (0.0, 0.0, 1024.0, 718.0)
+2026-12-06 15:46:07 +0000 align Nu (300.0, 51.0, 700.0, 281.0) -> (0.0, 0.0, 1024.0, 718.0)
+2026-12-06 15:46:07 +0000 make room Theta (0.0, 0.0, 1024.0, 718.0) -> (0.0, 51.0, 1024.0, 667.0)
+2026-12-06 15:46:07 +0000 align Alpha (0.0, 25.0, 1024.0, 692.0) -> (0.0, 51.0, 1024.0, 718.0)
+2026-12-06 15:46:07 +0000 align Beta (0.0, 25.0, 1024.0, 692.0) -> (0.0, 51.0, 1024.0, 718.0)
+2026-12-06 15:46:07 +0000 align Kappa (0.0, 25.0, 1024.0, 692.0) -> (0.0, 51.0, 1024.0, 718.0)
+2026-12-06 15:46:07 +0000 align Mu2 (0.0, 25.0, 1024.0, 692.0) -> (0.0, 51.0, 1024.0, 718.0)
+2026-12-06 15:46:07 +0000 align Omi (0.0, 25.0, 1024.0, 692.0) -> (0.0, 51.0, 1024.0, 718.0)
+2026-12-06 15:46:07 +0000 align Nu (0.0, 25.0, 1024.0, 692.0) -> (0.0, 51.0, 1024.0, 718.0)
+2026-12-06 15:46:07 +0000 align Alpha (0.0, 51.0, 1024.0, 692.0) -> (0.0, 51.0, 1024.0, 717.0)
+2026-12-06 15:46:07 +0000 align Beta (0.0, 51.0, 1024.0, 692.0) -> (0.0, 51.0, 1024.0, 717.0)
+2026-12-06 15:46:07 +0000 align Kappa (0.0, 51.0, 1024.0, 692.0) -> (0.0, 51.0, 1024.0, 717.0)
+2026-12-06 15:46:07 +0000 align Mu2 (0.0, 51.0, 1024.0, 692.0) -> (0.0, 51.0, 1024.0, 717.0)
+2026-12-06 15:46:07 +0000 align Omi (0.0, 51.0, 1024.0, 692.0) -> (0.0, 51.0, 1024.0, 717.0)
+2026-12-06 15:46:07 +0000 align Nu (0.0, 51.0, 1024.0, 692.0) -> (0.0, 51.0, 1024.0, 717.0)
+2026-12-06 15:46:07 +0000 click Delta result: frontmost=true
+2026-12-06 15:46:08 +0000 click Delta result: frontmost=true
+2026-12-06 15:46:09 +0000 screen frame=(0.0, 0.0, 1024.0, 768.0) visible=(0.0, 50.0, 1024.0, 693.0) safeTop=0.0 left=nil right=nil _HIHideMenuBar=Optional(0) menuBarOnScreen=Optional(true) autoHide=true
+2026-12-06 15:46:11 +0000 screen frame=(0.0, 0.0, 1024.0, 768.0) visible=(0.0, 50.0, 1024.0, 693.0) safeTop=0.0 left=nil right=nil _HIHideMenuBar=Optional(0) menuBarOnScreen=Optional(false) autoHide=true
+2026-12-06 15:46:11 +0000 menu bar shown=false
+2026-12-06 15:46:15 +0000 make room Theta (0.0, 0.0, 1024.0, 718.0) -> (0.0, 51.0, 1024.0, 667.0)
+2026-12-06 15:46:17 +0000 align Alpha (0.0, 51.0, 1024.0, 692.0) -> (0.0, 51.0, 1024.0, 667.0)
+2026-12-06 15:46:17 +0000 align Beta (0.0, 51.0, 1024.0, 692.0) -> (0.0, 51.0, 1024.0, 667.0)
+2026-12-06 15:46:17 +0000 align Kappa (0.0, 51.0, 1024.0, 692.0) -> (0.0, 51.0, 1024.0, 667.0)
+2026-12-06 15:46:17 +0000 align Mu2 (0.0, 51.0, 1024.0, 692.0) -> (0.0, 51.0, 1024.0, 667.0)
+2026-12-06 15:46:17 +0000 align Omi (0.0, 51.0, 1024.0, 692.0) -> (0.0, 51.0, 1024.0, 667.0)
+2026-12-06 15:46:17 +0000 align Nu (0.0, 51.0, 1024.0, 692.0) -> (0.0, 51.0, 1024.0, 667.0)
+2026-12-06 15:46:19 +0000 mouseDown index=0
+2026-12-06 15:46:19 +0000 finish dragging=false
+2026-12-06 15:46:19 +0000 click Theta
+2026-12-06 15:46:20 +0000 click Theta result: frontmost=true
+2026-12-06 15:46:21 +0000 menu bar shown=true
+2026-12-06 15:46:21 +0000 new app joins Xi -> Theta
+2026-12-06 15:46:21 +0000 align Theta (0.0, 51.0, 1024.0, 717.0) -> (0.0, 51.0, 1024.0, 667.0)
+2026-12-06 15:46:21 +0000 screen frame=(0.0, 0.0, 1024.0, 768.0) visible=(0.0, 49.0, 1024.0, 694.0) safeTop=0.0 left=nil right=nil _HIHideMenuBar=Optional(0) menuBarOnScreen=Optional(true) autoHide=true
+2026-12-06 15:46:33 +0000 tab bar click taken over by WindowTabs type=1
+2026-12-06 15:46:33 +0000 mouseDown index=0
+2026-12-06 15:46:33 +0000 tab bar click taken over by WindowTabs type=1
+2026-12-06 15:46:33 +0000 mouseDown index=0
+2026-12-06 15:46:33 +0000 finish dragging=false
+2026-12-06 15:46:33 +0000 click Theta
+2026-12-06 15:46:33 +0000 menu bar shown=false
+2026-12-06 15:46:33 +0000 click Theta result: frontmost=true
+2026-12-06 15:46:34 +0000 screen frame=(0.0, 0.0, 1024.0, 768.0) visible=(0.0, 49.0, 1024.0, 694.0) safeTop=0.0 left=nil right=nil _HIHideMenuBar=Optional(0) menuBarOnScreen=Optional(false) autoHide=true
+2026-12-06 15:46:34 +0000 align Xi (0.0, 497.0, 320.0, 220.0) -> (0.0, 51.0, 1024.0, 667.0)
+2026-12-06 15:46:35 +0000 align Beta (0.0, 60.0, 900.0, 420.0) -> (0.0, 51.0, 1024.0, 667.0)
+2026-12-06 15:46:37 +0000 menu bar shown=true
+2026-12-06 15:46:37 +0000 came to front Beta
+2026-12-06 15:46:38 +0000 screen frame=(0.0, 0.0, 1024.0, 768.0) visible=(0.0, 49.0, 1024.0, 694.0) safeTop=0.0 left=nil right=nil _HIHideMenuBar=Optional(0) menuBarOnScreen=Optional(true) autoHide=true
+2026-12-06 15:46:40 +0000 screen frame=(0.0, 0.0, 1024.0, 768.0) visible=(0.0, 50.0, 1024.0, 693.0) safeTop=0.0 left=nil right=nil _HIHideMenuBar=Optional(0) menuBarOnScreen=Optional(true) autoHide=true
+2026-12-06 15:46:43 +0000 start trusted=true
+2026-12-06 15:46:43 +0000 screen frame=(0.0, 0.0, 1024.0, 768.0) visible=(0.0, 50.0, 1024.0, 693.0) safeTop=0.0 left=nil right=nil _HIHideMenuBar=Optional(0) menuBarOnScreen=Optional(true) autoHide=false
+2026-12-06 15:46:43 +0000 restored group ["Theta", "Alpha", "Beta", "Mu2", "Omi", "Nu", "Xi"]
+2026-12-06 15:46:43 +0000 align Alpha (0.0, 51.0, 1024.0, 692.0) -> (0.0, 51.0, 1024.0, 667.0)
+2026-12-06 15:46:43 +0000 align Mu2 (0.0, 51.0, 1024.0, 692.0) -> (0.0, 51.0, 1024.0, 667.0)
+2026-12-06 15:46:43 +0000 align Omi (0.0, 51.0, 1024.0, 692.0) -> (0.0, 51.0, 1024.0, 667.0)
+2026-12-06 15:46:43 +0000 align Nu (0.0, 51.0, 1024.0, 692.0) -> (0.0, 51.0, 1024.0, 667.0)
