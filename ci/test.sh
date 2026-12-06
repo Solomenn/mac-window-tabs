@@ -212,16 +212,20 @@ read TX TY < <(python3 ci/state.py tab Theta)
 $B/Mouse click $TX $TY
 sleep 1.5
 say "band click on Theta at $TX,$TY: active=$(active) (want Theta)"
-# 把鼠标推到屏幕最顶边：菜单栏弹出来，刘海那一条里的标签收起来；鼠标移回窗口里：标签回来
-read TX TY < <(python3 ci/state.py tab Theta)
+# 把鼠标推到屏幕最顶边：菜单栏弹出来，刘海那一条里的标签让路；往下移到菜单上，标签仍不出来；鼠标离开、菜单栏收回后，标签回来
 $B/Mouse hover 200 0
-sleep 1.5
-shot 21e-menubar-shown
-SHOWN=$(python3 -c "import json;print([g['panel'] for g in json.load(open('/tmp/windowtabs-state.json'))['groups'] if any(t['title']=='Theta' for t in g['tabs'])])")
+sleep 1
+$B/Mouse hover 210 14
+sleep 1
+shot 21e-menubar-in-use
+VIS1=$(python3 -c "import json;print([g['panel'] for g in json.load(open('/tmp/windowtabs-state.json'))['groups'] if any(t['title']=='Theta' for t in g['tabs'])])")
 $B/Mouse hover 600 400
-sleep 2
-shot 21f-menubar-hidden
-say "menu bar at top edge: $(grep -c 'menu bar shown=true' ~/Library/Logs/WindowTabs.log) times shown; tabs visible after leaving: $(python3 ci/state.py tab Theta) (want y 25)"
+sleep 3
+shot 21f-menubar-gone
+read TX TY < <(python3 ci/state.py tab Alpha)
+$B/Mouse click $TX $TY
+sleep 1.5
+say "menu bar gesture: made way $(grep -c 'tabs make way' ~/Library/Logs/WindowTabs.log) times (want 1); after menu bar gone, click Alpha: active=$(active) (want Alpha)"
 
 # 刘海那一条里把 Beta 的标签拖出来：Beta 离开这一组
 read TX TY < <(python3 ci/state.py tab Beta)

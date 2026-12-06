@@ -545,12 +545,25 @@ final class Controller: NSObject {
     }
 
     var menuBarShownNow = false             // 这次 tick() 时，自动隐藏的菜单栏是不是正弹出来显示着
+    var hiddenForMenu = false               // 用户把鼠标推到了屏幕最顶边，刘海那一条里的标签为菜单栏让路；菜单栏收回去后变回 false
+
+    // 每秒 60 次：鼠标碰到屏幕最顶边（离顶边不到 3 像素）→ 标签为菜单栏让路；菜单栏收回去 → 不再让路
+    func checkMenuGesture() {
+        let y = toTopLeft(NSEvent.mouseLocation).y
+        if y <= 3, !hiddenForMenu, menuBarAutoHides() {
+            hiddenForMenu = true
+            log("tabs make way for menu bar")
+            for g in groups where g.barRect.minY < visibleTop(of: g.barRect) - 1 { g.panel.orderOut(nil) }
+        }
+    }
 
     @objc func tick() {
         guard AXIsProcessTrusted() else { return }
         let shown = menuBarAutoHides() && (menuBarOnScreen() ?? false)
         if shown != menuBarShownNow { log("menu bar shown=\(shown)") }
         menuBarShownNow = shown
+        // 菜单栏收回去了，并且鼠标已经离开屏幕最顶边：标签回来
+        if hiddenForMenu, !shown, toTopLeft(NSEvent.mouseLocation).y > 3 { hiddenForMenu = false }
         wins = scan()
         for (id, w) in wins { lastSeen[id] = w }
         // 还存在的窗口：包括屏幕上看不到的（程序被隐藏、窗口最小化、在别的桌面上）
@@ -671,7 +684,9 @@ final class Controller: NSObject {
     // 每秒 60 次：最前面那个程序正在用的窗口，如果是某个组的 active 窗口，并且位置或大小变了，
     // 标签栏和同组窗口马上跟过去，不等 0.1 秒一次的 tick()
     @objc func fastTick() {
-        guard AXIsProcessTrusted(), let app = NSWorkspace.shared.frontmostApplication else { return }
+        guard AXIsProcessTrusted() else { return }
+        checkMenuGesture()
+        guard let app = NSWorkspace.shared.frontmostApplication else { return }
         var value: CFTypeRef?
         guard AXUIElementCopyAttributeValue(AXUIElementCreateApplication(app.processIdentifier),
                                             kAXFocusedWindowAttribute as CFString, &value) == .success,
@@ -789,10 +804,11 @@ final class Controller: NSObject {
 
         // 标签栏放在哪一层：
         //   在刘海那一条里（标签栏顶边高过菜单栏下沿）→ 菜单栏上面一层：系统不许普通窗口进那一条；
-        //     用户把鼠标推到屏幕顶边、菜单栏弹出来时，这排标签先收起来，让出菜单栏；菜单栏收回去后再出来
+        //     用户把鼠标推到屏幕最顶边（想用菜单栏）→ 这排标签收起来，让出菜单栏，直到菜单栏收回去；
+        //     用户从下往上把鼠标移到标签上（想点标签）→ 菜单栏就算弹出来，标签也留着，照样点得到
         //   否则 → 只比自己的窗口高一层：被别的窗口挡住时，标签栏也一起被挡住
         let inBand = rect.minY < visibleTop(of: f) - 1
-        if inBand && menuBarShownNow {
+        if inBand && hiddenForMenu {
             if g.panel.isVisible { g.panel.orderOut(nil) }
             return
         }
