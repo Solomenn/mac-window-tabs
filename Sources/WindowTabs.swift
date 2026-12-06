@@ -315,8 +315,30 @@ final class TabBarView: NSView {
     // 不靠系统发来的"拖动""松开"消息，这些消息在有的 macOS 版本里发不到不在前台的程序
     private var tracker: Timer?
 
-    override func mouseDown(with event: NSEvent) {
-        let p = convert(event.locationInWindow, from: nil)
+    override func mouseDown(with event: NSEvent) { press(at: convert(event.locationInWindow, from: nil)) }
+
+    // 屏幕坐标（AppKit，左下角为原点）换成这排标签里的坐标
+    func local(_ screenPoint: NSPoint) -> NSPoint? {
+        guard let w = window else { return nil }
+        return convert(w.convertPoint(fromScreen: screenPoint), from: nil)
+    }
+
+    // 点击没有直接送到标签栏（例如在刘海那一条里被菜单栏截走）时，WindowTabs 自己盯着鼠标，从这里进来：
+    //   左键按下 → 和直接按在标签上一样，之后的拖动、松开由 track() 每 0.02 秒查鼠标完成
+    //   右键 → 弹出右键菜单；中键 → 关闭这个标签
+    func externalLeftDown(atScreen p: NSPoint) { if let q = local(p) { press(at: q) } }
+
+    func externalRightDown(atScreen p: NSPoint) {
+        guard let q = local(p), let i = index(at: q), let menu = onMenu?(items[i].id) else { return }
+        menu.popUp(positioning: nil, at: q, in: self)
+    }
+
+    func externalMiddleDown(atScreen p: NSPoint) {
+        guard let q = local(p), let i = index(at: q) else { return }
+        onClose?(items[i].id)
+    }
+
+    func press(at p: NSPoint) {
         downIndex = index(at: p)
         downOnClose = downIndex.map { showsClose($0) && closeRect($0).contains(p) } ?? false
         downPoint = NSEvent.mouseLocation
@@ -766,6 +788,8 @@ final class Controller: NSObject {
             g.panel.level = wantLevel
             g.lastOrder = nil
         }
+        // 测试用：defaults write com.solomenn.windowtabs testBandIgnoresMouse -bool true，模拟刘海那一条里的点击被菜单栏截走
+        g.panel.ignoresMouseEvents = inBand && UserDefaults.standard.bool(forKey: "testBandIgnoresMouse")
         if inBand {
             if !g.panel.isVisible { g.panel.orderFront(nil) }
             if g.panel.frame != r { g.panel.setFrame(r, display: true) }
@@ -980,12 +1004,24 @@ final class Controller: NSObject {
     var dockPending: (pid: pid_t, at: Date)?   // 按下鼠标时点的是哪个程序的图标、它当时在最前面
 
     func startDockWatch() {
-        dockMonitor = NSEvent.addGlobalMonitorForEvents(matching: [.leftMouseDown, .leftMouseUp]) { [weak self] event in
-            let down = event.type == .leftMouseDown
+        dockMonitor = NSEvent.addGlobalMonitorForEvents(matching: [.leftMouseDown, .leftMouseUp, .rightMouseDown, .otherMouseDown]) { [weak self] event in
+            let type = event.type
+            let button = event.buttonNumber
             let p = NSEvent.mouseLocation
             Task { @MainActor in
-                self?.lastMouseActivity = Date()
-                self?.dockMouse(down: down, at: p)
+                guard let self else { return }
+                if type == .leftMouseDown || type == .leftMouseUp { self.lastMouseActivity = Date() }
+                // 按在某个标签栏上，但点击送去了别的程序（例如刘海那一条里被菜单栏截走）：WindowTabs 自己处理
+                if type != .leftMouseUp, let g = self.groups.first(where: { $0.panel.isVisible && $0.panel.frame.contains(p) }) {
+                    log("tab bar click taken over by WindowTabs type=\(type.rawValue)")
+                    switch type {
+                    case .leftMouseDown: g.panel.bar.externalLeftDown(atScreen: p)
+                    case .rightMouseDown: g.panel.bar.externalRightDown(atScreen: p)
+                    default: if button == 2 { g.panel.bar.externalMiddleDown(atScreen: p) }
+                    }
+                    return
+                }
+                if type == .leftMouseDown || type == .leftMouseUp { self.dockMouse(down: type == .leftMouseDown, at: p) }
             }
         }
     }
@@ -1029,16 +1065,28 @@ final class Controller: NSObject {
         return NSWorkspace.shared.runningApplications.first { $0.localizedName == name && $0.activationPolicy == .regular }
     }
 
-    // 不自动加入组的系统程序：访达（文件夹窗口）、系统设置、活动监视器、预览、访达的"简介"等
-    static let neverAutoJoin: Set<String> = [
-        "com.apple.finder", "com.apple.systempreferences", "com.apple.SystemPreferences",
-        "com.apple.ActivityMonitor", "com.apple.Preview", "com.apple.archiveutility",
+    // 不自动加入组的程序（按程序的编号记住）：用户在菜单栏"不自动加入组的程序"里增删；
+    // 第一次运行时是访达、系统设置、活动监视器、预览、归档实用工具
+    static let defaultNoAutoJoin = [
+        "com.apple.finder", "com.apple.systempreferences", "com.apple.ActivityMonitor",
+        "com.apple.Preview", "com.apple.archiveutility",
     ]
+    var noAutoJoin: [String] {
+        get { UserDefaults.standard.stringArray(forKey: "noAutoJoin") ?? Controller.defaultNoAutoJoin }
+        set { UserDefaults.standard.set(newValue, forKey: "noAutoJoin") }
+    }
+
+    func toggleNoAutoJoin(_ bundleID: String) {
+        var list = noAutoJoin
+        if let i = list.firstIndex(of: bundleID) { list.remove(at: i) } else { list.append(bundleID) }
+        noAutoJoin = list
+        log("noAutoJoin = \(list)")
+    }
 
     // 这个程序可不可以自动加入组：不在上面的名单里
     func allowedToAutoJoin(_ pid: pid_t) -> Bool {
         guard let app = NSRunningApplication(processIdentifier: pid) else { return false }
-        if let id = app.bundleIdentifier, Controller.neverAutoJoin.contains(id) { return false }
+        if let id = app.bundleIdentifier, noAutoJoin.contains(id) || id == "com.apple.SystemPreferences" && noAutoJoin.contains("com.apple.systempreferences") { return false }
         return true
     }
 
@@ -1172,7 +1220,65 @@ final class Controller: NSObject {
 // MARK: - 程序入口：菜单栏图标 + 申请辅助功能权限
 
 @MainActor
-final class AppDelegate: NSObject, NSApplicationDelegate {
+final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
+    var listMenu: NSMenu?
+
+    // 每次打开"不自动加入组的程序"时重新列一遍：
+    //   上面：已经在列表里的程序，打勾；点一下就从列表里去掉
+    //   中间：正在运行、不在列表里的程序；点一下加进列表
+    //   最下面："选择其他程序…"，在"应用程序"文件夹里挑一个加进列表
+    func menuNeedsUpdate(_ menu: NSMenu) {
+        guard menu === listMenu else { return }
+        menu.removeAllItems()
+        menu.autoenablesItems = false
+        let c = controller
+        func name(_ id: String) -> String {
+            if let url = NSWorkspace.shared.urlForApplication(withBundleIdentifier: id) {
+                return FileManager.default.displayName(atPath: url.path).replacingOccurrences(of: ".app", with: "")
+            }
+            return id
+        }
+        func icon(_ id: String) -> NSImage? {
+            guard let url = NSWorkspace.shared.urlForApplication(withBundleIdentifier: id) else { return nil }
+            let img = NSWorkspace.shared.icon(forFile: url.path)
+            img.size = NSSize(width: 16, height: 16)
+            return img
+        }
+        for id in c.noAutoJoin {
+            let item = ActionItem.make(name(id)) { c.toggleNoAutoJoin(id) }
+            item.state = .on
+            item.image = icon(id)
+            menu.addItem(item)
+        }
+        menu.addItem(.separator())
+        let header = NSMenuItem(title: "正在运行的程序（点一下加进列表）", action: nil, keyEquivalent: "")
+        header.isEnabled = false
+        menu.addItem(header)
+        let running = NSWorkspace.shared.runningApplications
+            .filter { $0.activationPolicy == .regular && $0.bundleIdentifier != nil && !c.noAutoJoin.contains($0.bundleIdentifier!) }
+            .sorted { ($0.localizedName ?? "") < ($1.localizedName ?? "") }
+        for app in running {
+            let id = app.bundleIdentifier!
+            let item = ActionItem.make(app.localizedName ?? id) { c.toggleNoAutoJoin(id) }
+            if let img = app.icon?.copy() as? NSImage { img.size = NSSize(width: 16, height: 16); item.image = img }
+            menu.addItem(item)
+        }
+        menu.addItem(.separator())
+        menu.addItem(ActionItem.make("选择其他程序…") {
+            NSApp.activate(ignoringOtherApps: true)
+            let panel = NSOpenPanel()
+            panel.directoryURL = URL(fileURLWithPath: "/Applications")
+            panel.allowedContentTypes = [.applicationBundle]
+            panel.allowsMultipleSelection = true
+            panel.prompt = "加进列表"
+            if panel.runModal() == .OK {
+                for url in panel.urls {
+                    if let id = Bundle(url: url)?.bundleIdentifier, !c.noAutoJoin.contains(id) { c.toggleNoAutoJoin(id) }
+                }
+            }
+        })
+    }
+
     let controller: Controller
     var status: NSStatusItem?
 
@@ -1210,6 +1316,12 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             dockItem?.state = self.controller.dockToggle ? .on : .off
         }
         menu.addItem(dockItem)
+        let listItem = NSMenuItem(title: "不自动加入组的程序", action: nil, keyEquivalent: "")
+        let sub = NSMenu()
+        sub.delegate = self
+        listItem.submenu = sub
+        menu.addItem(listItem)
+        listMenu = sub
         menu.addItem(.separator())
         menu.addItem(withTitle: "退出 WindowTabs", action: #selector(NSApplication.terminate(_:)), keyEquivalent: "q")
         item.menu = menu

@@ -197,6 +197,9 @@ for g in json.load(open('/tmp/windowtabs-state.json'))['groups']:
     if any(t['title']=='Theta' for t in g['tabs']):
         print('window', g['frame'], 'tabs', [(t['title'], int(t['x']), int(t['x']+t['w']), int(t['y'])) for t in g['tabs']], '(want 3 tabs, y 12, none between 452 and 572)', 'tab bar actually at', g['panel'], '(want y 12)')
 ")"
+# 模拟真刘海屏：刘海那一条里的点击全被菜单栏截走，标签栏自己收不到，靠 WindowTabs 自己盯着鼠标
+defaults write com.solomenn.windowtabs testBandIgnoresMouse -bool true
+sleep 1
 # 点刘海那一条里的 Alpha 标签：Alpha 成为 active（点得动）
 active() { python3 -c "import json;print([g['active'] for g in json.load(open('/tmp/windowtabs-state.json'))['groups']])"; }
 say "before band click: active=$(active)"
@@ -209,6 +212,19 @@ read TX TY < <(python3 ci/state.py tab Theta)
 $B/Mouse click $TX $TY
 sleep 1.5
 say "band click on Theta at $TX,$TY: active=$(active) (want Theta)"
+# 刘海那一条里把 Beta 的标签拖出来：Beta 离开这一组
+read TX TY < <(python3 ci/state.py tab Beta)
+drag $TX $TY 500 600 21b-band-detach
+sleep 2
+shot 21c-band-detached
+say "band drag out Beta: Beta group has $(python3 ci/state.py count Beta) tabs (want 1), Theta group has $(python3 ci/state.py count Theta) (want 2)"
+# 再把 Beta 拖回 Theta 那一组（拖到 Theta 的标签上）
+read SX SY < <(python3 ci/state.py tab Beta)
+read TX TY < <(python3 ci/state.py tab Theta)
+drag $SX $SY $TX $((TY + 9)) 21d-band-rejoin
+sleep 2
+say "band drag back Beta: Theta group has $(python3 ci/state.py count Theta) (want 3)"
+defaults delete com.solomenn.windowtabs testBandIgnoresMouse
 defaults delete com.solomenn.windowtabs testNotch
 defaults delete com.solomenn.windowtabs autoJoin
 defaults write -g _HIHideMenuBar -bool false
