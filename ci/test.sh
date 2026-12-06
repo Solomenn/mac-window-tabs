@@ -320,6 +320,22 @@ sleep 5
 shot 24c-second-window
 say "2 second window of same app: Nu in $(group_of Nu) (want in Theta group), Nu2 in $(group_of Nu2) (want alone)"
 
+# 情况 2b：点副窗口 Nu2 标签上的 × → 只关 Nu2，Nu 这个程序还在；再点 Nu 标签上的 ×（最后一个窗口）→ 程序退出
+xclose() {
+  G=$(python3 -c "import json;[print(int(t['x']+t['w']-16),int(t['y']+t['h']/2)) for g in json.load(open('/tmp/windowtabs-state.json'))['groups'] for t in g['tabs'] if t['title']=='$1' and t['shown']]" | head -1)
+  [ -n "$G" ] && { read GX GY <<< "$G"; $B/WinCtl raise "$1"; sleep 0.5; G=$(python3 -c "import json;[print(int(t['x']+t['w']-16),int(t['y']+t['h']/2)) for g in json.load(open('/tmp/windowtabs-state.json'))['groups'] for t in g['tabs'] if t['title']=='$1' and t['shown']]" | head -1); $B/Mouse hover $G; sleep 0.5; $B/Mouse click $G; }
+  sleep 2
+}
+xclose Nu2
+say "2b close secondary window Nu2: Nu2 tabs=$(python3 ci/state.py count Nu2) (want 0), Nu process $(pgrep -f 'DummyWin Nu ' >/dev/null && echo RUNNING || echo QUIT) (want RUNNING)"
+
+# 情况 2c：把 Xi 之外的单独窗口 Nu2 已关；把单独一组的 Delta 的标签拖到 Theta 窗口的标题栏上（不是标签栏）→ 不合组
+read DX DY < <(python3 ci/state.py tab Delta)
+read WX WY WW WH < <($B/WinCtl frame Theta)
+drag $DX $DY $((WX + WW / 2)) $((WY + 14)) 24f-drop-on-titlebar
+sleep 2
+say "2c drop tab on another window's title bar: Delta group has $(python3 ci/state.py count Delta) tabs (want 1)"
+
 # 情况 3：组里的 Alpha 最小化再恢复 → 标签一直在组里
 $B/WinCtl minimize Alpha
 sleep 2

@@ -23,6 +23,9 @@ enum Main {
                     AXUIElementSetAttributeValue(w, kAXMinimizedAttribute as CFString, kCFBooleanTrue)
                 case "restore":
                     AXUIElementSetAttributeValue(w, kAXMinimizedAttribute as CFString, kCFBooleanFalse)
+                case "raise":
+                    AXUIElementSetAttributeValue(el, kAXFrontmostAttribute as CFString, kCFBooleanTrue)
+                    AXUIElementPerformAction(w, kAXRaiseAction as CFString)
                 case "fullscreen":
                     AXUIElementSetAttributeValue(w, "AXFullScreen" as CFString, kCFBooleanTrue)
                 case "unfullscreen":

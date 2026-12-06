@@ -995,13 +995,12 @@ final class Controller: NSObject {
         return _AXUIElementGetWindow(x as! AXUIElement, &wid) == .success ? wid : nil
     }
 
-    // 落点在哪个组上：别的组的标签栏上，或那个组 active 窗口的标题栏上；几个组都符合时取最靠前的
+    // 落点在哪个组上：只认别的组的标签栏（拖到窗口的标题栏上不算）；几个组都符合时取最靠前的
     func target(for id: CGWindowID, at p: CGPoint) -> Group? {
         var best: (Group, Int)?
         for g in groups where !g.members.contains(id) {
             guard let a = g.active, let fw = wins[a] else { continue }
-            let titleBar = CGRect(x: fw.frame.minX, y: fw.frame.minY, width: fw.frame.width, height: 32)
-            if g.barRect.insetBy(dx: -8, dy: -8).contains(p) || titleBar.contains(p) {
+            if g.barRect.insetBy(dx: -8, dy: -8).contains(p) {
                 if best == nil || fw.z < best!.1 { best = (g, fw.z) }
             }
         }
@@ -1140,23 +1139,38 @@ final class Controller: NSObject {
     }
 
     // 鼠标在程序坞上按下、松开：
-    //   按下时：点的是某个程序的图标，这个程序正在最前面，并且屏幕上有它的窗口？
-    //     是 → 记下来，等松开
+    //   按下时：点的是某个程序的图标，这个程序是当前程序，并且屏幕上有它的窗口？
+    //     是，并且屏幕上最靠前的窗口就是它的 → 松开时隐藏这个程序
+    //     是，但它的窗口被别的窗口挡着 → 松开时把它的窗口提到最前面（第一下就显示，不会先藏起来）
     //     否 → 什么也不做，系统照常把程序调到前面（或把隐藏的程序显示出来）
-    //   松开时：1 秒内、还在同一个图标上 → 隐藏这个程序
+    //   松开时：1 秒内、还在同一个图标上才算
     //   例：VS Code 在最前面 → 点程序坞里的 VS Code → VS Code 隐藏 → 再点 → 系统把它显示出来
+    var dockRaisePending: (pid: pid_t, at: Date)?   // 按下时这个程序是当前程序，但它的窗口被别的窗口挡着
+
     func dockMouse(down: Bool, at point: NSPoint) {
         lastMouseActivity = Date()
         guard dockToggle else { return }
         let app = dockApp(at: toTopLeft(point))
         if down {
             dockPending = nil
-            if let a = app, a.isActive, wins.values.contains(where: { $0.pid == a.processIdentifier }) {
+            dockRaisePending = nil
+            guard let a = app, a.isActive, wins.values.contains(where: { $0.pid == a.processIdentifier }) else { return }
+            // 屏幕上最靠前的那个普通窗口是不是这个程序的：是 → 松开时隐藏；不是（被别的窗口挡着）→ 松开时提到最前面
+            let top = wins.values.min(by: { $0.z < $1.z })
+            if top?.pid == a.processIdentifier {
                 dockPending = (a.processIdentifier, Date())
+            } else {
+                dockRaisePending = (a.processIdentifier, Date())
             }
             return
         }
-        defer { dockPending = nil }
+        defer { dockPending = nil; dockRaisePending = nil }
+        if let r = dockRaisePending, Date().timeIntervalSince(r.at) < 1, let a = app, a.processIdentifier == r.pid {
+            log("dock raise \(a.localizedName ?? "")")
+            a.activate(options: [.activateAllWindows])
+            if let w = wins.values.filter({ $0.pid == r.pid }).min(by: { $0.z < $1.z }), let e = ax.element(w) { axRaise(e, pid: w.pid) }
+            return
+        }
         guard let pending = dockPending, Date().timeIntervalSince(pending.at) < 1,
               let a = app, a.processIdentifier == pending.pid else { return }
         log("dock hide \(a.localizedName ?? "")")
@@ -1237,7 +1251,10 @@ final class Controller: NSObject {
     //      否 → 只关窗口，程序继续运行
     func closeTab(_ id: CGWindowID) {
         guard let w = wins[id] else { return }
+        // 这个程序除了这个窗口还有没有别的普通窗口（包括最小化的）：有 → 只关这个窗口，程序继续运行
+        let others = otherStandardWindows(pid: w.pid, except: id)
         close([id])
+        if others > 0 { log("close only, \(others) other windows left"); return }
         guard quitOnTabClose, let app = NSRunningApplication(processIdentifier: w.pid),
               app.bundleIdentifier != "com.apple.finder" else { return }
         DispatchQueue.main.asyncAfter(deadline: .now() + 0.3) {
@@ -1246,6 +1263,19 @@ final class Controller: NSObject {
                 app.terminate()
             }
         }
+    }
+
+    // 程序 pid 除了 except 这个窗口以外，还有几个普通窗口（包括最小化的）
+    func otherStandardWindows(pid: pid_t, except: CGWindowID) -> Int {
+        var value: CFTypeRef?
+        guard AXUIElementCopyAttributeValue(AXUIElementCreateApplication(pid), kAXWindowsAttribute as CFString, &value) == .success,
+              let list = value as? [AXUIElement] else { return 0 }
+        var n = 0
+        for e in list where axString(e, kAXSubroleAttribute) == kAXStandardWindowSubrole {
+            var id: CGWindowID = 0
+            if _AXUIElementGetWindow(e, &id) == .success, id != except { n += 1 }
+        }
+        return n
     }
 
     // 右键标签弹出的菜单
