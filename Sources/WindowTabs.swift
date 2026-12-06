@@ -544,6 +544,7 @@ final class Controller: NSObject {
         return out
     }
 
+    var bandUsed: [(id: ObjectIdentifier, minX: CGFloat, maxX: CGFloat)] = []   // 这次 tick() 里刘海那一条已经被哪些组的标签栏占了
     var menuBarShownNow = false             // 这次 tick() 时，自动隐藏的菜单栏是不是正弹出来显示着
     var hiddenForMenu = false               // 用户把鼠标推到了屏幕最顶边，刘海那一条里的标签为菜单栏让路；菜单栏收回去后变回 false
 
@@ -584,6 +585,8 @@ final class Controller: NSObject {
         //     是 → 加入那个组：挪到组的位置、变成一样大，成为 active
         //     否 → 单独成组
         //   例：Edge 和 VS Code 合成一组，正在用 VS Code → 打开微信 → 微信的窗口出现在 VS Code 的位置，标签排在 VS Code 右边
+        // WindowTabs 刚启动：照上次退出前记下的分组恢复（窗口编号在程序没退出时不变）
+        if firstTick { restoreGroups(alive: alive) }
         let known = Set(groups.flatMap { $0.members })
         for id in wins.keys.sorted() where !known.contains(id) {
             guard let w = wins[id] else { continue }
@@ -606,7 +609,15 @@ final class Controller: NSObject {
         seenPids.formUnion(wins.values.map { $0.pid })
         firstTick = false
 
-        for g in groups { update(g) }
+        // 按组的窗口从前到后排：前面的组先在刘海那一条里占位置
+        bandUsed = []
+        let order = groups.sorted { a, b in
+            let za = a.members.compactMap { wins[$0]?.z }.min() ?? Int.max
+            let zb = b.members.compactMap { wins[$0]?.z }.min() ?? Int.max
+            return za < zb
+        }
+        for g in order { update(g) }
+        saveGroups()
         writeState()
     }
 
@@ -765,30 +776,28 @@ final class Controller: NSObject {
 
         let n = CGFloat(g.members.count)
         let y = f.minY - tabHeight
-        var startX = f.minX + 6
-        let endX = f.maxX - 6
-        var tabW = floor(min(200, max(60, max(80, endX - startX) / n)))
-        var gapAfter: Int?
-        var gapWidth: CGFloat = 0
-        // 标签栏碰到刘海：刘海左边一段、右边一段分开排
-        //   从 200 宽试起，左边一段能放几个就放几个，其余放右边；右边放不下就把标签改窄 1，再试，最窄 60
-        //   例：窗口 x 从 300 到 1000，刘海 x 从 452 到 572，3 个标签 → 标签宽 146，
-        //       第 1 个在 306 到 452，第 2、3 个在 572 到 864
-        if let b = band, y < b.bottom, startX < b.notchMaxX, endX > b.notchMinX {
-            let leftW = max(0, b.notchMinX - startX)
-            let rightW = max(0, endX - max(b.notchMaxX, startX))
-            tabW = floor(min(200, max(60, (leftW + rightW) / n)))
-            var k = Int(floor(leftW / tabW))
-            while tabW > 60, CGFloat(g.members.count - min(k, g.members.count)) * tabW > rightW {
-                tabW -= 1
-                k = Int(floor(leftW / tabW))
+        var (startX, tabW, gapAfter, gapWidth) = placeRow(g, from: f.minX + 6, to: f.maxX - 6, y: y, band: band)
+        // 刘海那一条里的标签栏浮在所有窗口上面，几组挤在一起会互相盖住：
+        //   这一组要放的地方和更靠前的组已经放下的标签栏左右重叠？
+        //     是 → 接到那一组标签栏的右边去排（碰到刘海就跳到刘海右边），一直往右找空地
+        //     排到屏幕右边也放不下 → 这一组的标签先收起来
+        //     否 → 就放在自己窗口上方
+        //   例：Qoder 那一组在最前面，标签在 12 到 400；后面 Obsidian 那一组本来也从 12 开始 → 改成从 404 开始排
+        if y < visibleTop(of: f) - 1 {
+            let me = ObjectIdentifier(g)
+            let screenRight = (NSScreen.screens.first { $0.frame.contains(NSPoint(x: f.midX, y: primaryHeight() - f.midY)) } ?? NSScreen.main)?.frame.maxX ?? 2000
+            var tries = 0
+            while tries < 20, let hit = bandUsed.first(where: { $0.id != me && $0.minX < startX + tabW * n + gapWidth && $0.maxX > startX }) {
+                (startX, tabW, gapAfter, gapWidth) = placeRow(g, from: hit.maxX + 4, to: screenRight - 6, y: y, band: band, maxTab: 160)
+                tries += 1
             }
-            if k <= 0 {
-                startX = max(startX, b.notchMaxX)
-            } else if k < g.members.count {
-                gapAfter = k
-                gapWidth = b.notchMaxX - (startX + CGFloat(k) * tabW)
+            if startX + tabW * n + gapWidth > screenRight + 1 || tries >= 20 {
+                if g.panel.isVisible { g.panel.orderOut(nil) }
+                g.barRect = .zero
+                return
             }
+            bandUsed.removeAll { $0.id == me }
+            bandUsed.append((id: me, minX: startX, maxX: startX + tabW * n + gapWidth))
         }
         let rect = CGRect(x: startX, y: y, width: tabW * n + gapWidth, height: tabHeight)
         g.barRect = rect
@@ -815,18 +824,6 @@ final class Controller: NSObject {
             if g.panel.isVisible { g.panel.orderOut(nil) }
             return
         }
-        // 刘海那一条里的标签栏浮在所有窗口上面，不跟着自己的窗口被挡住；所以要自己判断：
-        //   有一个比这一组的窗口更靠前的窗口，顶边也贴到了那一条下沿附近，并且左右和这排标签有重叠？
-        //     是 → 这一条那块地方归前面那个窗口，这排标签先收起来
-        //     否 → 照常显示
-        //   例：RoxyBrowser 那一组被 Qoder 盖在后面，两个窗口都贴着顶 → 只显示 Qoder 的标签，RoxyBrowser 的收起来
-        if inBand, wins.values.contains(where: { o in
-            o.z < front.z && !g.members.contains(o.id) && o.frame.minY <= rect.maxY + 30 &&
-                o.frame.maxY > rect.maxY && o.frame.maxX > rect.minX && o.frame.minX < rect.maxX
-        }) {
-            if g.panel.isVisible { g.panel.orderOut(nil) }
-            return
-        }
         let wantLevel: NSWindow.Level = inBand ? NSWindow.Level(rawValue: Int(CGWindowLevelForKey(.statusWindow)) + 1) : .normal
         if g.panel.level != wantLevel {
             g.panel.level = wantLevel
@@ -841,6 +838,35 @@ final class Controller: NSObject {
             g.panel.order(.above, relativeTo: Int(front.id))
             g.lastOrder = (front.id, front.z)
         }
+    }
+
+    // 一排标签从 from 排到 to：先按平均宽度算（最宽 maxTab、最窄 60）；碰到刘海时左右两段分开排，
+    // 左边能放几个就放几个，其余放右边，右边放不下就把标签改窄 1 再试
+    //   例：从 300 排到 1000，刘海 x 从 452 到 572，3 个标签 → 标签宽 146，第 1 个在 306 到 452，第 2、3 个在 572 到 864
+    func placeRow(_ g: Group, from: CGFloat, to: CGFloat, y: CGFloat, band: NotchBand?, maxTab: CGFloat = 200)
+        -> (CGFloat, CGFloat, Int?, CGFloat) {
+        let n = CGFloat(g.members.count)
+        var startX = from
+        var tabW = floor(min(maxTab, max(60, max(80, to - startX) / n)))
+        var gapAfter: Int?
+        var gapWidth: CGFloat = 0
+        if let b = band, y < b.bottom, startX < b.notchMaxX, to > b.notchMinX {
+            let leftW = max(0, b.notchMinX - startX)
+            let rightW = max(0, to - max(b.notchMaxX, startX))
+            tabW = floor(min(maxTab, max(60, (leftW + rightW) / n)))
+            var k = Int(floor(leftW / tabW))
+            while tabW > 60, CGFloat(g.members.count - min(k, g.members.count)) * tabW > rightW {
+                tabW -= 1
+                k = Int(floor(leftW / tabW))
+            }
+            if k <= 0 {
+                startX = max(startX, b.notchMaxX)
+            } else if k < g.members.count {
+                gapAfter = k
+                gapWidth = b.notchMaxX - (startX + CGFloat(k) * tabW)
+            }
+        }
+        return (startX, tabW, gapAfter, gapWidth)
     }
 
     // 刘海那一条：屏幕有刘海、菜单栏自动隐藏时才有；top 是屏幕顶边，bottom 是那一条的下沿，
@@ -1094,6 +1120,33 @@ final class Controller: NSObject {
             }
         }
         return false
+    }
+
+    // 把分组记下来：每组是一串窗口编号；只记 2 个窗口以上的组
+    var lastSaved: [[Int]] = []
+    func saveGroups() {
+        let list = groups.filter { $0.members.count > 1 }.map { $0.members.map { Int($0) } }
+        if list == lastSaved { return }
+        lastSaved = list
+        UserDefaults.standard.set(list, forKey: "savedGroups")
+    }
+
+    // 照记下的分组恢复：每组里还存在、并且在屏幕上的窗口凑够 2 个，就合成一组，摆在最前面那个窗口的位置
+    func restoreGroups(alive: Set<CGWindowID>) {
+        guard let saved = UserDefaults.standard.array(forKey: "savedGroups") as? [[Int]] else { return }
+        for list in saved {
+            let ids = list.map { CGWindowID($0) }.filter { alive.contains($0) && wins[$0] != nil }
+                .filter { id in !groups.contains { $0.members.contains(id) } }
+            guard ids.count > 1, let front = ids.compactMap({ wins[$0] }).min(by: { $0.z < $1.z }) else { continue }
+            let g = makeGroup(ids)
+            g.active = front.id
+            g.frame = front.frame
+            groups.append(g)
+            for id in ids where id != front.id {
+                if let w = wins[id], w.frame != front.frame, let e = ax.element(w) { axSetFrame(e, front.frame) }
+            }
+            log("restored group \(ids.map { title($0) })")
+        }
     }
 
     // 所有还存在的普通窗口的编号，包括屏幕上看不到的

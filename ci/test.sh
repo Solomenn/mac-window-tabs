@@ -244,13 +244,18 @@ vis() { python3 -c "import json;print([g['visible'] for g in json.load(open('/tm
 $B/DummyWin Sigma 150 440 500 300 green &
 sleep 4
 shot 21g-band-two-groups
-say "band overlap, Sigma in front: Sigma bar visible=$(vis Sigma) (want True), Theta bar visible=$(vis Theta) (want False)"
+say "band overlap, Sigma in front: Sigma bar visible=$(vis Sigma), Theta bar visible=$(vis Theta) (want both True), bars $(python3 -c "import json;print([(t['title'],int(t['x']),int(t['x']+t['w'])) for g in json.load(open('/tmp/windowtabs-state.json'))['groups'] for t in g['tabs'] if t['y']<20])") (want no two overlapping)"
 # 点 Theta 窗口没被挡住的地方，让 Theta 那一组到前面 → 显示 Theta 那一组的标签，收起 Sigma 的
 read WX WY WW WH < <($B/WinCtl frame Theta)
 $B/Mouse click $((WX + WW - 40)) $((WY + 150))
 sleep 2
 shot 21h-band-theta-front
-say "band overlap, Theta in front: Theta bar visible=$(vis Theta) (want True), Sigma bar visible=$(vis Sigma) (want False)"
+say "band overlap, Theta in front: Theta bar visible=$(vis Theta), Sigma bar visible=$(vis Sigma) (want both True)"
+# 点后面那组（Sigma）挪到右边的标签：Sigma 到最前面
+read SX SY < <(python3 ci/state.py tab Sigma)
+$B/Mouse click $SX $SY
+sleep 2
+say "band click on shifted Sigma tab at $SX,$SY: active=$(active) (want Sigma)"
 pkill -f "DummyWin Sigma"
 sleep 1
 defaults delete com.solomenn.windowtabs testBandIgnoresMouse
@@ -393,6 +398,14 @@ BEFORE=$($B/WinCtl frame Beta)
 pkill -f "DummyWin Kappa"
 sleep 2
 say "5 app quit: Kappa tabs=$(python3 ci/state.py count Kappa) (want 0), Theta group=$(group_of Theta), Beta window $($B/WinCtl frame Beta), before $BEFORE (want same)"
+
+# 重新打开 WindowTabs：分组照原样恢复
+BEFORE=$(group_of Theta)
+pkill -x WindowTabs
+sleep 2
+open $B/WindowTabs.app
+sleep 5
+say "after restarting WindowTabs: Theta group=$(group_of Theta), before $BEFORE (want same)"
 
 cp ~/Library/Logs/WindowTabs.log $S/app.log 2>/dev/null
 exit 0
