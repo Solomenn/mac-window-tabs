@@ -1,5 +1,5 @@
 // 测试用：模拟鼠标
-// 用法：Mouse down x y / move x y / up x y / click x y / hover x y / rclick x y / mclick x y / scroll x y 行数 / key 键码 0 0
+// 用法：Mouse down x y / move x y / up x y / click x y / hover x y / dclick x y / rclick x y / mclick x y / scroll x y 行数 / key 键码 0 0
 // （x、y 以主屏幕左上角为原点；scroll 的行数为负是往下滚）
 import CoreGraphics
 import Foundation
@@ -22,6 +22,16 @@ enum Main {
             post(.leftMouseUp)
         case "click":
             post(.mouseMoved); usleep(150_000); post(.leftMouseDown); usleep(80_000); post(.leftMouseUp)
+        case "dclick":
+            post(.mouseMoved); usleep(150_000)
+            for n in 1...2 {
+                for t in [CGEventType.leftMouseDown, .leftMouseUp] {
+                    let e = CGEvent(mouseEventSource: nil, mouseType: t, mouseCursorPosition: p, mouseButton: .left)
+                    e?.setIntegerValueField(.mouseEventClickState, value: Int64(n))
+                    e?.post(tap: .cghidEventTap)
+                    usleep(40_000)
+                }
+            }
         case "hover":
             post(.mouseMoved)
         case "rclick":

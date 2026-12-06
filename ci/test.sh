@@ -275,13 +275,23 @@ $B/WinCtl restore Alpha
 sleep 2
 say "3 restored: Alpha in $(group_of Alpha), Alpha window $($B/WinCtl frame Alpha), Theta window $($B/WinCtl frame Theta) (want same group, same position and size)"
 
-# 情况 4：放大组里最前面的窗口 → 组里其他窗口跟着变成一样大
+# 情况 4：双击组里最前面那个窗口的标题栏放大 → 组里其他窗口跟着变成一样大
 focus_theta
 sleep 3.5
-$B/WinCtl zoom Theta
+read WX WY WW WH < <($B/WinCtl frame Theta)
+$B/Mouse dclick $((WX + WW / 2)) $((WY + 12))
 sleep 2.5
 shot 24d-zoom
-say "4 zoom Theta: Theta window $($B/WinCtl frame Theta), Beta window $($B/WinCtl frame Beta) (want same)"
+say "4 double-click title bar of Theta: Theta window $($B/WinCtl frame Theta) (was $WX $WY $WW $WH), Beta window $($B/WinCtl frame Beta) (want Beta same as Theta)"
+
+# 情况 6：组里最前面的窗口全屏，再退出全屏 → 组里其他窗口大小不变
+BEFORE=$($B/WinCtl frame Beta)
+$B/WinCtl fullscreen Theta
+sleep 4
+shot 24e-fullscreen
+$B/WinCtl unfullscreen Theta
+sleep 4
+say "6 fullscreen and back: Beta window $($B/WinCtl frame Beta), before $BEFORE (want same), Theta window $($B/WinCtl frame Theta), Theta group=$(group_of Theta)"
 
 # 情况 5：组里的程序直接退出 → 它的标签消失，组里其他窗口不受影响
 BEFORE=$($B/WinCtl frame Beta)

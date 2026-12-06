@@ -623,6 +623,8 @@ final class Controller: NSObject {
     //   例：组里是 Edge 和 VS Code，系统设置被拖进组 → 系统设置还是原来的大小，Edge 和 VS Code 也不变小
     func follow(_ g: Group, _ a: Win, _ f: CGRect, quiet: Bool) {
         if quiet { return }
+        // active 窗口全屏了：组里其他窗口不跟着变成全屏那么大；退出全屏后窗口回到原来的位置和大小，组也不变
+        if isFullScreen(a) { return }
         defer { g.seen = (a.id, f) }
         if g.frame == nil { g.frame = f }
         // 有窗口刚加入组的头 3 秒：程序自己调整窗口（例如小红书启动时把窗口改小）不算用户缩放，组不变
@@ -679,6 +681,13 @@ final class Controller: NSObject {
     //   例：菜单栏显示着，Edge 顶边贴着菜单栏下沿（y = 25）→ Edge 被挪到 y = 51 → 标签栏在 y = 25 到 51
     //   例：刘海那一条高 38、菜单栏自动隐藏，Edge 顶边在 y = 0 → Edge 被挪到 y = 38 → 标签栏在 y = 12 到 38，在刘海那一条里
     func layoutBar(_ g: Group, front: Win) {
+        // 全屏的窗口不挂标签栏
+        if isFullScreen(front) {
+            if g.panel.isVisible { g.panel.orderOut(nil) }
+            g.lastOrder = nil
+            g.barRect = .zero
+            return
+        }
         let f = front.frame
         let band = notchBand(of: f)
         let barTop = band?.top ?? visibleTop(of: f)
@@ -937,6 +946,14 @@ final class Controller: NSObject {
             g.quietUntil = Date().addingTimeInterval(0.6)
         }
         tick()
+    }
+
+    // 窗口是不是全屏（点了绿色按钮进入全屏）
+    func isFullScreen(_ w: Win) -> Bool {
+        guard let e = ax.element(w) else { return false }
+        var v: CFTypeRef?
+        guard AXUIElementCopyAttributeValue(e, "AXFullScreen" as CFString, &v) == .success else { return false }
+        return (v as? Bool) ?? false
     }
 
     // 所有还存在的普通窗口的编号，包括屏幕上看不到的

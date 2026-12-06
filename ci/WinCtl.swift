@@ -1,5 +1,5 @@
 // 测试用：按标题找到窗口，替用户做一个动作
-// 用法：WinCtl minimize 标题 / WinCtl restore 标题 / WinCtl zoom 标题（按窗口的绿色按钮旁的放大，等于双击标题栏）/ WinCtl frame 标题（打印位置和大小）
+// 用法：WinCtl minimize 标题 / restore 标题 / fullscreen 标题 / unfullscreen 标题 / frame 标题（打印位置和大小）
 import Cocoa
 
 @main
@@ -23,11 +23,10 @@ enum Main {
                     AXUIElementSetAttributeValue(w, kAXMinimizedAttribute as CFString, kCFBooleanTrue)
                 case "restore":
                     AXUIElementSetAttributeValue(w, kAXMinimizedAttribute as CFString, kCFBooleanFalse)
-                case "zoom":
-                    var b: CFTypeRef?
-                    if AXUIElementCopyAttributeValue(w, kAXZoomButtonAttribute as CFString, &b) == .success, let b {
-                        AXUIElementPerformAction(b as! AXUIElement, kAXPressAction as CFString)
-                    }
+                case "fullscreen":
+                    AXUIElementSetAttributeValue(w, "AXFullScreen" as CFString, kCFBooleanTrue)
+                case "unfullscreen":
+                    AXUIElementSetAttributeValue(w, "AXFullScreen" as CFString, kCFBooleanFalse)
                 default:
                     var pv: CFTypeRef?
                     var sv: CFTypeRef?
