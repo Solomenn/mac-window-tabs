@@ -680,11 +680,14 @@ final class Controller: NSObject {
     //   例：组在 (153, 41)，Chromium 窗口被双击放大到 (0, 33)，然后点了 Qoder 的标签，Chromium 退到后面
     //       → Chromium 被摆回 (153, 41)、变成和组一样大，不再从 Qoder 左边露出一截
     func alignMembers(_ g: Group, active a: Win) {
-        guard g.members.count > 1, let gf = g.frame, NSEvent.pressedMouseButtons & 1 == 0, !isFullScreen(a) else { return }
+        guard g.members.count > 1, let gf = g.frame, NSEvent.pressedMouseButtons & 1 == 0 else { return }
+        var activeFull: Bool?   // active 窗口是不是全屏：有窗口要摆时才去问系统，平时不多花这一次查询
         for id in g.members where id != a.id {
             guard let w = wins[id] else { continue }
             if same(w.frame, gf, sizeToo: ax.isResizable(w)) { aligned[id] = nil; continue }
             if let last = aligned[id], same(last, w.frame, sizeToo: true) { continue }
+            if activeFull == nil { activeFull = isFullScreen(a) }
+            if activeFull == true { return }
             if isFullScreen(w) { continue }
             guard let e = ax.element(w) else { continue }
             log("align \(title(id)) \(w.frame) -> \(gf)")
