@@ -29,6 +29,9 @@ jobs:
       - name: 打开权限
         run: sudo python3 ci/grant.py "$PWD" 2>&1 | tee shots/grant.txt
 
+      - name: 关掉"点按墙纸显示桌面"，和普通用户的设置一致
+        run: defaults write com.apple.WindowManager EnableStandardClickToShowDesktop -bool false; killall WindowManager || true
+
       - name: 模拟操作并截图
         run: bash ci/test.sh > shots/test-trace.txt 2>&1
 

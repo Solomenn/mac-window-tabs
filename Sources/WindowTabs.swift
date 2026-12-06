@@ -680,7 +680,7 @@ final class Controller: NSObject {
         let moved = Win(id: id, pid: w.pid, frame: f, z: w.z)
         wins[id] = moved
         follow(g, moved, f, quiet: false)
-        layoutBar(g, front: moved)
+        layoutBar(g, front: moved, fromFast: true)
     }
 
     // 旧版本把组里的窗口藏在屏幕右下角外面；第一次看到这样的窗口时，把它挪回屏幕左上部
@@ -706,7 +706,7 @@ final class Controller: NSObject {
     //   标签栏碰到刘海时，碰到的标签和后面的标签跳到刘海右边接着排
     //   例：菜单栏显示着，Edge 顶边贴着菜单栏下沿（y = 25）→ Edge 被挪到 y = 51 → 标签栏在 y = 25 到 51
     //   例：刘海那一条高 38、菜单栏自动隐藏，Edge 顶边在 y = 0 → Edge 被挪到 y = 38 → 标签栏在 y = 12 到 38，在刘海那一条里
-    func layoutBar(_ g: Group, front: Win) {
+    func layoutBar(_ g: Group, front: Win, fromFast: Bool = false) {
         // 全屏的窗口不挂标签栏
         if isFullScreen(front) {
             if g.panel.isVisible { g.panel.orderOut(nil) }
@@ -719,7 +719,9 @@ final class Controller: NSObject {
         let barTop = band?.top ?? visibleTop(of: f)
         let lowestTop = max(barTop + tabHeight, band?.bottom ?? 0)   // 窗口顶边最高能到哪
         if f.minY >= lowestTop - 1 {
-            roomTries[front.id] = 0
+            // 只在 0.1 秒一次的 tick() 看到窗口有空位时才清零；每秒 60 次的 fastTick() 读到的位置可能比系统窗口列表新，
+            // 两边一会儿说有空位、一会儿说没有，会让"最多试 3 次"失效
+            if !fromFast { roomTries[front.id] = 0 }
         } else {
             let tries = roomTries[front.id, default: 0]
             g.panel.orderOut(nil)
@@ -727,6 +729,8 @@ final class Controller: NSObject {
             g.barRect = .zero
             // 鼠标左键还按着（用户正拖着窗口）：窗口归系统管，挪不动，等松手再挪
             if NSEvent.pressedMouseButtons & 1 != 0 { return }
+            // 窗口大半在屏幕外（例如点了墙纸"显示桌面"，系统把窗口推开了）：不去挪它，等它自己回来
+            if f.maxY < 60 || f.minY > primaryHeight() - 60 { return }
             if tries < 3, let e = ax.element(front) {
                 roomTries[front.id] = tries + 1
                 let moved = CGRect(x: f.minX, y: lowestTop, width: f.width, height: max(100, f.maxY - lowestTop))
