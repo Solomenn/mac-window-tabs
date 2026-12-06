@@ -910,13 +910,15 @@ final class Controller: NSObject {
     }
 
     // 点标签：这个标签的窗口提到最前面，成为 active；窗口都不挪位置
-    func focus(_ id: CGWindowID) {
-        // 这个标签的窗口现在看不到：
+    func focus(_ id: CGWindowID, retry: Int = 0) {
+        // 这个标签的窗口现在看不到（程序被隐藏、窗口最小化、程序把窗口藏起来了）：
         //   程序被隐藏了 → 把程序显示出来
         //   窗口最小化了 → 把窗口还原
-        //   0.3 秒后再把窗口提到最前
+        //   都不是 → 把程序叫到前面（真正的程序用程序坞那种打开方式，程序会把自己的窗口拿出来）
+        //   0.3 秒后再试一次把窗口摆到组的位置、提到最前；最多试 3 次
         if wins[id] == nil, let w = lastSeen[id], let app = NSRunningApplication(processIdentifier: w.pid) {
-            log("bring back \(app.localizedName ?? "") hidden=\(app.isHidden)")
+            log("bring back \(app.localizedName ?? "") hidden=\(app.isHidden) retry=\(retry)")
+            if retry >= 3 { return }
             if app.isHidden { app.unhide() }
             var value: CFTypeRef?
             var unminimized = false
@@ -930,26 +932,52 @@ final class Controller: NSObject {
                     }
                 }
             }
-            //   程序没被隐藏、窗口也不在最小化里（例如微信点红色按钮把窗口藏起来了）→ 像在程序坞里点它一样把程序叫出来
-            if !app.isHidden && !unminimized {
-                if let url = app.bundleURL {
-                    NSWorkspace.shared.openApplication(at: url, configuration: NSWorkspace.OpenConfiguration())
-                } else {
-                    app.activate(options: [])
-                }
-            }
+            if !app.isHidden && !unminimized { callApp(app) }
             DispatchQueue.main.asyncAfter(deadline: .now() + 0.3) { [weak self] in
                 self?.tick()
-                self?.focus(id)
+                self?.focus(id, retry: retry + 1)
             }
             return
         }
         guard let g = groups.first(where: { $0.members.contains(id) }), let w = wins[id], let e = ax.element(w) else { return }
         log("click \(title(id))")
+        // 点到的窗口先摆回组的位置、变成和组一样大（它可能自己跑到了别处），再提到最前
+        if g.members.count > 1, let f = g.frame, w.frame != f { axSetFrame(e, f) }
         g.active = id
         g.quietUntil = Date().addingTimeInterval(0.6)
         axRaise(e, pid: w.pid)
         tick()
+        // 0.3 秒后看这个窗口到没到最前面：没到 → 把它的程序叫到前面，再提一次
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.3) { [weak self] in
+            guard let self else { return }
+            let ok = NSWorkspace.shared.frontmostApplication?.processIdentifier == w.pid && self.frontWindowID(of: w.pid) == id
+            log("click \(self.title(id)) result: frontmost=\(ok)")
+            if ok { return }
+            if let app = NSRunningApplication(processIdentifier: w.pid) { self.callApp(app) }
+            DispatchQueue.main.asyncAfter(deadline: .now() + 0.3) { [weak self] in
+                guard let self, let w2 = self.wins[id], let e2 = self.ax.element(w2) else { return }
+                axRaise(e2, pid: w2.pid)
+            }
+        }
+    }
+
+    // 把程序叫到前面：真正的程序（.app）用程序坞那种打开方式；其他的直接设成最前面的程序
+    func callApp(_ app: NSRunningApplication) {
+        if let url = app.bundleURL, url.pathExtension == "app" {
+            NSWorkspace.shared.openApplication(at: url, configuration: NSWorkspace.OpenConfiguration())
+        } else {
+            AXUIElementSetAttributeValue(AXUIElementCreateApplication(app.processIdentifier), kAXFrontmostAttribute as CFString, kCFBooleanTrue)
+            app.activate(options: [])
+        }
+    }
+
+    // 程序 pid 现在正在用的窗口的编号
+    func frontWindowID(of pid: pid_t) -> CGWindowID? {
+        var v: CFTypeRef?
+        guard AXUIElementCopyAttributeValue(AXUIElementCreateApplication(pid), kAXFocusedWindowAttribute as CFString, &v) == .success,
+              let x = v, CFGetTypeID(x) == AXUIElementGetTypeID() else { return nil }
+        var wid: CGWindowID = 0
+        return _AXUIElementGetWindow(x as! AXUIElement, &wid) == .success ? wid : nil
     }
 
     // 落点在哪个组上：别的组的标签栏上，或那个组 active 窗口的标题栏上；几个组都符合时取最靠前的
