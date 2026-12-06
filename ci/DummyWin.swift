@@ -54,8 +54,9 @@ enum Main {
             }
         }
         // 第 7 个参数写 shrink 时，窗口打开 1 秒后自己改小（模拟小红书这类启动时自己调窗口大小的程序）
-        if a.count > 7, a[7] == "shrink" {
-            DispatchQueue.main.asyncAfter(deadline: .now() + 1) {
+        // 写 shrinklate 时，8 秒后才自己改小（模拟小红书用着用着自己改窗口大小）
+        if a.count > 7, a[7] == "shrink" || a[7] == "shrinklate" {
+            DispatchQueue.main.asyncAfter(deadline: .now() + (a[7] == "shrink" ? 1 : 8)) {
                 var f = w.frame
                 f.size = NSSize(width: 320, height: 220)
                 w.setFrame(f, display: true)

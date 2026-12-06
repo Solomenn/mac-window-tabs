@@ -629,6 +629,10 @@ final class Controller: NSObject {
         if g.frame == nil { g.frame = f }
         // 有窗口刚加入组的头 3 秒：程序自己调整窗口（例如小红书启动时把窗口改小）不算用户缩放，组不变
         if Date() < g.settleUntil { return }
+        // 只有用户用鼠标改的才算：鼠标左键按着（拖边角、拖标题栏），或者刚松开不到 0.6 秒（双击标题栏放大）
+        // 程序自己改大小、挪位置（例如小红书切换页面时把窗口改小）时，组和组里其他窗口都不动
+        let byMouse = NSEvent.pressedMouseButtons & 1 != 0 || Date().timeIntervalSince(lastMouseActivity) < 0.6
+        if !byMouse { return }
         guard let s = g.seen, s.0 == a.id, s.1 != f, let old = g.frame else { return }
         let target = ax.isResizable(a) ? f : CGRect(origin: CGPoint(x: old.minX + f.minX - s.1.minX, y: old.minY + f.minY - s.1.minY), size: old.size)
         g.frame = target
@@ -972,13 +976,17 @@ final class Controller: NSObject {
         set { UserDefaults.standard.set(newValue, forKey: "dockToggle") }
     }
     var dockMonitor: Any?
+    var lastMouseActivity = Date.distantPast   // 用户最近一次按下或松开鼠标左键的时间
     var dockPending: (pid: pid_t, at: Date)?   // 按下鼠标时点的是哪个程序的图标、它当时在最前面
 
     func startDockWatch() {
         dockMonitor = NSEvent.addGlobalMonitorForEvents(matching: [.leftMouseDown, .leftMouseUp]) { [weak self] event in
             let down = event.type == .leftMouseDown
             let p = NSEvent.mouseLocation
-            Task { @MainActor in self?.dockMouse(down: down, at: p) }
+            Task { @MainActor in
+                self?.lastMouseActivity = Date()
+                self?.dockMouse(down: down, at: p)
+            }
         }
     }
 
@@ -989,6 +997,7 @@ final class Controller: NSObject {
     //   松开时：1 秒内、还在同一个图标上 → 隐藏这个程序
     //   例：VS Code 在最前面 → 点程序坞里的 VS Code → VS Code 隐藏 → 再点 → 系统把它显示出来
     func dockMouse(down: Bool, at point: NSPoint) {
+        lastMouseActivity = Date()
         guard dockToggle else { return }
         let app = dockApp(at: toTopLeft(point))
         if down {

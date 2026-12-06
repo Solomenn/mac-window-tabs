@@ -293,6 +293,12 @@ $B/WinCtl unfullscreen Theta
 sleep 4
 say "6 fullscreen and back: Beta window $($B/WinCtl frame Beta), before $BEFORE (want same), Theta window $($B/WinCtl frame Theta), Theta group=$(group_of Theta)"
 
+# 情况 7：组里的程序用着用着自己把窗口改小（模拟小红书，加入组 8 秒后改小）→ 组里其他窗口不变
+focus_theta
+$B/DummyWin Xi 200 200 500 400 red shrinklate &
+sleep 12
+say "7 app shrinks itself later: Xi window $($B/WinCtl frame Xi), Beta window $($B/WinCtl frame Beta), Theta window $($B/WinCtl frame Theta) (want Beta and Theta unchanged, not 320 220)"
+
 # 情况 5：组里的程序直接退出 → 它的标签消失，组里其他窗口不受影响
 BEFORE=$($B/WinCtl frame Beta)
 pkill -f "DummyWin Kappa"
