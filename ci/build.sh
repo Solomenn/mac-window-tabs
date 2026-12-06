@@ -18,3 +18,18 @@ swiftc -O -parse-as-library ci/DummyWin.swift -o build/DummyWin
 swiftc -O -parse-as-library ci/Mouse.swift -o build/Mouse
 swiftc -O -parse-as-library ci/DockPos.swift -o build/DockPos
 swiftc -O -parse-as-library ci/WinCtl.swift -o build/WinCtl
+
+# 测试用：把 DummyWin 包成一个正经的 .app（模拟微信这类程序，系统会给它发"重新打开"的通知）
+mkdir -p build/DummyApp.app/Contents/MacOS
+cp build/DummyWin build/DummyApp.app/Contents/MacOS/DummyApp
+cat > build/DummyApp.app/Contents/Info.plist <<'PLIST'
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0"><dict>
+<key>CFBundleExecutable</key><string>DummyApp</string>
+<key>CFBundleIdentifier</key><string>com.solomenn.dummyapp</string>
+<key>CFBundleName</key><string>DummyApp</string>
+<key>CFBundlePackageType</key><string>APPL</string>
+</dict></plist>
+PLIST
+codesign --force -s - build/DummyApp.app

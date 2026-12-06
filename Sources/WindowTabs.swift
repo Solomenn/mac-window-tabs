@@ -756,6 +756,9 @@ final class Controller: NSObject {
                 let moved = CGRect(x: f.minX, y: lowestTop, width: f.width, height: max(100, f.maxY - lowestTop))
                 log("make room \(title(front.id)) \(f) -> \(moved)")
                 axSetFrame(e, moved)
+                // 组的位置也跟着改，不然下次点标签时窗口又被摆回原来贴着顶的位置，再挪一次、再矮一截
+                g.frame = moved
+                g.seen = (front.id, moved)
             }
             return
         }
