@@ -477,6 +477,7 @@ final class Controller: NSObject {
     var titles: [CGWindowID: (String, Date)] = [:]
     var lastSeen: [CGWindowID: Win] = [:]   // 每个窗口最后一次出现在屏幕上时的样子；程序被隐藏后靠它找回进程号
     var roomTries: [CGWindowID: Int] = [:]   // 每个窗口被往下挪过几次
+    var snapTries: [CGWindowID: Int] = [:]   // 每个窗口被往上挪到贴着刘海那一条下沿过几次
     var customNames: [CGWindowID: String] = [:]   // 用户在右键菜单里给标签改的名字
     var lastState = ""
     let myPid = getpid()
@@ -573,6 +574,7 @@ final class Controller: NSObject {
         ax.keepOnly(Set(wins.keys))
         roomTries = roomTries.filter { wins[$0.key] != nil }
         aligned = aligned.filter { wins[$0.key] != nil }
+        snapTries = snapTries.filter { wins[$0.key] != nil }
         customNames = customNames.filter { alive.contains($0.key) }
 
         // 窗口真的销毁了才从组里删掉；看不到的窗口（程序被隐藏、最小化、在别的桌面或全屏里、像微信那样点红色按钮只藏起来）标签留在原位
@@ -778,10 +780,32 @@ final class Controller: NSObject {
             g.barRect = .zero
             return
         }
-        let f = front.frame
+        var f = front.frame
         let band = notchBand(of: f)
         let barTop = band?.top ?? visibleTop(of: f)
         let lowestTop = max(barTop + tabHeight, band?.bottom ?? 0)   // 窗口顶边最高能到哪
+        // 有刘海那一条时，窗口顶边比那一条的下沿低一点、又不到一个标签高（例如 y = 41，那一条下沿 32）？
+        //   是 → 标签栏会一半在那一条里、一半挂在下面，压住别的窗口的标题栏，也和别的组的标签不在一条线上
+        //        → 把窗口往上挪到顶边贴着那一条的下沿，底边不动（大小固定的窗口只挪位置）；每个窗口最多挪 3 次
+        //   鼠标左键还按着（用户正拖着窗口）时先不挪，等松手
+        //   例：系统设置顶边在 y = 32、标签在 y = 6；Qoder 顶边在 y = 41、标签在 y = 15，压住系统设置的标题栏
+        //       → Qoder 挪到 y = 32，两组标签都在 y = 6
+        if let b = band, !fromFast, f.minY > b.bottom + 1, f.minY - tabHeight < b.bottom - 1,
+           NSEvent.pressedMouseButtons & 1 == 0, snapTries[front.id, default: 0] < 3, let e = ax.element(front) {
+            snapTries[front.id, default: 0] += 1
+            let resizable = ax.isResizable(front)
+            let moved = resizable ? CGRect(x: f.minX, y: b.bottom, width: f.width, height: f.maxY - b.bottom)
+                                  : CGRect(origin: CGPoint(x: f.minX, y: b.bottom), size: f.size)
+            log("snap up \(title(front.id)) \(f) -> \(moved)")
+            axSetFrame(e, moved)
+            if let old = g.frame {
+                g.frame = resizable ? moved : CGRect(origin: CGPoint(x: old.minX, y: b.bottom), size: old.size)
+            }
+            g.seen = (front.id, moved)
+            f = moved
+        } else if let b = band, abs(f.minY - b.bottom) <= 1 {
+            snapTries[front.id] = 0
+        }
         if f.minY >= lowestTop - 1 {
             // 只在 0.1 秒一次的 tick() 看到窗口有空位时才清零；每秒 60 次的 fastTick() 读到的位置可能比系统窗口列表新，
             // 两边一会儿说有空位、一会儿说没有，会让"最多试 3 次"失效

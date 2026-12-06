@@ -182,6 +182,11 @@ sleep 4
 shot 18-notch-single
 state 18-notch-single
 say "notch single: Theta window $(win Theta) (want y 38), Theta tab center $(python3 ci/state.py tab Theta) (want y 25), tab bar actually at $(python3 -c "import json;[print(g['panel']) for g in json.load(open('/tmp/windowtabs-state.json'))['groups'] if g['active']=='Theta']") (want y 12)"
+# Theta 被挪到顶边比那一条下沿低 12（标签会一半挂在那一条下面）→ Theta 被挪回贴着那一条下沿，标签栏回到 y 12
+$B/WinCtl setframe Theta 300 50 700 282
+sleep 1.5
+shot 18b-notch-snap-up
+say "notch snap up: Theta window $($B/WinCtl frame Theta) (want y 38), tab bar at $(python3 -c "import json;[print(g['panel']) for g in json.load(open('/tmp/windowtabs-state.json'))['groups'] if g['active']=='Theta']") (want y 12)"
 # 把 Alpha、Beta 的标签拖到 Theta 的标签上（落点在 Theta 标签的下半截，避开测试机一直显示的菜单栏）
 for T in Alpha Beta; do
   read TX TY < <(python3 ci/state.py tab Theta)
