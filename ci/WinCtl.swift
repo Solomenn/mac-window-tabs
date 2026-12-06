@@ -1,5 +1,6 @@
 // 测试用：按标题找到窗口，替用户做一个动作
 // 用法：WinCtl minimize 标题 / restore 标题 / fullscreen 标题 / unfullscreen 标题 / frame 标题（打印位置和大小）
+//       setframe 标题 x y 宽 高（左上角为原点；模拟系统或程序自己挪窗口、改大小）
 import Cocoa
 
 @main
@@ -26,6 +27,11 @@ enum Main {
                 case "raise":
                     AXUIElementSetAttributeValue(el, kAXFrontmostAttribute as CFString, kCFBooleanTrue)
                     AXUIElementPerformAction(w, kAXRaiseAction as CFString)
+                case "setframe":
+                    var p = CGPoint(x: Double(a[3])!, y: Double(a[4])!)
+                    var s = CGSize(width: Double(a[5])!, height: Double(a[6])!)
+                    if let v = AXValueCreate(.cgSize, &s) { AXUIElementSetAttributeValue(w, kAXSizeAttribute as CFString, v) }
+                    if let v = AXValueCreate(.cgPoint, &p) { AXUIElementSetAttributeValue(w, kAXPositionAttribute as CFString, v) }
                 case "fullscreen":
                     AXUIElementSetAttributeValue(w, "AXFullScreen" as CFString, kCFBooleanTrue)
                 case "unfullscreen":

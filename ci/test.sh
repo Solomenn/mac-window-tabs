@@ -394,6 +394,19 @@ $B/DummyWin Xi 200 200 500 400 red shrinklate &
 sleep 12
 say "7 app shrinks itself later: Xi window $($B/WinCtl frame Xi), Beta window $($B/WinCtl frame Beta), Theta window $($B/WinCtl frame Theta) (want Beta and Theta unchanged, not 320 220)"
 
+# 情况 8：组里后面的窗口 Beta 被挪到 x = 0、变大（模拟 Chromium 窗口被双击放大后又退到后面）→ Beta 被摆回组的位置
+focus_theta
+sleep 1
+$B/WinCtl setframe Beta 0 60 900 420
+sleep 1.5
+shot 24h-back-window-moved
+say "8 back window moved to x 0: Beta window $($B/WinCtl frame Beta), Theta window $($B/WinCtl frame Theta) (want same)"
+# 直接把 Beta 提到最前（不点标签）→ 标签栏左边 = Beta 窗口左边 + 6
+$B/WinCtl raise Beta
+sleep 1.5
+shot 24i-back-window-raised
+say "8 Beta raised: Beta window $($B/WinCtl frame Beta), tab bar at $(python3 -c "import json;print([g['panel'] for g in json.load(open('/tmp/windowtabs-state.json'))['groups'] if g['active']=='Beta'])") (want bar x = Beta window x + 6)"
+
 # 情况 5：组里的程序直接退出 → 它的标签消失，组里其他窗口不受影响
 BEFORE=$($B/WinCtl frame Beta)
 pkill -f "DummyWin Kappa"

@@ -572,6 +572,7 @@ final class Controller: NSObject {
         lastSeen = lastSeen.filter { alive.contains($0.key) }
         ax.keepOnly(Set(wins.keys))
         roomTries = roomTries.filter { wins[$0.key] != nil }
+        aligned = aligned.filter { wins[$0.key] != nil }
         customNames = customNames.filter { alive.contains($0.key) }
 
         // 窗口真的销毁了才从组里删掉；看不到的窗口（程序被隐藏、最小化、在别的桌面或全屏里、像微信那样点红色按钮只藏起来）标签留在原位
@@ -633,10 +634,12 @@ final class Controller: NSObject {
     // 每次 tick() 对每个组按顺序做：
     //   1. active 窗口被关掉了，或者别的组员跑到了它前面（点了那个窗口、在程序坞里点了它的程序）？
     //      → 组里最前面的窗口成为 active
-    //   2. 同一个 active 窗口和上次看到时比，位置或大小变了（用户移动或缩放了它）？
+    //   2. 同一个 active 窗口和上次看到时比，位置或大小变了（用户移动、缩放、双击标题栏放大了它）？
     //      → 组的位置跟着改，其余组员挪到同样的位置、变成同样大
     //      换了 active 窗口（点了别的标签、有窗口刚加入）时不算：组的位置和大小不变
-    //   3. 把标签栏放到 active 窗口头顶
+    //   3. 组里其他看得到的窗口不在组的位置（被双击放大过又退到后面、被程序自己挪过）？
+    //      → 摆回组的位置、变成和组一样大
+    //   4. 把标签栏放到 active 窗口头顶
     func update(_ g: Group) {
         let ms = g.members.compactMap { wins[$0] }
         // 组里的窗口一个都看不到（程序都被隐藏了、都最小化了）：标签栏先收起来
@@ -656,7 +659,38 @@ final class Controller: NSObject {
         guard let a = g.active.flatMap({ wins[$0] }) else { return }
 
         follow(g, a, a.frame, quiet: quiet)
+        if !quiet { alignMembers(g, active: a) }
         layoutBar(g, front: a)
+    }
+
+    // 两个位置和大小相差都不到 1（系统窗口列表给整数，组的位置可能带 .5）
+    func same(_ a: CGRect, _ b: CGRect, sizeToo: Bool) -> Bool {
+        let p = abs(a.minX - b.minX) < 1 && abs(a.minY - b.minY) < 1
+        return sizeToo ? p && abs(a.width - b.width) < 1 && abs(a.height - b.height) < 1 : p
+    }
+
+    var aligned: [CGWindowID: CGRect] = [:]   // 每个窗口上次被摆回组的位置之前，它在哪、多大
+
+    // 组里除 active 以外、屏幕上看得到的每个窗口：
+    //   和组的位置一样（能改大小的窗口还要一样大）？
+    //     是 → 不动
+    //     否，并且上次摆它之前它也是现在这个样子（程序不让挪，例如窗口最小也比组大）→ 不动，免得来回拉扯
+    //     否 → 摆回组的位置、变成和组一样大（大小固定的窗口只挪位置）
+    //   鼠标左键按着（用户正在拖窗口）、active 窗口全屏时都先不摆
+    //   例：组在 (153, 41)，Chromium 窗口被双击放大到 (0, 33)，然后点了 Qoder 的标签，Chromium 退到后面
+    //       → Chromium 被摆回 (153, 41)、变成和组一样大，不再从 Qoder 左边露出一截
+    func alignMembers(_ g: Group, active a: Win) {
+        guard g.members.count > 1, let gf = g.frame, NSEvent.pressedMouseButtons & 1 == 0, !isFullScreen(a) else { return }
+        for id in g.members where id != a.id {
+            guard let w = wins[id] else { continue }
+            if same(w.frame, gf, sizeToo: ax.isResizable(w)) { aligned[id] = nil; continue }
+            if let last = aligned[id], same(last, w.frame, sizeToo: true) { continue }
+            if isFullScreen(w) { continue }
+            guard let e = ax.element(w) else { continue }
+            log("align \(title(id)) \(w.frame) -> \(gf)")
+            axSetFrame(e, gf)
+            aligned[id] = w.frame
+        }
     }
 
     // 组的位置改成 f，除了 except 这个窗口，其余组员都挪到 f、变成同样大
@@ -674,9 +708,11 @@ final class Controller: NSObject {
         if g.frame == nil { g.frame = f }
         // 有窗口刚加入组的头 3 秒：程序自己调整窗口（例如小红书启动时把窗口改小）不算用户缩放，组不变
         if Date() < g.settleUntil { return }
-        // 只有用户用鼠标改的才算：鼠标左键按着（拖边角、拖标题栏），或者刚松开不到 0.6 秒（双击标题栏放大）
+        // 只有用户用鼠标改的才算：鼠标左键按着（拖边角、拖标题栏），或者刚松开不到 0.6 秒，或者刚双击过不到 1.5 秒（双击标题栏放大）
         // 程序自己改大小、挪位置（例如小红书切换页面时把窗口改小）时，组和组里其他窗口都不动
+        // 双击标题栏放大时，放大动画可能在松开鼠标 0.6 秒后才走完，所以双击之后 1.5 秒内都算
         let byMouse = NSEvent.pressedMouseButtons & 1 != 0 || Date().timeIntervalSince(lastMouseActivity) < 0.6
+            || Date().timeIntervalSince(lastDoubleClick) < 1.5
         if !byMouse { return }
         guard let s = g.seen, s.0 == a.id, s.1 != f, let old = g.frame else { return }
         let target = ax.isResizable(a) ? f : CGRect(origin: CGPoint(x: old.minX + f.minX - s.1.minX, y: old.minY + f.minY - s.1.minY), size: old.size)
@@ -1155,16 +1191,19 @@ final class Controller: NSObject {
     }
     var dockMonitor: Any?
     var lastMouseActivity = Date.distantPast   // 用户最近一次按下或松开鼠标左键的时间
+    var lastDoubleClick = Date.distantPast     // 用户最近一次双击鼠标左键（第二下松开）的时间
     var dockPending: (pid: pid_t, at: Date)?   // 按下鼠标时点的是哪个程序的图标、它当时在最前面
 
     func startDockWatch() {
         dockMonitor = NSEvent.addGlobalMonitorForEvents(matching: [.leftMouseDown, .leftMouseUp, .rightMouseDown, .otherMouseDown]) { [weak self] event in
             let type = event.type
             let button = event.buttonNumber
+            let clicks = event.clickCount
             let p = NSEvent.mouseLocation
             Task { @MainActor in
                 guard let self else { return }
                 if type == .leftMouseDown || type == .leftMouseUp { self.lastMouseActivity = Date() }
+                if type == .leftMouseUp, clicks >= 2 { self.lastDoubleClick = Date() }
                 // 按在某个标签栏上，但点击送去了别的程序（例如刘海那一条里被菜单栏截走）：WindowTabs 自己处理
                 if type != .leftMouseUp, let g = self.groups.first(where: { $0.panel.isVisible && $0.panel.frame.contains(p) }) {
                     log("tab bar click taken over by WindowTabs type=\(type.rawValue)")
@@ -1433,7 +1472,10 @@ final class Controller: NSObject {
             // 标签栏实际停在哪（左上角为原点），用来核对系统有没有把它挪走
             let pf = g.panel.frame
             let panel = [Double(pf.minX), Double(primaryHeight() - pf.maxY), Double(pf.width), Double(pf.height)]
-            out.append(["active": g.active.map { title($0) } ?? "", "tabs": tabs, "frame": frame, "panel": panel, "visible": g.panel.isVisible])
+            // 组自己记的位置和大小（点标签时窗口被摆到这里）
+            let gf = g.frame ?? .zero
+            let group = [Double(gf.minX), Double(gf.minY), Double(gf.width), Double(gf.height)]
+            out.append(["active": g.active.map { title($0) } ?? "", "tabs": tabs, "frame": frame, "group": group, "panel": panel, "visible": g.panel.isVisible])
         }
         guard let data = try? JSONSerialization.data(withJSONObject: ["groups": out], options: [.sortedKeys, .prettyPrinted]),
               let s = String(data: data, encoding: .utf8), s != lastState else { return }
