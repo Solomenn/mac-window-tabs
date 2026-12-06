@@ -20,6 +20,8 @@ drag() {  # drag 起点x 起点y 终点x 终点y 截图名前缀
   $B/Mouse up "$3" "$4"
 }
 
+# 访达先不放进"不自动加入组的程序"名单（名单里的程序不挂标签），下面几步要用访达窗口的标签；名单最后再测
+defaults write com.solomenn.windowtabs noAutoJoin -array com.apple.systempreferences com.apple.ActivityMonitor com.apple.Preview com.apple.archiveutility
 $B/DummyWin Alpha 30 260 440 300 red &
 $B/DummyWin Beta 550 160 440 300 blue &
 $B/DummyWin Delta 1010 -220 300 250 gray &
@@ -150,14 +152,9 @@ shot 15-fixed-joined
 state 15-fixed-joined
 say "fixed joined: Zeta group has $(python3 ci/state.py count Zeta) tabs (want 4), Alpha window $(win Alpha), before $BEFORE (want equal size)"
 
-# 打开文件夹（访达窗口）：不自动加入当前组
 read EX EY < <(python3 ci/state.py tab Epsilon)
 $B/Mouse click $EX $EY
 sleep 1
-open /Applications
-sleep 3
-shot 16-finder-not-joined
-say "finder window: Applications group has $(python3 ci/state.py count Applications) tabs (want 1), Epsilon group has $(python3 ci/state.py count Epsilon) (want 4)"
 
 # 点 Epsilon 标签上的 ×：窗口关掉，Epsilon 这个程序也退出
 G=$(python3 -c "import json;[print(int(t['x']+t['w']-16),int(t['y']+t['h']/2)) for g in json.load(open('/tmp/windowtabs-state.json'))['groups'] for t in g['tabs'] if t['title']=='Epsilon']")
@@ -281,6 +278,8 @@ say "self-shrinking app: Kappa group has $(python3 ci/state.py count Kappa) tabs
 
 # 程序坞：Finder 在最前面时点 Finder 图标 → Finder 隐藏；再点 → 显示；再点 → 隐藏
 finder_shown() { python3 -c "import json;print([t['shown'] for g in json.load(open('/tmp/windowtabs-state.json'))['groups'] for t in g['tabs'] if t['title']=='Applications'])"; }
+# 访达窗口单独成组，不加入正在用的组
+defaults write com.solomenn.windowtabs autoJoin -bool false
 open /Applications
 sleep 2
 read DX DY < <($B/DockPos Finder)
@@ -293,6 +292,7 @@ for n in 1 2 3; do
 done
 $B/Mouse click $DX $DY
 sleep 1
+defaults delete com.solomenn.windowtabs autoJoin
 
 # ---------- 日常用法 ----------
 group_of() { python3 -c "import json;print([[t['title'] for t in g['tabs']] for g in json.load(open('/tmp/windowtabs-state.json'))['groups'] if any(t['title']=='$1' for t in g['tabs'])])"; }
@@ -425,6 +425,13 @@ sleep 2
 open $B/WindowTabs.app
 sleep 5
 say "after restarting WindowTabs: Theta group=$(group_of Theta), before $BEFORE (want same)"
+
+# 把访达放进"不自动加入组的程序"名单：访达窗口的标签消失，窗口还在
+defaults write com.solomenn.windowtabs noAutoJoin -array-add com.apple.finder
+open /Applications
+sleep 3
+shot 25-finder-tabless
+say "finder in list: Applications tabs=$(python3 ci/state.py count Applications) (want 0), Applications window $($B/WinCtl frame Applications) (want a position, not 'not found')"
 
 cp ~/Library/Logs/WindowTabs.log $S/app.log 2>/dev/null
 exit 0

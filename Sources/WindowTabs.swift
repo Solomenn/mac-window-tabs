@@ -578,7 +578,9 @@ final class Controller: NSObject {
         customNames = customNames.filter { alive.contains($0.key) }
 
         // 窗口真的销毁了才从组里删掉；看不到的窗口（程序被隐藏、最小化、在别的桌面或全屏里、像微信那样点红色按钮只藏起来）标签留在原位
-        for g in groups { g.members.removeAll { !alive.contains($0) || lastSeen[$0] == nil } }
+        // "不自动加入组的程序"名单里的程序：它们的窗口不挂标签，已经在组里的也拿出来
+        let tabless = tablessWindows()
+        for g in groups { g.members.removeAll { !alive.contains($0) || lastSeen[$0] == nil || tabless.contains($0) } }
         for g in groups where g.members.isEmpty { g.panel.orderOut(nil) }
         groups.removeAll { $0.members.isEmpty }
 
@@ -589,9 +591,9 @@ final class Controller: NSObject {
         //     否 → 单独成组
         //   例：Edge 和 VS Code 合成一组，正在用 VS Code → 打开微信 → 微信的窗口出现在 VS Code 的位置，标签排在 VS Code 右边
         // WindowTabs 刚启动：照上次退出前记下的分组恢复（窗口编号在程序没退出时不变）
-        if firstTick { restoreGroups(alive: alive) }
+        if firstTick { restoreGroups(alive: alive, tabless: tabless) }
         let known = Set(groups.flatMap { $0.members })
-        for id in wins.keys.sorted() where !known.contains(id) {
+        for id in wins.keys.sorted() where !known.contains(id) && !tabless.contains(id) {
             guard let w = wins[id] else { continue }
             rescueIfHidden(w)
             let appHadWindows = wins.values.contains { $0.pid == w.pid && known.contains($0.id) }
@@ -1184,10 +1186,10 @@ final class Controller: NSObject {
     }
 
     // 照记下的分组恢复：每组里还存在、并且在屏幕上的窗口凑够 2 个，就合成一组，摆在最前面那个窗口的位置
-    func restoreGroups(alive: Set<CGWindowID>) {
+    func restoreGroups(alive: Set<CGWindowID>, tabless: Set<CGWindowID>) {
         guard let saved = UserDefaults.standard.array(forKey: "savedGroups") as? [[Int]] else { return }
         for list in saved {
-            let ids = list.map { CGWindowID($0) }.filter { alive.contains($0) && wins[$0] != nil }
+            let ids = list.map { CGWindowID($0) }.filter { alive.contains($0) && wins[$0] != nil && !tabless.contains($0) }
                 .filter { id in !groups.contains { $0.members.contains(id) } }
             guard ids.count > 1, let front = ids.compactMap({ wins[$0] }).min(by: { $0.z < $1.z }) else { continue }
             let g = makeGroup(ids)
@@ -1333,7 +1335,7 @@ final class Controller: NSObject {
         return NSWorkspace.shared.runningApplications.first { $0.localizedName == name && $0.activationPolicy == .regular }
     }
 
-    // 不自动加入组的程序（按程序的编号记住）：用户在菜单栏"不自动加入组的程序"里增删；
+    // 不自动加入组的程序（按程序的编号记住），它们的窗口也不挂标签：用户在菜单栏"不自动加入组的程序"里增删；
     // 第一次运行时是访达、系统设置、活动监视器、预览、归档实用工具
     static let defaultNoAutoJoin = [
         "com.apple.finder", "com.apple.systempreferences", "com.apple.ActivityMonitor",
@@ -1349,6 +1351,28 @@ final class Controller: NSObject {
         if let i = list.firstIndex(of: bundleID) { list.remove(at: i) } else { list.append(bundleID) }
         noAutoJoin = list
         log("noAutoJoin = \(list)")
+    }
+
+    var bundleOf: [pid_t: String] = [:]   // 每个进程号对应的程序编号（例如 com.apple.finder）；进程活着时不会变
+
+    // 屏幕上的窗口里，哪些属于"不自动加入组的程序"名单里的程序：这些窗口不挂标签、不进任何组
+    //   例：名单里有访达 → 打开"应用程序"文件夹，这个访达窗口头顶没有标签，也不会加入正在用的组
+    func tablessWindows() -> Set<CGWindowID> {
+        let list = Set(noAutoJoin)
+        let pids = Set(wins.values.map { $0.pid })
+        bundleOf = bundleOf.filter { pids.contains($0.key) }
+        var out: Set<CGWindowID> = []
+        for w in wins.values {
+            let id: String
+            if let b = bundleOf[w.pid] {
+                id = b
+            } else {
+                id = NSRunningApplication(processIdentifier: w.pid)?.bundleIdentifier ?? ""
+                bundleOf[w.pid] = id
+            }
+            if list.contains(id) || id == "com.apple.SystemPreferences" && list.contains("com.apple.systempreferences") { out.insert(w.id) }
+        }
+        return out
     }
 
     // 这个程序可不可以自动加入组：不在上面的名单里
