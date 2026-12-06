@@ -290,6 +290,14 @@ focus_theta
 sleep 4
 shot 24b-reopen
 say "1 background app reopens: Mu2 in $(group_of Mu2) (want in Theta group, and no Mu tab left over from the closed window)"
+# 情况 1b：程序把窗口藏起来（像微信点红色按钮），再点它留在组里的标签 → 程序把窗口拿出来
+$B/DummyWin Omi 200 200 400 300 blue hideandwait &
+sleep 4
+G=$(python3 -c "import json;[print(int(t['x']+t['w']/2),int(t['y']+t['h']/2)) for g in json.load(open('/tmp/windowtabs-state.json'))['groups'] for t in g['tabs'] if t['title']=='Omi']")
+say "1b Omi hid its window: Omi in $(group_of Omi), shown=$(python3 -c "import json;print([t['shown'] for g in json.load(open('/tmp/windowtabs-state.json'))['groups'] for t in g['tabs'] if t['title']=='Omi'])")"
+[ -n "$G" ] && $B/Mouse click $G
+sleep 3
+say "1b click Omi tab: shown=$(python3 -c "import json;print([t['shown'] for g in json.load(open('/tmp/windowtabs-state.json'))['groups'] for t in g['tabs'] if t['title']=='Omi'])") (want True)"
 
 # 情况 2：屏幕上已经有窗口的程序再开一个窗口（相当于 ⌘N）→ 新窗口单独成组
 focus_theta

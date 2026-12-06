@@ -573,17 +573,8 @@ final class Controller: NSObject {
         roomTries = roomTries.filter { wins[$0.key] != nil }
         customNames = customNames.filter { alive.contains($0.key) }
 
-        // 看不到的窗口：
-        //   程序被隐藏了，或者窗口最小化了 → 标签留在组里
-        //   其他情况（窗口真的关掉了；或者像微信那样点红色按钮只是把窗口藏起来、并没销毁）→ 从组里删掉
-        //   例：微信点红色按钮 → 微信的标签从组里去掉 → 之后从程序坞点开微信 → 窗口重新出来，按新程序的规则加入正在用的组
-        for g in groups {
-            g.members.removeAll { id in
-                if wins[id] != nil { return false }
-                guard alive.contains(id), let w = lastSeen[id] else { return true }
-                return !keepsTab(w)
-            }
-        }
+        // 窗口真的销毁了才从组里删掉；看不到的窗口（程序被隐藏、最小化、在别的桌面或全屏里、像微信那样点红色按钮只藏起来）标签留在原位
+        for g in groups { g.members.removeAll { !alive.contains($0) || lastSeen[$0] == nil } }
         for g in groups where g.members.isEmpty { g.panel.orderOut(nil) }
         groups.removeAll { $0.members.isEmpty }
 
@@ -928,13 +919,23 @@ final class Controller: NSObject {
             log("bring back \(app.localizedName ?? "") hidden=\(app.isHidden)")
             if app.isHidden { app.unhide() }
             var value: CFTypeRef?
+            var unminimized = false
             if AXUIElementCopyAttributeValue(AXUIElementCreateApplication(w.pid), kAXWindowsAttribute as CFString, &value) == .success,
                let list = value as? [AXUIElement] {
                 for e in list {
                     var wid: CGWindowID = 0
                     if _AXUIElementGetWindow(e, &wid) == .success, wid == id {
                         AXUIElementSetAttributeValue(e, kAXMinimizedAttribute as CFString, kCFBooleanFalse)
+                        unminimized = true
                     }
+                }
+            }
+            //   程序没被隐藏、窗口也不在最小化里（例如微信点红色按钮把窗口藏起来了）→ 像在程序坞里点它一样把程序叫出来
+            if !app.isHidden && !unminimized {
+                if let url = app.bundleURL {
+                    NSWorkspace.shared.openApplication(at: url, configuration: NSWorkspace.OpenConfiguration())
+                } else {
+                    app.activate(options: [])
                 }
             }
             DispatchQueue.main.asyncAfter(deadline: .now() + 0.3) { [weak self] in
@@ -1162,6 +1163,13 @@ final class Controller: NSObject {
     // 窗口 id 加入组 g：挪到组的位置、变成一样大，提到最前，成为 active
     func join(_ id: CGWindowID, to g: Group) {
         guard let w = wins[id], let e = ax.element(w) else { return }
+        // 组里同一个程序还有看不见、又不是最小化或隐藏的旧窗口（例如微信点红色按钮藏起来的那个）：新窗口来了，旧标签删掉
+        g.members.removeAll { m in
+            guard wins[m] == nil, let old = lastSeen[m], old.pid == w.pid else { return false }
+            if keepsTab(old) { return false }
+            log("drop leftover tab \(title(m))")
+            return true
+        }
         g.members.append(id)
         if let f = g.frame { axSetFrame(e, f) }
         g.active = id

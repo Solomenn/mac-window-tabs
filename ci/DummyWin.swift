@@ -1,5 +1,5 @@
 // 测试用：打开一个带大字标题的彩色窗口
-// 用法：DummyWin 标题 x y 宽 高 颜色 [fixed、shrink、reopen 或 second]（x、y 是窗口左下角，以主屏幕左下角为原点；颜色是 red / blue / green）
+// 用法：DummyWin 标题 x y 宽 高 颜色 [fixed、shrink、reopen、second 或 hideandwait]（x、y 是窗口左下角，以主屏幕左下角为原点；颜色是 red / blue / green）
 import Cocoa
 
 @main
@@ -7,11 +7,14 @@ import Cocoa
 enum Main {
     static var window: NSWindow?
     static var window2: NSWindow?
+    static var reopenWindow: NSWindow?
+    static let delegate = Reopen()
 
     static func main() {
         let a = CommandLine.arguments
         let app = NSApplication.shared
         app.setActivationPolicy(.regular)
+        app.delegate = delegate
         let rect = NSRect(x: Double(a[2])!, y: Double(a[3])!, width: Double(a[4])!, height: Double(a[5])!)
         // 第 7 个参数写 fixed 时，窗口大小固定、不能缩放（模拟系统设置）
         var style: NSWindow.StyleMask = [.titled, .closable, .resizable, .miniaturizable]
@@ -43,6 +46,11 @@ enum Main {
                 window2 = w2
             }
         }
+        // 第 7 个参数写 hideandwait 时，2 秒后把窗口藏起来（不销毁，像微信点红色按钮）；之后程序被叫到前面时，把同一个窗口拿出来
+        if a.count > 7, a[7] == "hideandwait" {
+            DispatchQueue.main.asyncAfter(deadline: .now() + 2) { w.orderOut(nil) }
+            reopenWindow = w
+        }
         // 第 7 个参数写 second 时，3 秒后再开一个标题为"原标题2"的窗口，第一个窗口不关（相当于 ⌘N）
         if a.count > 7, a[7] == "second" {
             DispatchQueue.main.asyncAfter(deadline: .now() + 3) {
@@ -64,5 +72,17 @@ enum Main {
         }
         app.activate(ignoringOtherApps: true)
         app.run()
+    }
+}
+
+// 程序被叫到前面时（在程序坞里点它、或被 WindowTabs 叫出来），把藏起来的窗口拿出来
+@MainActor
+final class Reopen: NSObject, NSApplicationDelegate {
+    func applicationDidBecomeActive(_ notification: Notification) {
+        if let w = Main.reopenWindow, !w.isVisible { w.makeKeyAndOrderFront(nil) }
+    }
+    func applicationShouldHandleReopen(_ sender: NSApplication, hasVisibleWindows flag: Bool) -> Bool {
+        if let w = Main.reopenWindow, !w.isVisible { w.makeKeyAndOrderFront(nil) }
+        return true
     }
 }
