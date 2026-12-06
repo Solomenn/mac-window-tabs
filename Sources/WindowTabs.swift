@@ -1165,6 +1165,11 @@ final class Controller: NSObject {
             return
         }
         defer { dockPending = nil; dockRaisePending = nil }
+        // 点的是程序坞里的一个程序图标：0.4 秒后看被叫到前面的程序，它屏幕上没有窗口、只有最小化的窗口 → 还原最近最小化的那个
+        // 不靠名字对程序：像 Game Life 这样跑在 python3 进程里的程序，图标名字和进程名字对不上，也能还原
+        if isDockAppItem(at: toTopLeft(point)) {
+            DispatchQueue.main.asyncAfter(deadline: .now() + 0.4) { [weak self] in self?.restoreMinimizedOfFrontApp() }
+        }
         if let r = dockRaisePending, Date().timeIntervalSince(r.at) < 1, let a = app, a.processIdentifier == r.pid {
             log("dock raise \(a.localizedName ?? "")")
             a.activate(options: [.activateAllWindows])
@@ -1175,6 +1180,34 @@ final class Controller: NSObject {
               let a = app, a.processIdentifier == pending.pid else { return }
         log("dock hide \(a.localizedName ?? "")")
         a.hide()
+    }
+
+    // 鼠标位置 p 上是不是程序坞里的一个程序图标（不管能不能对上是哪个进程）
+    func isDockAppItem(at p: CGPoint) -> Bool {
+        var el: AXUIElement?
+        guard AXUIElementCopyElementAtPosition(AXUIElementCreateSystemWide(), Float(p.x), Float(p.y), &el) == .success,
+              let e = el else { return false }
+        return axString(e, kAXRoleAttribute) == "AXDockItem" && axString(e, kAXSubroleAttribute) == "AXApplicationDockItem"
+    }
+
+    // 最前面的程序屏幕上一个窗口都没有、但有最小化的窗口 → 还原第一个最小化的窗口，提到最前
+    func restoreMinimizedOfFrontApp() {
+        guard let app = NSWorkspace.shared.frontmostApplication, app.processIdentifier != myPid else { return }
+        let pid = app.processIdentifier
+        if wins.values.contains(where: { $0.pid == pid }) { return }
+        var value: CFTypeRef?
+        guard AXUIElementCopyAttributeValue(AXUIElementCreateApplication(pid), kAXWindowsAttribute as CFString, &value) == .success,
+              let list = value as? [AXUIElement] else { return }
+        for e in list {
+            var m: CFTypeRef?
+            AXUIElementCopyAttributeValue(e, kAXMinimizedAttribute as CFString, &m)
+            if (m as? Bool) == true {
+                log("dock restore minimized window of \(app.localizedName ?? "") title=\(axString(e, kAXTitleAttribute) ?? "")")
+                AXUIElementSetAttributeValue(e, kAXMinimizedAttribute as CFString, kCFBooleanFalse)
+                AXUIElementPerformAction(e, kAXRaiseAction as CFString)
+                return
+            }
+        }
     }
 
     // 鼠标位置 p 上是不是程序坞里某个正在运行的程序的图标；是就返回这个程序

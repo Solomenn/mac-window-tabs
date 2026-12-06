@@ -336,6 +336,17 @@ drag $DX $DY $((WX + WW / 2)) $((WY + 14)) 24f-drop-on-titlebar
 sleep 2
 say "2c drop tab on another window's title bar: Delta group has $(python3 ci/state.py count Delta) tabs (want 1)"
 
+# 情况 2d：程序只有一个窗口、被最小化了，它自己不会还原（模拟 Game Life）→ 点程序坞图标，WindowTabs 把窗口还原
+open -n $B/DummyApp.app --args Psi 260 160 420 300 green noreopen
+sleep 4
+$B/WinCtl minimize Psi
+sleep 2
+read DX DY < <($B/DockPos DummyApp last)
+$B/Mouse click $DX $DY
+sleep 2
+shot 24g-dock-restore
+say "2d dock click on app with only a minimized window: Psi window $($B/WinCtl frame Psi), shown=$(python3 -c "import json;print([t['shown'] for g in json.load(open('/tmp/windowtabs-state.json'))['groups'] for t in g['tabs'] if t['title']=='Psi'])") (want True)"
+
 # 情况 3：组里的 Alpha 最小化再恢复 → 标签一直在组里
 $B/WinCtl minimize Alpha
 sleep 2

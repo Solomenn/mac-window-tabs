@@ -6,6 +6,8 @@ import Cocoa
 enum Main {
     static func main() {
         let name = CommandLine.arguments[1]
+        let wantLast = CommandLine.arguments.count > 2 && CommandLine.arguments[2] == "last"   // 同名图标有几个时取最后一个
+        var found: (Int, Int)?
         guard let dock = NSWorkspace.shared.runningApplications.first(where: { $0.bundleIdentifier == "com.apple.dock" }) else { return }
         let app = AXUIElementCreateApplication(dock.processIdentifier)
         func children(_ e: AXUIElement) -> [AXUIElement] {
@@ -20,6 +22,7 @@ enum Main {
         }
         for list in children(app) {
             for item in children(list) where str(item, kAXTitleAttribute) == name {
+                if found != nil && !wantLast { break }
                 var pv: CFTypeRef?
                 var sv: CFTypeRef?
                 AXUIElementCopyAttributeValue(item, kAXPositionAttribute as CFString, &pv)
@@ -28,10 +31,10 @@ enum Main {
                 var s = CGSize.zero
                 if let pv { AXValueGetValue(pv as! AXValue, .cgPoint, &p) }
                 if let sv { AXValueGetValue(sv as! AXValue, .cgSize, &s) }
-                print(Int(p.x + s.width / 2), Int(p.y + s.height / 2))
-                return
+                found = (Int(p.x + s.width / 2), Int(p.y + s.height / 2))
+                if !wantLast { break }
             }
         }
-        print("0 0")
+        if let f = found { print(f.0, f.1) } else { print("0 0") }
     }
 }

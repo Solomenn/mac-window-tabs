@@ -79,9 +79,12 @@ enum Main {
 @MainActor
 final class Reopen: NSObject, NSApplicationDelegate {
     func applicationDidBecomeActive(_ notification: Notification) {
+        if CommandLine.arguments.count > 7, CommandLine.arguments[7] == "noreopen" { return }
         if let w = Main.reopenWindow, !w.isVisible { w.makeKeyAndOrderFront(nil) }
     }
     func applicationShouldHandleReopen(_ sender: NSApplication, hasVisibleWindows flag: Bool) -> Bool {
+        // 第 7 个参数写 noreopen：程序坞点它时什么也不做，最小化的窗口也不还原（模拟 Game Life 这类 Python 打包的程序）
+        if CommandLine.arguments.count > 7, CommandLine.arguments[7] == "noreopen" { return false }
         if let w = Main.reopenWindow, !w.isVisible { w.makeKeyAndOrderFront(nil) }
         return true
     }
