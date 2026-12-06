@@ -815,6 +815,18 @@ final class Controller: NSObject {
             if g.panel.isVisible { g.panel.orderOut(nil) }
             return
         }
+        // 刘海那一条里的标签栏浮在所有窗口上面，不跟着自己的窗口被挡住；所以要自己判断：
+        //   有一个比这一组的窗口更靠前的窗口，顶边也贴到了那一条下沿附近，并且左右和这排标签有重叠？
+        //     是 → 这一条那块地方归前面那个窗口，这排标签先收起来
+        //     否 → 照常显示
+        //   例：RoxyBrowser 那一组被 Qoder 盖在后面，两个窗口都贴着顶 → 只显示 Qoder 的标签，RoxyBrowser 的收起来
+        if inBand, wins.values.contains(where: { o in
+            o.z < front.z && !g.members.contains(o.id) && o.frame.minY <= rect.maxY + 30 &&
+                o.frame.maxY > rect.maxY && o.frame.maxX > rect.minX && o.frame.minX < rect.maxX
+        }) {
+            if g.panel.isVisible { g.panel.orderOut(nil) }
+            return
+        }
         let wantLevel: NSWindow.Level = inBand ? NSWindow.Level(rawValue: Int(CGWindowLevelForKey(.statusWindow)) + 1) : .normal
         if g.panel.level != wantLevel {
             g.panel.level = wantLevel
@@ -1316,7 +1328,7 @@ final class Controller: NSObject {
             // 标签栏实际停在哪（左上角为原点），用来核对系统有没有把它挪走
             let pf = g.panel.frame
             let panel = [Double(pf.minX), Double(primaryHeight() - pf.maxY), Double(pf.width), Double(pf.height)]
-            out.append(["active": g.active.map { title($0) } ?? "", "tabs": tabs, "frame": frame, "panel": panel])
+            out.append(["active": g.active.map { title($0) } ?? "", "tabs": tabs, "frame": frame, "panel": panel, "visible": g.panel.isVisible])
         }
         guard let data = try? JSONSerialization.data(withJSONObject: ["groups": out], options: [.sortedKeys, .prettyPrinted]),
               let s = String(data: data, encoding: .utf8), s != lastState else { return }

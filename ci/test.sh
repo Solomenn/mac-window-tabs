@@ -239,6 +239,20 @@ read TX TY < <(python3 ci/state.py tab Theta)
 drag $SX $SY $TX $((TY + 9)) 21d-band-rejoin
 sleep 2
 say "band drag back Beta: Theta group has $(python3 ci/state.py count Theta) (want 3)"
+# 刘海那一条里两组叠在一起：前面的窗口 Sigma 也贴着顶、和 Theta 那一组的标签左右重叠 → 只显示 Sigma 的标签
+vis() { python3 -c "import json;print([g['visible'] for g in json.load(open('/tmp/windowtabs-state.json'))['groups'] if any(t['title']=='$1' for t in g['tabs'])])"; }
+$B/DummyWin Sigma 150 440 500 300 green &
+sleep 4
+shot 21g-band-two-groups
+say "band overlap, Sigma in front: Sigma bar visible=$(vis Sigma) (want True), Theta bar visible=$(vis Theta) (want False)"
+# 点 Theta 窗口没被挡住的地方，让 Theta 那一组到前面 → 显示 Theta 那一组的标签，收起 Sigma 的
+read WX WY WW WH < <($B/WinCtl frame Theta)
+$B/Mouse click $((WX + WW - 40)) $((WY + 150))
+sleep 2
+shot 21h-band-theta-front
+say "band overlap, Theta in front: Theta bar visible=$(vis Theta) (want True), Sigma bar visible=$(vis Sigma) (want False)"
+pkill -f "DummyWin Sigma"
+sleep 1
 defaults delete com.solomenn.windowtabs testBandIgnoresMouse
 defaults delete com.solomenn.windowtabs testNotch
 defaults delete com.solomenn.windowtabs autoJoin
