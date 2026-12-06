@@ -238,17 +238,56 @@ done
 $B/Mouse click $DX $DY
 sleep 1
 
-# 程序关掉窗口后一直在后台运行，再开新窗口（模拟微信）：新窗口加入正在用的组
-read TX TY < <(python3 ci/state.py tab Theta)
-$B/Mouse click $TX $((TY + 9))
-sleep 1
+# ---------- 日常用法 ----------
+group_of() { python3 -c "import json;print([[t['title'] for t in g['tabs']] for g in json.load(open('/tmp/windowtabs-state.json'))['groups'] if any(t['title']=='$1' for t in g['tabs'])])"; }
+focus_theta() {  # 点 Theta 那一组的 Theta 标签，让它成为正在用的组
+  read TX TY < <(python3 ci/state.py tab Theta)
+  $B/Mouse click $TX $((TY + 9))
+  sleep 1
+}
+# 先关掉盖在 Theta 标签上的访达窗口：点访达标签上的 ×（访达只关窗口、不退出）
+G=$(python3 -c "import json;[print(int(t['x']+t['w']-16),int(t['y']+t['h']/2)) for g in json.load(open('/tmp/windowtabs-state.json'))['groups'] for t in g['tabs'] if t['title']=='Applications' and t['shown']]")
+[ -n "$G" ] && { $B/Mouse hover $G; sleep 0.5; $B/Mouse click $G; sleep 1.5; }
+shot 24a-before-scenarios
+say "scenarios start: Theta group=$(group_of Theta)"
+
+# 情况 1：程序关掉窗口后一直在后台运行，再开新窗口（模拟微信）→ 新窗口加入正在用的组
+focus_theta
 $B/DummyWin Mu 200 200 400 300 red reopen &
 sleep 4
-read TX TY < <(python3 ci/state.py tab Theta)
-$B/Mouse click $TX $((TY + 9))
+focus_theta
 sleep 4
-shot 24-reopen
-say "background app reopens: Mu2 group has $(python3 ci/state.py count Mu2) tabs, Theta group has $(python3 ci/state.py count Theta) tabs (want equal, more than 1)"
+shot 24b-reopen
+say "1 background app reopens: Mu2 in $(group_of Mu2) (want in Theta group)"
+
+# 情况 2：屏幕上已经有窗口的程序再开一个窗口（相当于 ⌘N）→ 新窗口单独成组
+focus_theta
+$B/DummyWin Nu 150 150 400 300 green second &
+sleep 5
+shot 24c-second-window
+say "2 second window of same app: Nu in $(group_of Nu) (want in Theta group), Nu2 in $(group_of Nu2) (want alone)"
+
+# 情况 3：组里的 Alpha 最小化再恢复 → 标签一直在组里
+$B/WinCtl minimize Alpha
+sleep 2
+say "3 minimized: Alpha in $(group_of Alpha) (want still in Theta group)"
+$B/WinCtl restore Alpha
+sleep 2
+say "3 restored: Alpha in $(group_of Alpha), Alpha window $($B/WinCtl frame Alpha), Theta window $($B/WinCtl frame Theta) (want same group, same position and size)"
+
+# 情况 4：放大组里最前面的窗口 → 组里其他窗口跟着变成一样大
+focus_theta
+sleep 3.5
+$B/WinCtl zoom Theta
+sleep 2.5
+shot 24d-zoom
+say "4 zoom Theta: Theta window $($B/WinCtl frame Theta), Beta window $($B/WinCtl frame Beta) (want same)"
+
+# 情况 5：组里的程序直接退出 → 它的标签消失，组里其他窗口不受影响
+BEFORE=$($B/WinCtl frame Beta)
+pkill -f "DummyWin Kappa"
+sleep 2
+say "5 app quit: Kappa tabs=$(python3 ci/state.py count Kappa) (want 0), Theta group=$(group_of Theta), Beta window $($B/WinCtl frame Beta), before $BEFORE (want same)"
 
 cp ~/Library/Logs/WindowTabs.log $S/app.log 2>/dev/null
 exit 0

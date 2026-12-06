@@ -1,5 +1,5 @@
 // 测试用：打开一个带大字标题的彩色窗口
-// 用法：DummyWin 标题 x y 宽 高 颜色 [fixed、shrink 或 reopen]（x、y 是窗口左下角，以主屏幕左下角为原点；颜色是 red / blue / green）
+// 用法：DummyWin 标题 x y 宽 高 颜色 [fixed、shrink、reopen 或 second]（x、y 是窗口左下角，以主屏幕左下角为原点；颜色是 red / blue / green）
 import Cocoa
 
 @main
@@ -37,6 +37,16 @@ enum Main {
             DispatchQueue.main.asyncAfter(deadline: .now() + 3) { w.orderOut(nil) }
             DispatchQueue.main.asyncAfter(deadline: .now() + 6) {
                 let w2 = NSWindow(contentRect: rect, styleMask: style, backing: .buffered, defer: false)
+                w2.title = a[1] + "2"
+                w2.contentView = NSView()
+                w2.makeKeyAndOrderFront(nil)
+                window2 = w2
+            }
+        }
+        // 第 7 个参数写 second 时，3 秒后再开一个标题为"原标题2"的窗口，第一个窗口不关（相当于 ⌘N）
+        if a.count > 7, a[7] == "second" {
+            DispatchQueue.main.asyncAfter(deadline: .now() + 3) {
+                let w2 = NSWindow(contentRect: rect.offsetBy(dx: 60, dy: -60), styleMask: style, backing: .buffered, defer: false)
                 w2.title = a[1] + "2"
                 w2.contentView = NSView()
                 w2.makeKeyAndOrderFront(nil)

@@ -17,3 +17,4 @@ codesign --force --deep -s - --identifier com.solomenn.windowtabs "$APP"
 swiftc -O -parse-as-library ci/DummyWin.swift -o build/DummyWin
 swiftc -O -parse-as-library ci/Mouse.swift -o build/Mouse
 swiftc -O -parse-as-library ci/DockPos.swift -o build/DockPos
+swiftc -O -parse-as-library ci/WinCtl.swift -o build/WinCtl

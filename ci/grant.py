@@ -12,6 +12,7 @@ clients = [
     f"{root}/build/Mouse",
     f"{root}/build/DummyWin",
     f"{root}/build/DockPos",
+    f"{root}/build/WinCtl",
     "/bin/bash",
     "/bin/sh",
     "/usr/sbin/screencapture",
