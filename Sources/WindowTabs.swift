@@ -573,8 +573,17 @@ final class Controller: NSObject {
         roomTries = roomTries.filter { wins[$0.key] != nil }
         customNames = customNames.filter { alive.contains($0.key) }
 
-        // 窗口真的关掉了才从组里删掉；看不到的窗口标签留在原位
-        for g in groups { g.members.removeAll { !alive.contains($0) || lastSeen[$0] == nil } }
+        // 看不到的窗口：
+        //   程序被隐藏了，或者窗口最小化了 → 标签留在组里
+        //   其他情况（窗口真的关掉了；或者像微信那样点红色按钮只是把窗口藏起来、并没销毁）→ 从组里删掉
+        //   例：微信点红色按钮 → 微信的标签从组里去掉 → 之后从程序坞点开微信 → 窗口重新出来，按新程序的规则加入正在用的组
+        for g in groups {
+            g.members.removeAll { id in
+                if wins[id] != nil { return false }
+                guard alive.contains(id), let w = lastSeen[id] else { return true }
+                return !keepsTab(w)
+            }
+        }
         for g in groups where g.members.isEmpty { g.panel.orderOut(nil) }
         groups.removeAll { $0.members.isEmpty }
 
@@ -911,10 +920,23 @@ final class Controller: NSObject {
 
     // 点标签：这个标签的窗口提到最前面，成为 active；窗口都不挪位置
     func focus(_ id: CGWindowID) {
-        // 这个标签的窗口现在看不到（它的程序被隐藏了）：先把程序显示出来，0.3 秒后再把窗口提到最前
+        // 这个标签的窗口现在看不到：
+        //   程序被隐藏了 → 把程序显示出来
+        //   窗口最小化了 → 把窗口还原
+        //   0.3 秒后再把窗口提到最前
         if wins[id] == nil, let w = lastSeen[id], let app = NSRunningApplication(processIdentifier: w.pid) {
-            log("unhide \(app.localizedName ?? "")")
-            app.unhide()
+            log("bring back \(app.localizedName ?? "") hidden=\(app.isHidden)")
+            if app.isHidden { app.unhide() }
+            var value: CFTypeRef?
+            if AXUIElementCopyAttributeValue(AXUIElementCreateApplication(w.pid), kAXWindowsAttribute as CFString, &value) == .success,
+               let list = value as? [AXUIElement] {
+                for e in list {
+                    var wid: CGWindowID = 0
+                    if _AXUIElementGetWindow(e, &wid) == .success, wid == id {
+                        AXUIElementSetAttributeValue(e, kAXMinimizedAttribute as CFString, kCFBooleanFalse)
+                    }
+                }
+            }
             DispatchQueue.main.asyncAfter(deadline: .now() + 0.3) { [weak self] in
                 self?.tick()
                 self?.focus(id)
@@ -1011,6 +1033,24 @@ final class Controller: NSObject {
         var v: CFTypeRef?
         guard AXUIElementCopyAttributeValue(e, "AXFullScreen" as CFString, &v) == .success else { return false }
         return (v as? Bool) ?? false
+    }
+
+    // 看不到的窗口要不要留着标签：程序被隐藏了，或者窗口最小化了
+    func keepsTab(_ w: Win) -> Bool {
+        guard let app = NSRunningApplication(processIdentifier: w.pid) else { return false }
+        if app.isHidden { return true }
+        var value: CFTypeRef?
+        guard AXUIElementCopyAttributeValue(AXUIElementCreateApplication(w.pid), kAXWindowsAttribute as CFString, &value) == .success,
+              let list = value as? [AXUIElement] else { return false }
+        for e in list {
+            var id: CGWindowID = 0
+            if _AXUIElementGetWindow(e, &id) == .success, id == w.id {
+                var m: CFTypeRef?
+                AXUIElementCopyAttributeValue(e, kAXMinimizedAttribute as CFString, &m)
+                return (m as? Bool) ?? false
+            }
+        }
+        return false
     }
 
     // 所有还存在的普通窗口的编号，包括屏幕上看不到的

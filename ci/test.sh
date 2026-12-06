@@ -289,7 +289,7 @@ sleep 4
 focus_theta
 sleep 4
 shot 24b-reopen
-say "1 background app reopens: Mu2 in $(group_of Mu2) (want in Theta group)"
+say "1 background app reopens: Mu2 in $(group_of Mu2) (want in Theta group, and no Mu tab left over from the closed window)"
 
 # 情况 2：屏幕上已经有窗口的程序再开一个窗口（相当于 ⌘N）→ 新窗口单独成组
 focus_theta
@@ -305,6 +305,15 @@ say "3 minimized: Alpha in $(group_of Alpha) (want still in Theta group)"
 $B/WinCtl restore Alpha
 sleep 2
 say "3 restored: Alpha in $(group_of Alpha), Alpha window $($B/WinCtl frame Alpha), Theta window $($B/WinCtl frame Theta) (want same group, same position and size)"
+
+# 情况 3b：点最小化窗口的标签 → 窗口还原，到最前面
+$B/WinCtl minimize Alpha
+sleep 2
+read TX TY < <(python3 ci/state.py tab Theta)
+G=$(python3 -c "import json;[print(int(t['x']+t['w']/2),int(t['y']+t['h']/2)) for g in json.load(open('/tmp/windowtabs-state.json'))['groups'] for t in g['tabs'] if t['title']=='Alpha']")
+$B/Mouse click $G
+sleep 2
+say "3b click tab of minimized Alpha: Alpha shown=$(python3 -c "import json;print([t['shown'] for g in json.load(open('/tmp/windowtabs-state.json'))['groups'] for t in g['tabs'] if t['title']=='Alpha'])") (want True)"
 
 # 情况 4：双击组里最前面那个窗口的标题栏放大 → 组里其他窗口跟着变成一样大
 focus_theta
