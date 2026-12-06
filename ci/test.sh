@@ -238,5 +238,17 @@ done
 $B/Mouse click $DX $DY
 sleep 1
 
+# 程序关掉窗口后一直在后台运行，再开新窗口（模拟微信）：新窗口加入正在用的组
+read TX TY < <(python3 ci/state.py tab Theta)
+$B/Mouse click $TX $((TY + 9))
+sleep 1
+$B/DummyWin Mu 200 200 400 300 red reopen &
+sleep 4
+read TX TY < <(python3 ci/state.py tab Theta)
+$B/Mouse click $TX $((TY + 9))
+sleep 4
+shot 24-reopen
+say "background app reopens: Mu2 group has $(python3 ci/state.py count Mu2) tabs, Theta group has $(python3 ci/state.py count Theta) tabs (want equal, more than 1)"
+
 cp ~/Library/Logs/WindowTabs.log $S/app.log 2>/dev/null
 exit 0

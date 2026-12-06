@@ -539,7 +539,7 @@ final class Controller: NSObject {
         groups.removeAll { $0.members.isEmpty }
 
         // 新出现的窗口：
-        //   它的程序是 WindowTabs 启动之后才启动的、之前一个窗口都没有，不是访达、系统设置这类系统程序，
+        //   它的程序原本在屏幕上一个窗口都没有（刚启动，或者一直在后台运行、刚被点开），不是访达、系统设置这类系统程序，
         //   窗口能改大小，开关打开着，并且用户最后用的组至少有 2 个标签？
         //     是 → 加入那个组：挪到组的位置、变成一样大，成为 active
         //     否 → 单独成组
@@ -548,11 +548,18 @@ final class Controller: NSObject {
         for id in wins.keys.sorted() where !known.contains(id) {
             guard let w = wins[id] else { continue }
             rescueIfHidden(w)
-            let newApp = !firstTick && !seenPids.contains(w.pid) && isNewlyLaunched(w.pid)
-            if newApp, autoJoin, ax.isResizable(w), let g = currentGroup, groups.contains(where: { $0 === g }), g.members.count >= 2 {
+            let appHadWindows = wins.values.contains { $0.pid == w.pid && known.contains($0.id) }
+            let newApp = !firstTick && !appHadWindows && allowedToAutoJoin(w.pid)
+            let resizable = ax.isResizable(w)
+            let g = currentGroup.flatMap { cg in groups.contains(where: { $0 === cg }) ? cg : nil }
+            if newApp, autoJoin, resizable, let g, g.members.count >= 2 {
                 log("new app joins \(title(id)) -> \(g.active.map { title($0) } ?? "")")
                 join(id, to: g)
             } else {
+                if !firstTick {
+                    log("new window \(title(id)) stays alone: appHadWindows=\(appHadWindows) allowed=\(allowedToAutoJoin(w.pid)) " +
+                        "autoJoin=\(autoJoin) resizable=\(resizable) currentGroupTabs=\(g?.members.count ?? 0)")
+                }
                 groups.append(makeGroup([id]))
             }
         }
@@ -1001,14 +1008,12 @@ final class Controller: NSObject {
         "com.apple.finder", "com.apple.systempreferences", "com.apple.SystemPreferences",
         "com.apple.ActivityMonitor", "com.apple.Preview", "com.apple.archiveutility",
     ]
-    let appStart = Date()
 
-    // 这个程序是不是 WindowTabs 启动之后才启动的，并且不在上面的名单里
-    func isNewlyLaunched(_ pid: pid_t) -> Bool {
+    // 这个程序可不可以自动加入组：不在上面的名单里
+    func allowedToAutoJoin(_ pid: pid_t) -> Bool {
         guard let app = NSRunningApplication(processIdentifier: pid) else { return false }
         if let id = app.bundleIdentifier, Controller.neverAutoJoin.contains(id) { return false }
-        guard let launched = app.launchDate else { return true }
-        return launched > appStart
+        return true
     }
 
     // 窗口 id 加入组 g：挪到组的位置、变成一样大，提到最前，成为 active

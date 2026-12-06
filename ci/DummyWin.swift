@@ -1,11 +1,12 @@
 // 测试用：打开一个带大字标题的彩色窗口
-// 用法：DummyWin 标题 x y 宽 高 颜色 [fixed 或 shrink]（x、y 是窗口左下角，以主屏幕左下角为原点；颜色是 red / blue / green）
+// 用法：DummyWin 标题 x y 宽 高 颜色 [fixed、shrink 或 reopen]（x、y 是窗口左下角，以主屏幕左下角为原点；颜色是 red / blue / green）
 import Cocoa
 
 @main
 @MainActor
 enum Main {
     static var window: NSWindow?
+    static var window2: NSWindow?
 
     static func main() {
         let a = CommandLine.arguments
@@ -31,6 +32,17 @@ enum Main {
         w.setFrame(w.frameRect(forContentRect: rect), display: true)
         w.makeKeyAndOrderFront(nil)
         window = w
+        // 第 7 个参数写 reopen 时，3 秒后关掉这个窗口（程序继续在后台运行），6 秒后再开一个标题为"原标题2"的新窗口
+        if a.count > 7, a[7] == "reopen" {
+            DispatchQueue.main.asyncAfter(deadline: .now() + 3) { w.orderOut(nil) }
+            DispatchQueue.main.asyncAfter(deadline: .now() + 6) {
+                let w2 = NSWindow(contentRect: rect, styleMask: style, backing: .buffered, defer: false)
+                w2.title = a[1] + "2"
+                w2.contentView = NSView()
+                w2.makeKeyAndOrderFront(nil)
+                window2 = w2
+            }
+        }
         // 第 7 个参数写 shrink 时，窗口打开 1 秒后自己改小（模拟小红书这类启动时自己调窗口大小的程序）
         if a.count > 7, a[7] == "shrink" {
             DispatchQueue.main.asyncAfter(deadline: .now() + 1) {
