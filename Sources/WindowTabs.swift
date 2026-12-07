@@ -783,6 +783,15 @@ final class Controller: NSObject {
             return
         }
         var f = front.frame
+        // 组里不止一个窗口，并且这个窗口刚加入组（3 秒内）或刚点了它的标签（0.6 秒内）？
+        //   是 → 它正被挪到组的位置、变成组的大小，系统窗口列表里还是它原来的位置和大小
+        //        → 按组的位置和大小来算（大小固定的窗口只用组的位置），下面挪窗口、改组的位置都从组的样子出发，组的大小不跟着新窗口变
+        //   否 → 用窗口现在的位置和大小
+        //   例：组是用户调好的 (153, 41, 1147, 816)，新打开的程序窗口贴着屏幕顶边、大小 (150, 0, 500, 332)
+        //       → 新窗口变成 (153, 41, 1147, 816)，组不变
+        if g.members.count > 1, let gf = g.frame, Date() < g.settleUntil || Date() < g.quietUntil {
+            f = ax.isResizable(front) ? gf : CGRect(origin: gf.origin, size: f.size)
+        }
         let band = notchBand(of: f)
         let barTop = band?.top ?? visibleTop(of: f)
         let lowestTop = max(barTop + tabHeight, band?.bottom ?? 0)   // 窗口顶边最高能到哪

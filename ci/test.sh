@@ -412,6 +412,17 @@ sleep 1.5
 shot 24i-back-window-raised
 say "8 Beta raised: Beta window $($B/WinCtl frame Beta), tab bar at $(python3 -c "import json;print([g['panel'] for g in json.load(open('/tmp/windowtabs-state.json'))['groups'] if g['active']=='Beta'])") (want bar x = Beta window x + 6)"
 
+# 情况 9：组的大小是用户调好的，新程序的窗口贴着屏幕顶边、大小不同 → 新窗口变成组的位置和大小，组不变
+focus_theta
+sleep 1
+BEFORE=$($B/WinCtl frame Theta)
+$B/DummyWin Rho 150 440 500 300 green &
+sleep 5
+shot 24j-new-window-fits-group
+say "9 new app at screen top: Rho window $($B/WinCtl frame Rho), Theta window $($B/WinCtl frame Theta), before $BEFORE (want all three same)"
+pkill -f "DummyWin Rho"
+sleep 1
+
 # 情况 5：组里的程序直接退出 → 它的标签消失，组里其他窗口不受影响
 BEFORE=$($B/WinCtl frame Beta)
 pkill -f "DummyWin Kappa"
