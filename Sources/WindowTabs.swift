@@ -576,7 +576,7 @@ final class Controller: NSObject {
         ax.keepOnly(Set(wins.keys))
         roomTries = roomTries.filter { wins[$0.key] != nil }
         roomSetAt = roomSetAt.filter { wins[$0.key] != nil }
-        roomHeld = roomHeld.filter { wins[$0.key] != nil }
+        roomHeld = roomHeld.filter { wins[$0] != nil }
         aligned = aligned.filter { wins[$0.key] != nil }
         snapTries = snapTries.filter { wins[$0.key] != nil }
         customNames = customNames.filter { alive.contains($0.key) }
