@@ -399,6 +399,14 @@ $B/DummyWin Xi 200 200 500 400 red shrinklate &
 sleep 12
 say "7 app shrinks itself later: Xi window $($B/WinCtl frame Xi), Beta window $($B/WinCtl frame Beta), Theta window $($B/WinCtl frame Theta) (want Beta and Theta unchanged, not 320 220)"
 
+# 情况 7b：程序每 0.3 秒把自己的窗口摆回屏幕左上角 y = 0（模拟"椅子上有猫"）→ WindowTabs 最多把它往下挪一次，窗口不一直变矮
+$B/DummyWin Cat 200 200 400 500 red bounce &
+sleep 10
+shot 7b-bounce
+say "7b app bounces its window back to the top: make room Cat $(grep -c 'make room Cat' ~/Library/Logs/WindowTabs.log) times (want 1), stopped $(grep -c 'stop making room Cat' ~/Library/Logs/WindowTabs.log) times (want 1), Cat window $($B/WinCtl frame Cat) (want height about 500 minus one move, not shrinking)"
+pkill -f "DummyWin Cat"
+sleep 1
+
 # 情况 8：组里后面的窗口 Beta 被挪到 x = 0、变大（模拟 Chromium 窗口被双击放大后又退到后面）→ Beta 被摆回组的位置
 focus_theta
 sleep 1

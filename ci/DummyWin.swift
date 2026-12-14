@@ -1,5 +1,5 @@
 // 测试用：打开一个带大字标题的彩色窗口
-// 用法：DummyWin 标题 x y 宽 高 颜色 [fixed、shrink、reopen、second 或 hideandwait]（x、y 是窗口左下角，以主屏幕左下角为原点；颜色是 red / blue / green）
+// 用法：DummyWin 标题 x y 宽 高 颜色 [fixed、shrink、reopen、second、hideandwait 或 bounce]（x、y 是窗口左下角，以主屏幕左下角为原点；颜色是 red / blue / green）
 import Cocoa
 
 @main
@@ -19,7 +19,7 @@ enum Main {
         // 第 7 个参数写 fixed 时，窗口大小固定、不能缩放（模拟系统设置）
         var style: NSWindow.StyleMask = [.titled, .closable, .resizable, .miniaturizable]
         if a.count > 7, a[7] == "fixed" { style.remove(.resizable) }
-        let w = NSWindow(contentRect: rect, styleMask: style,
+        let w = Bouncy(contentRect: rect, styleMask: style,
                          backing: .buffered, defer: false)
         w.title = a[1]
         let colors: [String: NSColor] = ["red": .systemRed, "blue": .systemBlue, "green": .systemGreen]
@@ -70,6 +70,19 @@ enum Main {
                 w.setFrame(f, display: true)
             }
         }
+        // 第 7 个参数写 bounce 时，每 0.3 秒检查一次：窗口顶边不在屏幕顶边 → 把窗口摆回屏幕左上角，大小不变
+        // （模拟 PlayCover 包的 iOS 程序"椅子上有猫"，不让别人挪它的窗口）
+        if a.count > 7, a[7] == "bounce" {
+            Timer.scheduledTimer(withTimeInterval: 0.3, repeats: true) { _ in
+                MainActor.assumeIsolated {
+                    guard let s = NSScreen.screens.first else { return }
+                    var f = w.frame
+                    if abs(f.maxY - s.frame.maxY) < 1 && f.minX == 0 { return }
+                    f.origin = NSPoint(x: 0, y: s.frame.maxY - f.height)
+                    w.setFrame(f, display: true)
+                }
+            }
+        }
         app.activate(ignoringOtherApps: true)
         app.run()
     }
@@ -87,5 +100,13 @@ final class Reopen: NSObject, NSApplicationDelegate {
         if CommandLine.arguments.count > 7, CommandLine.arguments[7] == "noreopen" { return false }
         if let w = Main.reopenWindow, !w.isVisible { w.makeKeyAndOrderFront(nil) }
         return true
+    }
+}
+
+// bounce 模式下，系统不把窗口限制在菜单栏下面，窗口顶边能摆到屏幕顶边 y = 0（和"椅子上有猫"一样）
+final class Bouncy: NSWindow {
+    override func constrainFrameRect(_ frameRect: NSRect, to screen: NSScreen?) -> NSRect {
+        if CommandLine.arguments.count > 7, CommandLine.arguments[7] == "bounce" { return frameRect }
+        return super.constrainFrameRect(frameRect, to: screen)
     }
 }

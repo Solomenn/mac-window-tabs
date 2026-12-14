@@ -477,6 +477,8 @@ final class Controller: NSObject {
     var titles: [CGWindowID: (String, Date)] = [:]
     var lastSeen: [CGWindowID: Win] = [:]   // 每个窗口最后一次出现在屏幕上时的样子；程序被隐藏后靠它找回进程号
     var roomTries: [CGWindowID: Int] = [:]   // 每个窗口被往下挪过几次
+    var roomSetAt: [CGWindowID: Date] = [:]  // 每个窗口最近一次被往下挪的时间
+    var roomHeld: Set<CGWindowID> = []       // 被往下挪之后，tick() 看到过窗口真的停在了挪到的位置上
     var snapTries: [CGWindowID: Int] = [:]   // 每个窗口被往上挪到贴着刘海那一条下沿过几次
     var customNames: [CGWindowID: String] = [:]   // 用户在右键菜单里给标签改的名字
     var lastState = ""
@@ -573,6 +575,8 @@ final class Controller: NSObject {
         lastSeen = lastSeen.filter { alive.contains($0.key) }
         ax.keepOnly(Set(wins.keys))
         roomTries = roomTries.filter { wins[$0.key] != nil }
+        roomSetAt = roomSetAt.filter { wins[$0.key] != nil }
+        roomHeld = roomHeld.filter { wins[$0.key] != nil }
         aligned = aligned.filter { wins[$0.key] != nil }
         snapTries = snapTries.filter { wins[$0.key] != nil }
         customNames = customNames.filter { alive.contains($0.key) }
@@ -771,6 +775,7 @@ final class Controller: NSObject {
     //     放得下 → 标签栏放在窗口上方
     //     放不下，且这个窗口被挪过不到 3 次 → 把窗口往下挪到刚好放得下，高度减少同样多；下一次 tick() 再放标签栏
     //     放不下，且已经挪过 3 次（例如全屏窗口挪不动） → 不显示标签栏
+    //     放不下，且挪下去 3 秒内程序自己又把窗口弹回顶上（例如"椅子上有猫"） → 不再挪，不显示标签栏
     //   标签栏碰到刘海时，碰到的标签和后面的标签跳到刘海右边接着排
     //   例：菜单栏显示着，Edge 顶边贴着菜单栏下沿（y = 25）→ Edge 被挪到 y = 51 → 标签栏在 y = 25 到 51
     //   例：刘海那一条高 38、菜单栏自动隐藏，Edge 顶边在 y = 0 → Edge 被挪到 y = 38 → 标签栏在 y = 12 到 38，在刘海那一条里
@@ -817,11 +822,33 @@ final class Controller: NSObject {
         } else if let b = band, abs(f.minY - b.bottom) <= 1 {
             snapTries[front.id] = 0
         }
+        // 窗口被往下挪过以后，程序自己又把它弹回顶上？（例如 PlayCover 包的 iOS 程序"椅子上有猫"，
+        //   每次都把窗口摆回 y = 0，只保留当前高度）
+        //   每次挪都会让窗口变矮，不停下来窗口就一直变矮、标签栏一直闪，所以：
+        //   挪完 3 秒内，tick() 先看到窗口停在挪到的位置上，然后又看到它顶到上面 → 认定程序不让挪，
+        //     不再挪这个窗口（"最多试 3 次"直接用完），不显示标签栏
+        //   挪完 3 秒内，窗口一直停在挪到的位置上 → 照常执行，不清零"挪过几次"
+        //   挪完超过 3 秒，tick() 看到窗口有空位 → "挪过几次"清零（以后用户再把它拖到顶上，还会再挪）
+        //   例：猫的窗口顶边 y = 0、高 778 → WindowTabs 把它挪到 y = 32、高 746 → 猫又把它摆回 y = 0、高 746
+        //       → WindowTabs 不再挪，窗口停在 y = 0、高 746，只矮了一次
+        let justMoved = roomSetAt[front.id].map { Date().timeIntervalSince($0) < 3 } ?? false
         if f.minY >= lowestTop - 1 {
             // 只在 0.1 秒一次的 tick() 看到窗口有空位时才清零；每秒 60 次的 fastTick() 读到的位置可能比系统窗口列表新，
             // 两边一会儿说有空位、一会儿说没有，会让"最多试 3 次"失效
-            if !fromFast { roomTries[front.id] = 0 }
+            if !fromFast {
+                if justMoved {
+                    roomHeld.insert(front.id)
+                } else {
+                    roomTries[front.id] = 0
+                    roomHeld.remove(front.id)
+                }
+            }
         } else {
+            if justMoved, roomHeld.contains(front.id) {
+                log("window bounced back, stop making room \(title(front.id)) \(f)")
+                roomTries[front.id] = 3
+                roomHeld.remove(front.id)
+            }
             let tries = roomTries[front.id, default: 0]
             g.panel.orderOut(nil)
             g.lastOrder = nil
@@ -832,6 +859,8 @@ final class Controller: NSObject {
             if f.maxY < 60 || f.minY > primaryHeight() - 60 { return }
             if tries < 3, let e = ax.element(front) {
                 roomTries[front.id] = tries + 1
+                roomSetAt[front.id] = Date()
+                roomHeld.remove(front.id)
                 let moved = CGRect(x: f.minX, y: lowestTop, width: f.width, height: max(100, f.maxY - lowestTop))
                 log("make room \(title(front.id)) \(f) -> \(moved)")
                 axSetFrame(e, moved)
