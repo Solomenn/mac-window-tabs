@@ -1391,24 +1391,54 @@ final class Controller: NSObject {
         log("noAutoJoin = \(list)")
     }
 
+    // 衍生窗口不挂标签的程序（按程序的编号记住）：用户在菜单栏"衍生窗口不挂标签的程序"里增删；第一次运行时名单是空的
+    var noTabDerived: [String] {
+        get { UserDefaults.standard.stringArray(forKey: "noTabDerived") ?? [] }
+        set { UserDefaults.standard.set(newValue, forKey: "noTabDerived") }
+    }
+
+    func toggleNoTabDerived(_ bundleID: String) {
+        var list = noTabDerived
+        if let i = list.firstIndex(of: bundleID) { list.remove(at: i) } else { list.append(bundleID) }
+        noTabDerived = list
+        log("noTabDerived = \(list)")
+    }
+
     var bundleOf: [pid_t: String] = [:]   // 每个进程号对应的程序编号（例如 com.apple.finder）；进程活着时不会变
 
-    // 屏幕上的窗口里，哪些属于"不自动加入组的程序"名单里的程序：这些窗口不挂标签、不进任何组
-    //   例：名单里有访达 → 打开"应用程序"文件夹，这个访达窗口头顶没有标签，也不会加入正在用的组
+    // 进程号 pid 的程序编号；没有编号的程序返回空字符串
+    func bundle(_ pid: pid_t) -> String {
+        if let b = bundleOf[pid] { return b }
+        let id = NSRunningApplication(processIdentifier: pid)?.bundleIdentifier ?? ""
+        bundleOf[pid] = id
+        return id
+    }
+
+    // 屏幕上的窗口里，哪些不挂标签、不进任何组：
+    //   1. 窗口的程序在"不自动加入组的程序"名单里？
+    //      是 → 不挂标签
+    //      例：名单里有访达 → 打开"应用程序"文件夹，这个访达窗口头顶没有标签，也不会加入正在用的组
+    //   2. 窗口的程序在"衍生窗口不挂标签的程序"名单里，并且这个窗口不是这个程序最早打开、还没关的那个窗口？
+    //      是 → 不挂标签
+    //      否 → 照常挂标签
+    //      最早打开的窗口 = 窗口编号最小的那个（系统给后打开的窗口的编号更大）；只在 WindowTabs 在屏幕上见过、还没关的窗口里比，
+    //      所以被藏起来、最小化的主窗口仍然算最早打开的那个
+    //      例：名单里有微信 → 微信主窗口照常挂标签 → 在微信里点开一张图片 → 图片窗口头顶没有标签，也不加入任何组
+    //          → 把微信主窗口关掉（真的关掉，不是藏起来）→ 图片窗口成了最早打开的窗口，挂上标签
     func tablessWindows() -> Set<CGWindowID> {
         let list = Set(noAutoJoin)
-        let pids = Set(wins.values.map { $0.pid })
+        let derivedList = Set(noTabDerived)
+        let pids = Set(wins.values.map { $0.pid }).union(lastSeen.values.map { $0.pid })
         bundleOf = bundleOf.filter { pids.contains($0.key) }
         var out: Set<CGWindowID> = []
         for w in wins.values {
-            let id: String
-            if let b = bundleOf[w.pid] {
-                id = b
-            } else {
-                id = NSRunningApplication(processIdentifier: w.pid)?.bundleIdentifier ?? ""
-                bundleOf[w.pid] = id
-            }
+            let id = bundle(w.pid)
             if list.contains(id) || id == "com.apple.SystemPreferences" && list.contains("com.apple.systempreferences") { out.insert(w.id) }
+        }
+        var first: [pid_t: CGWindowID] = [:]   // 名单里每个程序最早打开、还没关的窗口
+        for w in lastSeen.values where derivedList.contains(bundle(w.pid)) { first[w.pid] = min(first[w.pid] ?? w.id, w.id) }
+        for w in wins.values {
+            if let f = first[w.pid], w.id != f { out.insert(w.id) }
         }
         return out
     }
@@ -1578,16 +1608,26 @@ final class Controller: NSObject {
 @MainActor
 final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     var listMenu: NSMenu?
+    var derivedMenu: NSMenu?
 
-    // 每次打开"不自动加入组的程序"时重新列一遍：
-    //   上面：已经在列表里的程序，打勾；点一下就从列表里去掉
-    //   中间：正在运行、不在列表里的程序；点一下加进列表
-    //   最下面："选择其他程序…"，在"应用程序"文件夹里挑一个加进列表
+    // 每次打开"不自动加入组的程序"或"衍生窗口不挂标签的程序"时，按对应的名单重新列一遍
     func menuNeedsUpdate(_ menu: NSMenu) {
-        guard menu === listMenu else { return }
+        let c = controller
+        if menu === listMenu {
+            fill(menu, list: c.noAutoJoin) { c.toggleNoAutoJoin($0) }
+        } else if menu === derivedMenu {
+            fill(menu, list: c.noTabDerived) { c.toggleNoTabDerived($0) }
+        }
+    }
+
+    // 把名单 list 列进菜单 menu：
+    //   上面：已经在名单里的程序，打勾；点一下就从名单里去掉
+    //   中间：正在运行、不在名单里的程序；点一下加进名单
+    //   最下面："选择其他程序…"，在"应用程序"文件夹里挑一个加进名单
+    // 点了哪个程序，就用这个程序的编号调用 toggle
+    func fill(_ menu: NSMenu, list: [String], toggle: @escaping (String) -> Void) {
         menu.removeAllItems()
         menu.autoenablesItems = false
-        let c = controller
         func name(_ id: String) -> String {
             if let url = NSWorkspace.shared.urlForApplication(withBundleIdentifier: id) {
                 return FileManager.default.displayName(atPath: url.path).replacingOccurrences(of: ".app", with: "")
@@ -1600,8 +1640,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
             img.size = NSSize(width: 16, height: 16)
             return img
         }
-        for id in c.noAutoJoin {
-            let item = ActionItem.make(name(id)) { c.toggleNoAutoJoin(id) }
+        for id in list {
+            let item = ActionItem.make(name(id)) { toggle(id) }
             item.state = .on
             item.image = icon(id)
             menu.addItem(item)
@@ -1611,11 +1651,11 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         header.isEnabled = false
         menu.addItem(header)
         let running = NSWorkspace.shared.runningApplications
-            .filter { $0.activationPolicy == .regular && $0.bundleIdentifier != nil && !c.noAutoJoin.contains($0.bundleIdentifier!) }
+            .filter { $0.activationPolicy == .regular && $0.bundleIdentifier != nil && !list.contains($0.bundleIdentifier!) }
             .sorted { ($0.localizedName ?? "") < ($1.localizedName ?? "") }
         for app in running {
             let id = app.bundleIdentifier!
-            let item = ActionItem.make(app.localizedName ?? id) { c.toggleNoAutoJoin(id) }
+            let item = ActionItem.make(app.localizedName ?? id) { toggle(id) }
             if let img = app.icon?.copy() as? NSImage { img.size = NSSize(width: 16, height: 16); item.image = img }
             menu.addItem(item)
         }
@@ -1629,7 +1669,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
             panel.prompt = "加进列表"
             if panel.runModal() == .OK {
                 for url in panel.urls {
-                    if let id = Bundle(url: url)?.bundleIdentifier, !c.noAutoJoin.contains(id) { c.toggleNoAutoJoin(id) }
+                    if let id = Bundle(url: url)?.bundleIdentifier, !list.contains(id) { toggle(id) }
                 }
             }
         })
@@ -1678,6 +1718,12 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         listItem.submenu = sub
         menu.addItem(listItem)
         listMenu = sub
+        let derivedItem = NSMenuItem(title: "衍生窗口不挂标签的程序", action: nil, keyEquivalent: "")
+        let derivedSub = NSMenu()
+        derivedSub.delegate = self
+        derivedItem.submenu = derivedSub
+        menu.addItem(derivedItem)
+        derivedMenu = derivedSub
         menu.addItem(.separator())
         menu.addItem(withTitle: "退出 WindowTabs", action: #selector(NSApplication.terminate(_:)), keyEquivalent: "q")
         item.menu = menu
