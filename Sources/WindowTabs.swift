@@ -488,6 +488,8 @@ final class Controller: NSObject {
     var fastTimer: Timer?
     weak var currentGroup: Group?           // 用户最后用过的窗口所在的组；fastTick() 每秒 60 次更新
     var seenPids: Set<pid_t> = []           // 出现过窗口的程序的进程号
+    var shownLastTick: Set<CGWindowID> = []   // 上一次 tick() 时屏幕上看得到的窗口
+    var minimizedFrom: [CGWindowID: (group: Group, index: Int)] = [:]   // 点黄色按钮最小化、被拿出组的窗口：原来在哪一组、排第几个（从 0 数）
     var firstTick = true                    // 程序刚启动、第一次 tick() 时为 true；这时屏幕上已有的窗口都不算新程序
     var quitOnTabClose: Bool {              // 菜单栏里"点标签上的 × 时退出程序"的开关，默认打开
         get { UserDefaults.standard.object(forKey: "quitOnTabClose") as? Bool ?? true }
@@ -581,10 +583,41 @@ final class Controller: NSObject {
         snapTries = snapTries.filter { wins[$0.key] != nil }
         customNames = customNames.filter { alive.contains($0.key) }
 
-        // 窗口真的销毁了才从组里删掉；看不到的窗口（程序被隐藏、最小化、在别的桌面或全屏里、像微信那样点红色按钮只藏起来）标签留在原位
+        // 组里的窗口上次 tick() 还看得到、这次看不到了，并且是被最小化了（点了黄色按钮）？
+        //   是 → 从组里拿出来，标签从标签栏上消失；记下它原来在哪一组、排第几个
+        //   否 → 不动
+        //   例：组里是 Theta、Alpha、Beta，点 Alpha 的黄色按钮 → 标签栏只剩 Theta、Beta
+        for g in groups {
+            for (i, m) in g.members.enumerated() where shownLastTick.contains(m) && wins[m] == nil && alive.contains(m) {
+                guard let w = lastSeen[m], isMinimized(w) else { continue }
+                log("minimized \(title(m)), tab leaves group")
+                minimizedFrom[m] = (g, i)
+            }
+            g.members.removeAll { minimizedFrom[$0] != nil }
+        }
+        minimizedFrom = minimizedFrom.filter { alive.contains($0.key) }
+
+        // 窗口真的销毁了才从组里删掉；看不到的窗口（程序被隐藏、在别的桌面或全屏里、像微信那样点红色按钮只藏起来）标签留在原位
         // "不自动加入组的程序"名单里的程序：它们的窗口不挂标签，已经在组里的也拿出来
         let tabless = tablessWindows()
         for g in groups { g.members.removeAll { !alive.contains($0) || lastSeen[$0] == nil || tabless.contains($0) } }
+
+        // 被拿出组的最小化窗口又出现在屏幕上了（恢复了）：
+        //   原来的组还在？
+        //     是 → 放回原来的位置（排第几个不变），挪到组的位置、变成和组一样大，成为 active
+        //     否 → 单独成组（不自动加入别的组）
+        //   例：Alpha 最小化 → 标签栏只剩 Theta、Beta → 在程序坞里点开 Alpha → 标签栏变回 Theta、Alpha、Beta，Alpha 在 Theta 的位置
+        for (id, from) in minimizedFrom where wins[id] != nil {
+            minimizedFrom[id] = nil
+            if tabless.contains(id) { continue }
+            if groups.contains(where: { $0 === from.group }), !from.group.members.isEmpty {
+                log("restored \(title(id)), back to group at \(from.index)")
+                rejoin(id, to: from.group, at: from.index)
+            } else {
+                log("restored \(title(id)), its group is gone, stays alone")
+                groups.append(makeGroup([id]))
+            }
+        }
         for g in groups where g.members.isEmpty { g.panel.orderOut(nil) }
         groups.removeAll { $0.members.isEmpty }
 
@@ -616,6 +649,7 @@ final class Controller: NSObject {
             }
         }
         seenPids.formUnion(wins.values.map { $0.pid })
+        shownLastTick = Set(wins.keys)
         firstTick = false
 
         for g in groups { update(g) }
@@ -1183,6 +1217,11 @@ final class Controller: NSObject {
     func keepsTab(_ w: Win) -> Bool {
         guard let app = NSRunningApplication(processIdentifier: w.pid) else { return false }
         if app.isHidden { return true }
+        return isMinimized(w)
+    }
+
+    // 窗口 w 是不是最小化了（点了黄色按钮）
+    func isMinimized(_ w: Win) -> Bool {
         var value: CFTypeRef?
         guard AXUIElementCopyAttributeValue(AXUIElementCreateApplication(w.pid), kAXWindowsAttribute as CFString, &value) == .success,
               let list = value as? [AXUIElement] else { return false }
@@ -1466,6 +1505,16 @@ final class Controller: NSObject {
         g.quietUntil = Date().addingTimeInterval(0.6)
         g.settleUntil = Date().addingTimeInterval(3)
         axRaise(e, pid: w.pid)
+    }
+
+    // 最小化后又恢复的窗口 id 放回组 g，排在第 index 个（从 0 数；组里窗口变少了就排最后）：
+    // 挪到组的位置、变成一样大，成为 active；窗口刚恢复，已经在最前面，不用再提
+    func rejoin(_ id: CGWindowID, to g: Group, at index: Int) {
+        guard let w = wins[id] else { return }
+        g.members.insert(id, at: min(index, g.members.count))
+        if let f = g.frame, !same(w.frame, f, sizeToo: ax.isResizable(w)), let e = ax.element(w) { axSetFrame(e, f) }
+        g.active = id
+        g.quietUntil = Date().addingTimeInterval(0.6)
     }
 
     // 关闭这些窗口：按每个窗口自己的关闭按钮

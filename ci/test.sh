@@ -358,22 +358,16 @@ sleep 2
 shot 24g-dock-restore
 say "2d dock click on app with only a minimized window: Psi window $($B/WinCtl frame Psi), shown=$(python3 -c "import json;print([t['shown'] for g in json.load(open('/tmp/windowtabs-state.json'))['groups'] for t in g['tabs'] if t['title']=='Psi'])") (want True)"
 
-# 情况 3：组里的 Alpha 最小化再恢复 → 标签一直在组里
+# 情况 3：点组里 Alpha 的黄色按钮最小化 → Alpha 的标签从 Theta 那一组消失 → 恢复 Alpha → 标签回到原来的位置，窗口和 Theta 一样位置、一样大
+BEFORE=$(group_of Theta)
 $B/WinCtl minimize Alpha
 sleep 2
-say "3 minimized: Alpha in $(group_of Alpha) (want still in Theta group)"
+shot 24c3-minimized
+say "3 minimized: Alpha tabs=$(python3 ci/state.py count Alpha) (want 0), Theta group=$(group_of Theta) (want before without Alpha; before $BEFORE)"
 $B/WinCtl restore Alpha
 sleep 2
-say "3 restored: Alpha in $(group_of Alpha), Alpha window $($B/WinCtl frame Alpha), Theta window $($B/WinCtl frame Theta) (want same group, same position and size)"
-
-# 情况 3b：点最小化窗口的标签 → 窗口还原，到最前面
-$B/WinCtl minimize Alpha
-sleep 2
-read TX TY < <(python3 ci/state.py tab Theta)
-G=$(python3 -c "import json;[print(int(t['x']+t['w']/2),int(t['y']+t['h']/2)) for g in json.load(open('/tmp/windowtabs-state.json'))['groups'] for t in g['tabs'] if t['title']=='Alpha']")
-$B/Mouse click $G
-sleep 2
-say "3b click tab of minimized Alpha: Alpha shown=$(python3 -c "import json;print([t['shown'] for g in json.load(open('/tmp/windowtabs-state.json'))['groups'] for t in g['tabs'] if t['title']=='Alpha'])") (want True)"
+shot 24c4-restored
+say "3 restored: Theta group=$(group_of Theta) (want same as before $BEFORE), Alpha window $($B/WinCtl frame Alpha), Theta window $($B/WinCtl frame Theta) (want same position and size)"
 
 # 情况 4：双击组里最前面那个窗口的标题栏放大 → 组里其他窗口跟着变成一样大
 focus_theta
