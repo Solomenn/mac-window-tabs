@@ -451,7 +451,7 @@ defaults write com.solomenn.windowtabs noTabDerived -array com.solomenn.dummyapp
 open -n $B/DummyApp.app --args Lam 120 120 420 300 blue second
 sleep 6
 shot 26-derived-tabless
-say "derived in list: Lam tabs=$(python3 ci/state.py count Lam) (want 1), Lam2 tabs=$(python3 ci/state.py count Lam2) (want 0), Lam2 window $($B/WinCtl frame Lam2) (want a position, not 'not found')"
+say "derived in list: Lam group tabs=$(python3 ci/state.py count Lam) (want not 0: Lam has a tab; Lam is a new app, so it joins the current group and this counts the whole group), Lam2 tabs=$(python3 ci/state.py count Lam2) (want 0), Lam2 window $($B/WinCtl frame Lam2) (want a position, not 'not found')"
 defaults write com.solomenn.windowtabs noTabDerived -array
 sleep 2
 shot 27-derived-back
