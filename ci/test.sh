@@ -299,7 +299,7 @@ for n in 1 2 3; do
   $B/Mouse click $DX $DY
   sleep 2
   shot 23-dock-click$n
-  say "dock click $n: Applications shown=$(finder_shown) (want [], [True], []: hidden Finder has no tab)"
+  say "dock click $n: Applications shown=$(finder_shown) (want False, True, False)"
 done
 $B/Mouse click $DX $DY
 sleep 1
@@ -379,17 +379,6 @@ $B/WinCtl restore Alpha
 sleep 2
 shot 24c4-restored
 say "3 restored: Theta group=$(group_of Theta) (want same as before $BEFORE), Alpha window $($B/WinCtl frame Alpha), Theta window $($B/WinCtl frame Theta) (want same position and size)"
-
-# 情况 3b：隐藏组里 Alpha 的程序（相当于 ⌘H）→ Alpha 的标签从 Theta 那一组消失 → 程序重新显示 → 标签回到原来的位置，窗口和 Theta 一样位置、一样大
-BEFORE=$(group_of Theta)
-$B/WinCtl hide Alpha
-sleep 2
-shot 24c5-hidden
-say "3b hidden: Alpha tabs=$(python3 ci/state.py count Alpha) (want 0), Theta group=$(group_of Theta) (want before without Alpha; before $BEFORE)"
-$B/WinCtl unhide Alpha
-sleep 2
-shot 24c6-unhidden
-say "3b unhidden: Theta group=$(group_of Theta) (want same as before $BEFORE), Alpha window $($B/WinCtl frame Alpha), Theta window $($B/WinCtl frame Theta) (want same position and size)"
 
 # 情况 4：双击组里最前面那个窗口的标题栏放大 → 组里其他窗口跟着变成一样大
 focus_theta

@@ -525,7 +525,7 @@ final class Controller: NSObject {
     weak var currentGroup: Group?           // 用户最后用过的窗口所在的组；fastTick() 每秒 60 次更新
     var seenPids: Set<pid_t> = []           // 出现过窗口的程序的进程号
     var shownLastTick: Set<CGWindowID> = []   // 上一次 tick() 时屏幕上看得到的窗口
-    var awayFrom: [CGWindowID: (group: Group, index: Int)] = [:]   // 最小化（点黄色按钮）或程序被隐藏（⌘H）、被拿出组的窗口：原来在哪一组、排第几个（从 0 数）
+    var minimizedFrom: [CGWindowID: (group: Group, index: Int)] = [:]   // 点黄色按钮最小化、被拿出组的窗口：原来在哪一组、排第几个（从 0 数）
     var firstTick = true                    // 程序刚启动、第一次 tick() 时为 true；这时屏幕上已有的窗口都不算新程序
     var quitOnTabClose: Bool {              // 菜单栏里"点标签上的 × 时退出程序"的开关，默认打开
         get { UserDefaults.standard.object(forKey: "quitOnTabClose") as? Bool ?? true }
@@ -619,49 +619,39 @@ final class Controller: NSObject {
         snapTries = snapTries.filter { wins[$0.key] != nil }
         customNames = customNames.filter { alive.contains($0.key) }
 
-        // 组里的窗口上次 tick() 还看得到、这次看不到了，并且是被最小化了（点了黄色按钮），或者它的程序被隐藏了（⌘H、点程序坞图标隐藏）？
+        // 组里的窗口上次 tick() 还看得到、这次看不到了，并且是被最小化了（点了黄色按钮）？
         //   是 → 从组里拿出来，标签从标签栏上消失；记下它原来在哪一组、排第几个
-        //   否 → 不动（例如像微信那样点红色按钮只把窗口藏起来，标签留在原位）
-        //   例：组里是 Edge、微信、VS Code，在微信里按 ⌘H → 标签栏只剩 Edge、VS Code
+        //   否 → 不动
+        //   例：组里是 Theta、Alpha、Beta，点 Alpha 的黄色按钮 → 标签栏只剩 Theta、Beta
         for g in groups {
-            for (i, m) in g.members.enumerated() where wins[m] == nil && alive.contains(m) {
-                guard let w = lastSeen[m] else { continue }
-                // 程序被隐藏：不要求上次还看得到（系统标记"已隐藏"可能比窗口消失晚一点，下一次 tick() 再拿出来）
-                let hidden = NSRunningApplication(processIdentifier: w.pid)?.isHidden ?? false
-                guard hidden || shownLastTick.contains(m) && isMinimized(w) else { continue }
-                log("\(hidden ? "hidden" : "minimized") \(title(m)), tab leaves group")
-                awayFrom[m] = (g, i)
+            for (i, m) in g.members.enumerated() where shownLastTick.contains(m) && wins[m] == nil && alive.contains(m) {
+                guard let w = lastSeen[m], isMinimized(w) else { continue }
+                log("minimized \(title(m)), tab leaves group")
+                minimizedFrom[m] = (g, i)
             }
-            g.members.removeAll { awayFrom[$0] != nil }
+            g.members.removeAll { minimizedFrom[$0] != nil }
         }
-        awayFrom = awayFrom.filter { alive.contains($0.key) }
+        minimizedFrom = minimizedFrom.filter { alive.contains($0.key) }
 
-        // 窗口真的销毁了才从组里删掉；其他看不到的窗口（在别的桌面或全屏里、像微信那样点红色按钮只藏起来）标签留在原位
+        // 窗口真的销毁了才从组里删掉；看不到的窗口（程序被隐藏、在别的桌面或全屏里、像微信那样点红色按钮只藏起来）标签留在原位
         // "不自动加入组的程序"名单里的程序：它们的窗口不挂标签，已经在组里的也拿出来
         let tabless = tablessWindows()
         for g in groups { g.members.removeAll { !alive.contains($0) || lastSeen[$0] == nil || tabless.contains($0) } }
 
-        // 被拿出组的窗口又出现在屏幕上了（窗口恢复了，或者程序重新显示了）：
-        //   原来的组还在、里面还有标签？
+        // 被拿出组的最小化窗口又出现在屏幕上了（恢复了）：
+        //   原来的组还在？
         //     是 → 放回原来的位置（排第几个不变），挪到组的位置、变成和组一样大，成为 active
-        //     否 → 原来同一组、这次一起出现的窗口还是合成一组（例如一组里只有微信的两个窗口，⌘H 后再显示）；不自动加入别的组
-        //   例：组里是 Edge、微信、VS Code，在微信里按 ⌘H → 标签栏只剩 Edge、VS Code → 在程序坞里点微信
-        //       → 标签栏变回 Edge、微信、VS Code，微信的窗口在 Edge 的位置
-        var reborn: [ObjectIdentifier: Group] = [:]   // 原来的组已经没了：原来的组 → 这次新建、替它的组
-        for (id, from) in awayFrom.filter({ wins[$0.key] != nil }).sorted(by: { $0.value.index < $1.value.index }) {
-            awayFrom[id] = nil
+        //     否 → 单独成组（不自动加入别的组）
+        //   例：Alpha 最小化 → 标签栏只剩 Theta、Beta → 在程序坞里点开 Alpha → 标签栏变回 Theta、Alpha、Beta，Alpha 在 Theta 的位置
+        for (id, from) in minimizedFrom where wins[id] != nil {
+            minimizedFrom[id] = nil
             if tabless.contains(id) { continue }
             if groups.contains(where: { $0 === from.group }), !from.group.members.isEmpty {
-                log("back \(title(id)), back to group at \(from.index)")
+                log("restored \(title(id)), back to group at \(from.index)")
                 rejoin(id, to: from.group, at: from.index)
-            } else if let g = reborn[ObjectIdentifier(from.group)] {
-                log("back \(title(id)), joins the others of its gone group")
-                rejoin(id, to: g, at: g.members.count)
             } else {
-                log("back \(title(id)), its group is gone, stays alone")
-                let g = makeGroup([id])
-                groups.append(g)
-                reborn[ObjectIdentifier(from.group)] = g
+                log("restored \(title(id)), its group is gone, stays alone")
+                groups.append(makeGroup([id]))
             }
         }
         for g in groups where g.members.isEmpty { g.panel.orderOut(nil) }
