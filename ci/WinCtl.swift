@@ -1,5 +1,5 @@
 // 测试用：按标题找到窗口，替用户做一个动作
-// 用法：WinCtl minimize 标题 / restore 标题 / fullscreen 标题 / unfullscreen 标题 / frame 标题（打印位置和大小）
+// 用法：WinCtl minimize 标题 / restore 标题 / hide 标题 / unhide 标题（隐藏、显示窗口所在的程序）/ fullscreen 标题 / unfullscreen 标题 / frame 标题（打印位置和大小）
 //       setframe 标题 x y 宽 高（左上角为原点；模拟系统或程序自己挪窗口、改大小）
 import Cocoa
 
@@ -24,6 +24,10 @@ enum Main {
                     AXUIElementSetAttributeValue(w, kAXMinimizedAttribute as CFString, kCFBooleanTrue)
                 case "restore":
                     AXUIElementSetAttributeValue(w, kAXMinimizedAttribute as CFString, kCFBooleanFalse)
+                case "hide":     // 隐藏这个窗口所在的程序（相当于在程序里按 ⌘H）
+                    app.hide()
+                case "unhide":   // 让这个窗口所在的程序重新显示
+                    app.unhide()
                 case "raise":
                     AXUIElementSetAttributeValue(el, kAXFrontmostAttribute as CFString, kCFBooleanTrue)
                     AXUIElementPerformAction(w, kAXRaiseAction as CFString)
