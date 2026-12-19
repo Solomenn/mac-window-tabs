@@ -1,5 +1,5 @@
 #!/bin/bash
-# 编译 WindowTabs.app（Apple 芯片和 Intel 芯片的 Mac 都能运行），再编译两个测试工具
+# 编译 WindowTabs.app（Apple 芯片和 Intel 芯片的 Mac 都能运行），再编译测试工具
 set -euo pipefail
 cd "$(dirname "$0")/.."
 rm -rf build && mkdir -p build
@@ -18,6 +18,7 @@ swiftc -O -parse-as-library ci/DummyWin.swift -o build/DummyWin
 swiftc -O -parse-as-library ci/Mouse.swift -o build/Mouse
 swiftc -O -parse-as-library ci/DockPos.swift -o build/DockPos
 swiftc -O -parse-as-library ci/WinCtl.swift -o build/WinCtl
+swiftc -O -parse-as-library ci/HotKeyHog.swift -o build/HotKeyHog
 
 # 测试用：把 DummyWin 包成一个正经的 .app（模拟微信这类程序，系统会给它发"重新打开"的通知）
 mkdir -p build/DummyApp.app/Contents/MacOS

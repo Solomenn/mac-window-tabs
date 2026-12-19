@@ -88,10 +88,18 @@ read AX AY < <(python3 ci/state.py tab Alpha)
 $B/Mouse click $AX $AY
 sleep 1.5
 
-# ⌘W：Alpha 在最前面 → 按 ⌘W → Alpha 的程序被隐藏，窗口没有关掉 → 重新显示；再按 ⌘⇧W 同样只隐藏
+# ⌘W：另一个程序 HotKeyHog 把 ⌘W 注册成了全局快捷键（模拟占住 ⌘W 的程序）
+#   → Alpha 在最前面 → 按 ⌘W → WindowTabs 先收到：Alpha 的程序被隐藏，窗口没有关掉，HotKeyHog 收不到 → 重新显示；再按 ⌘⇧W 同样只隐藏
+rm -f /tmp/hog.log
+$B/HotKeyHog > /tmp/hog.out 2>&1 &
+HOG=$!
+sleep 1.5
+read AX AY < <(python3 ci/state.py tab Alpha)
+$B/Mouse click $AX $AY
+sleep 1.5
 $B/Mouse cmd 13 0 0
 sleep 1.5
-say "after cmd-W: Alpha hidden=$($B/WinCtl hidden Alpha) (want true), Alpha window $($B/WinCtl frame Alpha) (want a position, not 'not found')"
+say "after cmd-W with hog: $(cat /tmp/hog.out) Alpha hidden=$($B/WinCtl hidden Alpha) (want true), hog got $(cat /tmp/hog.log 2>/dev/null | wc -l | tr -d ' ') (want 0), Alpha window $($B/WinCtl frame Alpha) (want a position, not 'not found')"
 $B/WinCtl unhide Alpha
 sleep 1
 read AX AY < <(python3 ci/state.py tab Alpha)
@@ -100,6 +108,7 @@ sleep 1.5
 $B/Mouse cmdshift 13 0 0
 sleep 1.5
 say "after cmd-shift-W: Alpha hidden=$($B/WinCtl hidden Alpha) (want true), Alpha window $($B/WinCtl frame Alpha) (want a position, not 'not found')"
+kill $HOG 2>/dev/null
 $B/WinCtl unhide Alpha
 sleep 1
 read AX AY < <(python3 ci/state.py tab Alpha)

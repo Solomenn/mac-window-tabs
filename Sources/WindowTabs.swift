@@ -512,6 +512,9 @@ nonisolated(unsafe) var cmdWTap: CFMachPort?
 //   是 → 这一下按键不交给程序，改成隐藏这个程序（和按 ⌘H 一样），窗口不会被关掉
 //   否（别的键，或者同时按着 ⌥ 或 ⌃）→ 照常交给程序
 //   例：微信在最前面 → 按 ⌘W → 微信被隐藏；Edge 在最前面 → 按 ⌘⇧W → 整个 Edge 被隐藏，标签页一个也没关
+// 监听放在键盘刚把按键送进系统的地方（.cghidEventTap），在系统匹配全局快捷键之前：
+//   放在后面（.cgSessionEventTap）时，别的程序注册成全局快捷键的 ⌘W 会先被系统交给那个程序，这里收不到
+//   例：微信在最前面，手按 ⌘W → 放在后面时收不到、微信也不隐藏；放在前面时收得到，微信被隐藏
 // 还没有辅助功能权限时先不建（没权限时建出来的监听收不到按键，之后打开权限也不会变好）：每 2 秒看一次，有权限了再建
 // 已经建过的监听先拆掉再建（辅助功能权限被关掉又打开后，tick() 会调用这里重建）
 @MainActor func startCmdWTap() {
@@ -526,7 +529,7 @@ nonisolated(unsafe) var cmdWTap: CFMachPort?
         return
     }
     let mask = CGEventMask(1 << CGEventType.keyDown.rawValue)
-    cmdWTap = CGEvent.tapCreate(tap: .cgSessionEventTap, place: .headInsertEventTap, options: .defaultTap,
+    cmdWTap = CGEvent.tapCreate(tap: .cghidEventTap, place: .headInsertEventTap, options: .defaultTap,
                                 eventsOfInterest: mask, callback: { _, type, event, _ in
         // 系统嫌回调太慢、或者别的原因把监听关掉了：马上重新打开
         if type == .tapDisabledByTimeout || type == .tapDisabledByUserInput {
