@@ -1296,6 +1296,7 @@ final class Controller: NSObject {
         set { UserDefaults.standard.set(newValue, forKey: "dockToggle") }
     }
     var dockMonitor: Any?
+    var ownMonitor: Any?   // 接住按在标签栏上、却送去了 WindowTabs 自己别的窗口（例如菜单栏图标）的点击
     var lastMouseActivity = Date.distantPast   // 用户最近一次按下或松开鼠标左键的时间
     var lastDoubleClick = Date.distantPast     // 用户最近一次双击鼠标左键（第二下松开）的时间
     var dockPending: (pid: pid_t, at: Date)?   // 按下鼠标时点的是哪个程序的图标、它当时在最前面
@@ -1321,6 +1322,27 @@ final class Controller: NSObject {
                     return
                 }
                 if type == .leftMouseDown || type == .leftMouseUp { self.dockMouse(down: type == .leftMouseDown, at: p) }
+            }
+        }
+        // 上面的监听只收得到发给别的程序的点击。按在标签栏上、点击却送去了 WindowTabs 自己的别的窗口时，从这里接住：
+        //   按下的地方在某个看得见的标签栏上，并且这一下没有送到这个标签栏？
+        //     是 → WindowTabs 自己处理（和直接按在标签上一样），这一下不再往下送
+        //     否 → 照常送出
+        //   例：刘海那一条里，菜单栏弹出来了，Beta 的标签正好压在 WindowTabs 的菜单栏图标上
+        //       → 按下 Beta 的标签 → 不弹出 WindowTabs 的菜单，照常拖动 Beta 的标签
+        ownMonitor = NSEvent.addLocalMonitorForEvents(matching: [.leftMouseDown, .rightMouseDown, .otherMouseDown]) { [weak self] event in
+            MainActor.assumeIsolated {
+                guard let self else { return event }
+                let p = NSEvent.mouseLocation
+                guard let g = self.groups.first(where: { $0.panel.isVisible && $0.panel.frame.contains(p) }),
+                      event.window !== g.panel else { return event }
+                log("tab bar click taken over from WindowTabs's own window type=\(event.type.rawValue)")
+                switch event.type {
+                case .leftMouseDown: g.panel.bar.externalLeftDown(atScreen: p)
+                case .rightMouseDown: g.panel.bar.externalRightDown(atScreen: p)
+                default: if event.buttonNumber == 2 { g.panel.bar.externalMiddleDown(atScreen: p) }
+                }
+                return nil
             }
         }
     }
