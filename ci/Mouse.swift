@@ -59,6 +59,8 @@ enum Main {
             for down in [true, false] {
                 let e = CGEvent(keyboardEventSource: nil, virtualKey: code, keyDown: down)
                 e?.flags = [.maskControl, .maskAlternate]
+                // 方向键（键码 123 到 126）：真键盘按下时还带着 fn 和数字键盘两个标记，照样带上
+                if (123...126).contains(code) { e?.flags.formUnion([.maskSecondaryFn, .maskNumericPad]) }
                 e?.post(tap: .cghidEventTap)
                 usleep(50_000)
             }
