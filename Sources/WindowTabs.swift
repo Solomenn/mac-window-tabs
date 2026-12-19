@@ -12,6 +12,7 @@
 
 import Cocoa
 import ApplicationServices
+import Carbon.HIToolbox
 
 // 苹果没有公开、但各家窗口管理软件都在用的函数：从辅助功能接口拿到的窗口对象，换算成窗口编号
 @_silgen_name("_AXUIElementGetWindow")
@@ -464,6 +465,41 @@ final class ActionItem: NSMenuItem {
         item.handler = handler
         item.isEnabled = enabled
         return item
+    }
+}
+
+// MARK: - 快捷键
+
+// 快捷键要找的 Controller：applicationDidFinishLaunching 里 registerHotKeys() 时填上
+@MainActor weak var hotKeyController: Controller?
+
+// 注册快捷键（系统层面的，不管哪个程序在最前面都有效；按下后这组按键不再送给最前面的程序）：
+//   ⌃⌥→ → 当前组切到右边一个标签（到最右再转回最左）
+//   ⌃⌥← → 当前组切到左边一个标签（到最左再转回最右）
+//   ⌃⌥1 到 ⌃⌥9 → 当前组切到第 1 到第 9 个标签；组里没有这么多标签时什么也不做
+//   当前组 = 用户最后用过的窗口所在的组
+//   例：组里是 Theta、Alpha、Beta，正在用 Alpha → 按 ⌃⌥→ → Beta 到最前面 → 按 ⌃⌥1 → Theta 到最前面
+@MainActor func registerHotKeys(_ c: Controller) {
+    hotKeyController = c
+    var spec = EventTypeSpec(eventClass: OSType(kEventClassKeyboard), eventKind: UInt32(kEventHotKeyPressed))
+    InstallEventHandler(GetApplicationEventTarget(), { _, event, _ in
+        var hk = EventHotKeyID()
+        GetEventParameter(event, EventParamName(kEventParamDirectObject), EventParamType(typeEventHotKeyID),
+                          nil, MemoryLayout<EventHotKeyID>.size, nil, &hk)
+        let n = Int(hk.id)
+        DispatchQueue.main.async { MainActor.assumeIsolated { hotKeyController?.hotKey(n) } }
+        return noErr
+    }, 1, &spec, nil, nil)
+    // 每个快捷键的编号：1 到 9 是 ⌃⌥1 到 ⌃⌥9，100 是 ⌃⌥→，101 是 ⌃⌥←
+    let digits = [kVK_ANSI_1, kVK_ANSI_2, kVK_ANSI_3, kVK_ANSI_4, kVK_ANSI_5, kVK_ANSI_6, kVK_ANSI_7, kVK_ANSI_8, kVK_ANSI_9]
+    var keys: [(key: Int, id: Int)] = [(kVK_RightArrow, 100), (kVK_LeftArrow, 101)]
+    for (i, k) in digits.enumerated() { keys.append((k, i + 1)) }
+    for k in keys {
+        var ref: EventHotKeyRef?
+        let r = RegisterEventHotKey(UInt32(k.key), UInt32(controlKey | optionKey),
+                                    EventHotKeyID(signature: OSType(0x5754_4142), id: UInt32(k.id)),
+                                    GetApplicationEventTarget(), 0, &ref)
+        if r != noErr { log("hot key \(k.id) not registered: \(r)") }
     }
 }
 
@@ -1569,6 +1605,23 @@ final class Controller: NSObject {
         }
     }
 
+    // 按了快捷键 n（编号见 registerHotKeys）：当前组切到对应的标签
+    func hotKey(_ n: Int) {
+        guard let g = currentGroup, groups.contains(where: { $0 === g }), !g.members.isEmpty else { return }
+        let count = g.members.count
+        let i = g.active.flatMap { g.members.firstIndex(of: $0) } ?? 0
+        let target: Int
+        switch n {
+        case 100: target = (i + 1) % count
+        case 101: target = (i - 1 + count) % count
+        default:
+            guard n - 1 < count else { return }
+            target = n - 1
+        }
+        log("hot key \(n) -> \(title(g.members[target]))")
+        focus(g.members[target])
+    }
+
     // 程序 pid 除了 except 这个窗口以外，还有几个普通窗口（包括最小化的）
     func otherStandardWindows(pid: pid_t, except: CGWindowID) -> Int {
         var value: CFTypeRef?
@@ -1804,6 +1857,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         log("start trusted=\(trusted)")
         controller.start()
         controller.startDockWatch()
+        registerHotKeys(controller)
     }
 }
 

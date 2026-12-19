@@ -77,6 +77,17 @@ sleep 1.5
 shot 05b-scrolled
 say "after scroll: active=$(active) (want Alpha active)"
 
+# 快捷键：⌃⌥→ 切到右边一个标签（Alpha 右边是 Beta）；⌃⌥1 切到第一个标签
+$B/Mouse chord 124 0 0
+sleep 1.5
+say "after ctrl-opt-right: active=$(active), order=$(order) (want the tab right of Alpha active)"
+$B/Mouse chord 18 0 0
+sleep 1.5
+say "after ctrl-opt-1: active=$(active), order=$(order) (want the first tab active)"
+read AX AY < <(python3 ci/state.py tab Alpha)
+$B/Mouse click $AX $AY
+sleep 1.5
+
 # 鼠标停在不是当前的标签上：显示关闭按钮
 read BX BY < <(python3 ci/state.py tab Beta)
 $B/Mouse hover $BX $BY
