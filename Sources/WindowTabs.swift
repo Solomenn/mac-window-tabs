@@ -512,8 +512,19 @@ nonisolated(unsafe) var cmdWTap: CFMachPort?
 //   是 → 这一下按键不交给程序，改成隐藏这个程序（和按 ⌘H 一样），窗口不会被关掉
 //   否（别的键，或者同时按着 ⌥ 或 ⌃）→ 照常交给程序
 //   例：微信在最前面 → 按 ⌘W → 微信被隐藏；Edge 在最前面 → 按 ⌘⇧W → 整个 Edge 被隐藏，标签页一个也没关
-// 还没有辅助功能权限时建不起来：每 2 秒再试一次，直到建好
+// 还没有辅助功能权限时先不建（没权限时建出来的监听收不到按键，之后打开权限也不会变好）：每 2 秒看一次，有权限了再建
+// 已经建过的监听先拆掉再建（辅助功能权限被关掉又打开后，tick() 会调用这里重建）
 @MainActor func startCmdWTap() {
+    if let old = cmdWTap {
+        CGEvent.tapEnable(tap: old, enable: false)
+        CFMachPortInvalidate(old)
+        cmdWTap = nil
+    }
+    guard AXIsProcessTrusted() else {
+        log("cmd-W tap waits for accessibility permission")
+        DispatchQueue.main.asyncAfter(deadline: .now() + 2) { if cmdWTap == nil { startCmdWTap() } }
+        return
+    }
     let mask = CGEventMask(1 << CGEventType.keyDown.rawValue)
     cmdWTap = CGEvent.tapCreate(tap: .cgSessionEventTap, place: .headInsertEventTap, options: .defaultTap,
                                 eventsOfInterest: mask, callback: { _, type, event, _ in
@@ -664,8 +675,27 @@ final class Controller: NSObject {
         }
     }
 
+    var trustLost = false   // 运行中发现辅助功能权限没了（例如开关被关掉、权限被重置）；权限回来后变回 false
+
     @objc func tick() {
-        guard AXIsProcessTrusted() else { return }
+        // 有没有辅助功能权限？
+        //   没有 → 所有标签栏先收起来（读不到窗口，留着的标签栏不会再更新，哪个标签亮着也不对）；什么也不做
+        //   刚从没有变成有 → 重建 ⌘W 的键盘监听（没权限时建的监听收不到按键）；照常往下做
+        //   一直有 → 照常往下做
+        //   例：重新安装后在「辅助功能」里关掉 WindowTabs 的开关 → 标签栏消失 → 打开开关 → 标签栏回来，⌘W 又能隐藏程序
+        guard AXIsProcessTrusted() else {
+            if !trustLost {
+                trustLost = true
+                log("accessibility permission lost, hide tab bars")
+                for g in groups { g.panel.orderOut(nil) }
+            }
+            return
+        }
+        if trustLost {
+            trustLost = false
+            log("accessibility permission back, restart cmd-W tap")
+            startCmdWTap()
+        }
         let shown = menuBarAutoHides() && (menuBarOnScreen() ?? false)
         if shown != menuBarShownNow { log("menu bar shown=\(shown)") }
         menuBarShownNow = shown
