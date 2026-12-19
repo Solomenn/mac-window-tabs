@@ -1,0 +1,24 @@
+Sources/WindowTabs.swift:1370:23: warning: conformance of 'NSEvent' to 'Sendable' is unavailable; this is an error in the Swift 6 language mode
+1368 |         //       → 按下 Beta 的标签 → 不弹出 WindowTabs 的菜单，照常拖动 Beta 的标签
+1369 |         ownMonitor = NSEvent.addLocalMonitorForEvents(matching: [.leftMouseDown, .rightMouseDown, .otherMouseDown]) { [weak self] event in
+1370 |             MainActor.assumeIsolated {
+     |                       `- warning: conformance of 'NSEvent' to 'Sendable' is unavailable; this is an error in the Swift 6 language mode
+1371 |                 guard let self else { return event }
+1372 |                 let p = NSEvent.mouseLocation
+
+:1:1: note: conformance of 'NSEvent' to 'Sendable' has been explicitly marked unavailable here
+1 | @_nonSendable(_assumed)
+  | `- note: conformance of 'NSEvent' to 'Sendable' has been explicitly marked unavailable here
+Sources/WindowTabs.swift:1370:23: warning: conformance of 'NSEvent' to 'Sendable' is unavailable; this is an error in the Swift 6 language mode
+1368 |         //       → 按下 Beta 的标签 → 不弹出 WindowTabs 的菜单，照常拖动 Beta 的标签
+1369 |         ownMonitor = NSEvent.addLocalMonitorForEvents(matching: [.leftMouseDown, .rightMouseDown, .otherMouseDown]) { [weak self] event in
+1370 |             MainActor.assumeIsolated {
+     |                       `- warning: conformance of 'NSEvent' to 'Sendable' is unavailable; this is an error in the Swift 6 language mode
+1371 |                 guard let self else { return event }
+1372 |                 let p = NSEvent.mouseLocation
+
+:1:1: note: conformance of 'NSEvent' to 'Sendable' has been explicitly marked unavailable here
+1 | @_nonSendable(_assumed)
+  | `- note: conformance of 'NSEvent' to 'Sendable' has been explicitly marked unavailable here
+build/WindowTabs.app: replacing existing signature
+build/DummyApp.app: replacing existing signature
