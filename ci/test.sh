@@ -88,6 +88,24 @@ read AX AY < <(python3 ci/state.py tab Alpha)
 $B/Mouse click $AX $AY
 sleep 1.5
 
+# ⌘W：Alpha 在最前面 → 按 ⌘W → Alpha 的程序被隐藏，窗口没有关掉 → 重新显示；再按 ⌘⇧W 同样只隐藏
+$B/Mouse cmd 13 0 0
+sleep 1.5
+say "after cmd-W: Alpha hidden=$($B/WinCtl hidden Alpha) (want true), Alpha window $($B/WinCtl frame Alpha) (want a position, not 'not found')"
+$B/WinCtl unhide Alpha
+sleep 1
+read AX AY < <(python3 ci/state.py tab Alpha)
+$B/Mouse click $AX $AY
+sleep 1.5
+$B/Mouse cmdshift 13 0 0
+sleep 1.5
+say "after cmd-shift-W: Alpha hidden=$($B/WinCtl hidden Alpha) (want true), Alpha window $($B/WinCtl frame Alpha) (want a position, not 'not found')"
+$B/WinCtl unhide Alpha
+sleep 1
+read AX AY < <(python3 ci/state.py tab Alpha)
+$B/Mouse click $AX $AY
+sleep 1.5
+
 # 鼠标停在不是当前的标签上：显示关闭按钮
 read BX BY < <(python3 ci/state.py tab Beta)
 $B/Mouse hover $BX $BY

@@ -503,6 +503,71 @@ final class ActionItem: NSMenuItem {
     }
 }
 
+// MARK: - ⌘W 隐藏程序
+
+// 键盘监听：startCmdWTap() 建好后放在这里；系统把它关掉时，回调里要用它重新打开
+nonisolated(unsafe) var cmdWTap: CFMachPort?
+
+// 在任何程序里按 ⌘W 或 ⌘⇧W？
+//   是 → 这一下按键不交给程序，改成隐藏这个程序（和按 ⌘H 一样），窗口不会被关掉
+//   否（别的键，或者同时按着 ⌥ 或 ⌃）→ 照常交给程序
+//   例：微信在最前面 → 按 ⌘W → 微信被隐藏；Edge 在最前面 → 按 ⌘⇧W → 整个 Edge 被隐藏，标签页一个也没关
+// 还没有辅助功能权限时建不起来：每 2 秒再试一次，直到建好
+@MainActor func startCmdWTap() {
+    let mask = CGEventMask(1 << CGEventType.keyDown.rawValue)
+    cmdWTap = CGEvent.tapCreate(tap: .cgSessionEventTap, place: .headInsertEventTap, options: .defaultTap,
+                                eventsOfInterest: mask, callback: { _, type, event, _ in
+        // 系统嫌回调太慢、或者别的原因把监听关掉了：马上重新打开
+        if type == .tapDisabledByTimeout || type == .tapDisabledByUserInput {
+            if let t = cmdWTap { CGEvent.tapEnable(tap: t, enable: true) }
+            return Unmanaged.passUnretained(event)
+        }
+        let f = event.flags
+        guard type == .keyDown,
+              event.getIntegerValueField(.keyboardEventKeycode) == Int64(kVK_ANSI_W),
+              f.contains(.maskCommand), !f.contains(.maskAlternate), !f.contains(.maskControl)
+        else { return Unmanaged.passUnretained(event) }
+        // 这一下按键本来要送去的进程（按键事件自己带着）；取不到时是 0，hideApp 改用最前面的程序
+        let pid = pid_t(event.getIntegerValueField(.eventTargetUnixProcessID))
+        DispatchQueue.main.async { MainActor.assumeIsolated { hideApp(pid) } }
+        return nil
+    }, userInfo: nil)
+    guard let t = cmdWTap else {
+        log("cmd-W tap not created, retry in 2 s")
+        DispatchQueue.main.asyncAfter(deadline: .now() + 2) { startCmdWTap() }
+        return
+    }
+    CFRunLoopAddSource(CFRunLoopGetMain(), CFMachPortCreateRunLoopSource(nil, t, 0), .commonModes)
+    CGEvent.tapEnable(tap: t, enable: true)
+    log("cmd-W tap started")
+}
+
+// 隐藏进程 pid 的程序（pid 是 0 或找不到时，隐藏最前面的程序）：
+//   1. 叫程序自己隐藏（NSRunningApplication 的 hide）
+//   2. 0.15 秒后还没隐藏（微信就是这样）→ 用辅助功能把它标成隐藏（AXHidden）
+//   3. 再过 0.15 秒还没隐藏 → 替用户给这个程序按一次 ⌘H
+@MainActor func hideApp(_ pid: pid_t) {
+    let found = pid > 0 ? NSRunningApplication(processIdentifier: pid) : nil
+    guard let app = found ?? NSWorkspace.shared.frontmostApplication, app.processIdentifier != getpid() else { return }
+    let target = app.processIdentifier
+    log("cmd-W hide \(app.localizedName ?? "") pid=\(target)")
+    app.hide()
+    DispatchQueue.main.asyncAfter(deadline: .now() + 0.15) {
+        if app.isHidden { return }
+        log("cmd-W hide() ignored, set AXHidden")
+        AXUIElementSetAttributeValue(AXUIElementCreateApplication(target), kAXHiddenAttribute as CFString, kCFBooleanTrue)
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.15) {
+            if app.isHidden { return }
+            log("cmd-W AXHidden ignored, send cmd-H")
+            for down in [true, false] {
+                let e = CGEvent(keyboardEventSource: nil, virtualKey: CGKeyCode(kVK_ANSI_H), keyDown: down)
+                e?.flags = .maskCommand
+                e?.postToPid(target)
+            }
+        }
+    }
+}
+
 // MARK: - 主控制
 
 @MainActor
@@ -1858,6 +1923,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         controller.start()
         controller.startDockWatch()
         registerHotKeys(controller)
+        startCmdWTap()
     }
 }
 
