@@ -1771,7 +1771,7 @@ final class Controller: NSObject {
     var groupHiddenByKey: (pids: [pid_t], front: pid_t)?
 
     // 按了 ⌘⇧D：
-    //   上一次按 ⌘⇧D 藏起来的程序里，还有被藏着的吗？
+    //   上一次按 ⌘⇧D 藏起来的程序里，还有在屏幕上一个窗口都看不到的吗？（直接看屏幕，不问系统"藏没藏"：系统的回答可能不准）
     //     有 → 把这些程序全部重新显示，标签回到原来的组和位置；当时最前面的那个程序回到最前面
     //     没有 → 把当前组（用户最后用过的窗口所在的组）里每个窗口的程序都隐藏，记下这些程序
     //   例：组里是 Obsidian、Chrome、Qoder，正在用 Chrome → 按 ⌘⇧D → 三个程序都藏起来，看得到桌面
@@ -1779,14 +1779,17 @@ final class Controller: NSObject {
     //   同一个程序在别的组里也有窗口时，那些窗口也会一起藏起来（隐藏是按程序算的）
     func toggleGroupHidden() {
         if let h = groupHiddenByKey,
-           h.pids.contains(where: { NSRunningApplication(processIdentifier: $0)?.isHidden == true }) {
+           h.pids.contains(where: { p in NSRunningApplication(processIdentifier: p) != nil && !wins.values.contains { $0.pid == p } }) {
             groupHiddenByKey = nil
             log("cmd-shift-D show \(h.pids)")
-            for p in h.pids where p != h.front { NSRunningApplication(processIdentifier: p)?.unhide() }
-            if let a = NSRunningApplication(processIdentifier: h.front) {
-                a.unhide()
-                a.activate(options: [])
+            // 重新显示进程 p 的程序：叫程序自己显示，再用辅助功能把它标成不隐藏（有的程序只认其中一种）
+            func show(_ p: pid_t) {
+                NSRunningApplication(processIdentifier: p)?.unhide()
+                AXUIElementSetAttributeValue(AXUIElementCreateApplication(p), kAXHiddenAttribute as CFString, kCFBooleanFalse)
             }
+            for p in h.pids where p != h.front { show(p) }
+            show(h.front)
+            NSRunningApplication(processIdentifier: h.front)?.activate(options: [])
             return
         }
         guard let g = currentGroup, groups.contains(where: { $0 === g }), !g.members.isEmpty else { return }
