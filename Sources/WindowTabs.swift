@@ -611,7 +611,13 @@ final class Controller: NSObject {
     weak var currentGroup: Group?           // 用户最后用过的窗口所在的组；fastTick() 每秒 60 次更新
     var seenPids: Set<pid_t> = []           // 出现过窗口的程序的进程号
     var shownLastTick: Set<CGWindowID> = []   // 上一次 tick() 时屏幕上看得到的窗口
-    var awayFrom: [CGWindowID: (group: Group, index: Int)] = [:]   // 最小化（点黄色按钮）或程序被隐藏（⌘H）、被拿出组的窗口：原来在哪一组、排第几个（从 0 数）
+    var awayFrom: [CGWindowID: (group: Group, index: Int)] = [:]
+    // 有窗口被拿出去的组：拿出第一个窗口之前，组里标签的顺序（窗口编号从左到右）；这些窗口回来时按这个顺序排
+    //   例：组里是 Theta、Alpha、Beta → 按 ⌘⇧D 三个都拿出去 → 记下 [Theta, Alpha, Beta] → 回来时还排成 Theta、Alpha、Beta
+    var awayOrder: [ObjectIdentifier: [CGWindowID]] = [:]
+    var rebornGroup: [ObjectIdentifier: Group] = [:]
+    // 原来的组已经没了（窗口全被拿出去）：原来的组 → 第一个回来的窗口新建的组；后面回来的窗口都加进这个组
+    //   程序不是同一刻重新显示的，可能隔了好几次 tick()，所以要一直记着，直到这一组拿出去的窗口全部回来   // 最小化（点黄色按钮）或程序被隐藏（⌘H）、被拿出组的窗口：原来在哪一组、排第几个（从 0 数）
     var firstTick = true                    // 程序刚启动、第一次 tick() 时为 true；这时屏幕上已有的窗口都不算新程序
     var quitOnTabClose: Bool {              // 菜单栏里"点标签上的 × 时退出程序"的开关，默认打开
         get { UserDefaults.standard.object(forKey: "quitOnTabClose") as? Bool ?? true }
@@ -736,6 +742,7 @@ final class Controller: NSObject {
                 guard hidden || shownLastTick.contains(m) && isMinimized(w) else { continue }
                 log("\(hidden ? "hidden" : "minimized") \(title(m)), tab leaves group")
                 awayFrom[m] = (g, i)
+                if awayOrder[ObjectIdentifier(g)] == nil { awayOrder[ObjectIdentifier(g)] = g.members }
             }
             g.members.removeAll { awayFrom[$0] != nil }
         }
@@ -752,23 +759,33 @@ final class Controller: NSObject {
         //     否 → 原来同一组、这次一起出现的窗口还是合成一组（例如一组里只有微信的两个窗口，⌘H 后再显示）；不自动加入别的组
         //   例：组里是 Edge、微信、VS Code，在微信里按 ⌘H → 标签栏只剩 Edge、VS Code → 在程序坞里点微信
         //       → 标签栏变回 Edge、微信、VS Code，微信的窗口在 Edge 的位置
-        var reborn: [ObjectIdentifier: Group] = [:]   // 原来的组已经没了：原来的组 → 这次新建、替它的组
+        //   放回去时排第几个：按拿出去之前的顺序（awayOrder），排在原来就在它左边、现在已经在组里的标签后面
         for (id, from) in awayFrom.filter({ wins[$0.key] != nil }).sorted(by: { $0.value.index < $1.value.index }) {
             awayFrom[id] = nil
             if tabless.contains(id) { continue }
+            let key = ObjectIdentifier(from.group)
+            let order = awayOrder[key] ?? []
+            // 窗口 w 在拿出去之前排第几个；不在记录里的排最后
+            let rank: (CGWindowID) -> Int = { w in order.firstIndex(of: w) ?? Int.max }
             if groups.contains(where: { $0 === from.group }), !from.group.members.isEmpty {
-                log("back \(title(id)), back to group at \(from.index)")
-                rejoin(id, to: from.group, at: from.index)
-            } else if let g = reborn[ObjectIdentifier(from.group)] {
-                log("back \(title(id)), joins the others of its gone group")
-                rejoin(id, to: g, at: g.members.count)
+                let at = from.group.members.filter { rank($0) < rank(id) }.count
+                log("back \(title(id)), back to group at \(at)")
+                rejoin(id, to: from.group, at: at)
+            } else if let g = rebornGroup[key], groups.contains(where: { $0 === g }), !g.members.isEmpty {
+                let at = g.members.filter { rank($0) < rank(id) }.count
+                log("back \(title(id)), joins the others of its gone group at \(at)")
+                rejoin(id, to: g, at: at)
             } else {
                 log("back \(title(id)), its group is gone, stays alone")
                 let g = makeGroup([id])
                 groups.append(g)
-                reborn[ObjectIdentifier(from.group)] = g
+                rebornGroup[key] = g
             }
         }
+        // 一组拿出去的窗口全部回来（或者关掉）了：它的顺序记录和新建组的记录都不用再留
+        let stillAway = Set(awayFrom.values.map { ObjectIdentifier($0.group) })
+        awayOrder = awayOrder.filter { stillAway.contains($0.key) }
+        rebornGroup = rebornGroup.filter { stillAway.contains($0.key) }
         for g in groups where g.members.isEmpty { g.panel.orderOut(nil) }
         groups.removeAll { $0.members.isEmpty }
 
