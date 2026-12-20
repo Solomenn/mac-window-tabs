@@ -430,6 +430,21 @@ sleep 2.5
 shot 24c8-group-back
 say "3c cmd-shift-D again: Theta group=$(group_of Theta) (want same as before $BEFORE), Theta hidden=$($B/WinCtl hidden Theta) (want false)"
 
+# 情况 3d：模拟触发角"显示桌面"：系统把 Theta 推到屏幕左边外面、把同组的 Alpha 推到右边外面
+#   → WindowTabs 不把 Alpha 拉回来 → 系统把两个窗口挪回原位 → 两个窗口还和组一样位置、一样大
+focus_theta
+read GX GY GW GH < <($B/WinCtl frame Theta)
+$B/WinCtl setframe Theta $((GX - GW + 20)) $GY $GW $GH
+$B/WinCtl setframe Alpha 1004 $GY $GW $GH
+sleep 2
+shot 24c9-show-desktop
+say "3d pushed aside: Alpha window $($B/WinCtl frame Alpha) (want 1004 $GY $GW $GH: not pulled back)"
+$B/WinCtl setframe Theta $GX $GY $GW $GH
+$B/WinCtl setframe Alpha $GX $GY $GW $GH
+sleep 2
+shot 24c10-show-desktop-back
+say "3d back: Theta window $($B/WinCtl frame Theta), Alpha window $($B/WinCtl frame Alpha) (want both $GX $GY $GW $GH), Theta tabs=$(python3 ci/state.py count Theta) (want not 0)"
+
 # 情况 4：双击组里最前面那个窗口的标题栏放大 → 组里其他窗口跟着变成一样大
 focus_theta
 sleep 3.5

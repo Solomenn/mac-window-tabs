@@ -611,13 +611,13 @@ final class Controller: NSObject {
     weak var currentGroup: Group?           // 用户最后用过的窗口所在的组；fastTick() 每秒 60 次更新
     var seenPids: Set<pid_t> = []           // 出现过窗口的程序的进程号
     var shownLastTick: Set<CGWindowID> = []   // 上一次 tick() 时屏幕上看得到的窗口
-    var awayFrom: [CGWindowID: (group: Group, index: Int)] = [:]
+    var awayFrom: [CGWindowID: (group: Group, index: Int)] = [:]   // 最小化（点黄色按钮）或程序被隐藏（⌘H、⌘W、⌘⇧D）、被拿出组的窗口：原来在哪一组、排第几个（从 0 数）
     // 有窗口被拿出去的组：拿出第一个窗口之前，组里标签的顺序（窗口编号从左到右）；这些窗口回来时按这个顺序排
     //   例：组里是 Theta、Alpha、Beta → 按 ⌘⇧D 三个都拿出去 → 记下 [Theta, Alpha, Beta] → 回来时还排成 Theta、Alpha、Beta
     var awayOrder: [ObjectIdentifier: [CGWindowID]] = [:]
-    var rebornGroup: [ObjectIdentifier: Group] = [:]
     // 原来的组已经没了（窗口全被拿出去）：原来的组 → 第一个回来的窗口新建的组；后面回来的窗口都加进这个组
-    //   程序不是同一刻重新显示的，可能隔了好几次 tick()，所以要一直记着，直到这一组拿出去的窗口全部回来   // 最小化（点黄色按钮）或程序被隐藏（⌘H）、被拿出组的窗口：原来在哪一组、排第几个（从 0 数）
+    //   程序不是同一刻重新显示的，可能隔了好几次 tick()，所以要一直记着，直到这一组拿出去的窗口全部回来
+    var rebornGroup: [ObjectIdentifier: Group] = [:]
     var firstTick = true                    // 程序刚启动、第一次 tick() 时为 true；这时屏幕上已有的窗口都不算新程序
     var quitOnTabClose: Bool {              // 菜单栏里"点标签上的 × 时退出程序"的开关，默认打开
         get { UserDefaults.standard.object(forKey: "quitOnTabClose") as? Bool ?? true }
@@ -868,9 +868,38 @@ final class Controller: NSObject {
         }
         guard let a = g.active.flatMap({ wins[$0] }) else { return }
 
+        // active 窗口大半跑到了屏幕外面（例如触发角"显示桌面"，系统把所有窗口推到屏幕边上）？
+        //   是 → 组里的窗口一个都不挪、组的位置不变，标签栏先收起来；等系统把窗口挪回来，再照常摆
+        //   否 → 照常往下做
+        //   例：鼠标移到触发角 → 系统把 Chrome 推到屏幕左边外面、把同组的 Qoder 推到右边外面 → WindowTabs 不把 Qoder 拉回来
+        //       → 鼠标离开触发角 → 系统把两个窗口都挪回原位 → 标签栏回来
+        if mostlyOffScreen(a.frame) {
+            if g.panel.isVisible {
+                log("\(title(a.id)) pushed off screen \(a.frame), leave group alone")
+                g.panel.orderOut(nil)
+            }
+            g.lastOrder = nil
+            g.barRect = .zero
+            return
+        }
+
         follow(g, a, a.frame, quiet: quiet)
         if !quiet { alignMembers(g, active: a) }
         layoutBar(g, front: a)
+    }
+
+    // 位置和大小是 f 的窗口（左上角为原点），在所有屏幕上露出来的面积不到它自己面积的三成？
+    //   例：700 宽的窗口被推到 x = -680，只露出 20 宽 → 是
+    func mostlyOffScreen(_ f: CGRect) -> Bool {
+        guard f.width > 0, f.height > 0, let top = NSScreen.screens.first?.frame.maxY else { return false }
+        var shown: CGFloat = 0
+        for sc in NSScreen.screens {
+            // NSScreen 的坐标以左下角为原点，换成左上角为原点再和窗口比
+            let r = CGRect(x: sc.frame.minX, y: top - sc.frame.maxY, width: sc.frame.width, height: sc.frame.height)
+            let i = r.intersection(f)
+            if !i.isNull { shown += i.width * i.height }
+        }
+        return shown < 0.3 * f.width * f.height
     }
 
     // 两个位置和大小相差都不到 1（系统窗口列表给整数，组的位置可能带 .5）
