@@ -434,11 +434,11 @@ say "3c cmd-shift-D again: Theta group=$(group_of Theta) (want same as before $B
 #   → WindowTabs 不把 Alpha 拉回来 → 系统把两个窗口挪回原位 → 两个窗口还和组一样位置、一样大
 focus_theta
 read GX GY GW GH < <($B/WinCtl frame Theta)
-$B/WinCtl setframe Theta $((GX - GW + 20)) $GY $GW $GH
+$B/WinCtl setframe Theta $((20 - GW)) $GY $GW $GH
 $B/WinCtl setframe Alpha 1004 $GY $GW $GH
 sleep 2
 shot 24c9-show-desktop
-say "3d pushed aside: Alpha window $($B/WinCtl frame Alpha) (want 1004 $GY $GW $GH: not pulled back)"
+say "3d pushed aside: Theta window $($B/WinCtl frame Theta) (want x = $((20 - GW))), Alpha window $($B/WinCtl frame Alpha) (want 1004 $GY $GW $GH: not pulled back)"
 $B/WinCtl setframe Theta $GX $GY $GW $GH
 $B/WinCtl setframe Alpha $GX $GY $GW $GH
 sleep 2

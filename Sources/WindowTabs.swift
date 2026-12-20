@@ -868,14 +868,15 @@ final class Controller: NSObject {
         }
         guard let a = g.active.flatMap({ wins[$0] }) else { return }
 
-        // active 窗口大半跑到了屏幕外面（例如触发角"显示桌面"，系统把所有窗口推到屏幕边上）？
+        // 组里有看得到的窗口大半跑到了屏幕外面（例如触发角"显示桌面"，系统把所有窗口推到屏幕边上）？
+        //   系统是一边播动画一边推的，active 窗口可能还没推出去、别的窗口已经出去了，所以组里每个窗口都要看
         //   是 → 组里的窗口一个都不挪、组的位置不变，标签栏先收起来；等系统把窗口挪回来，再照常摆
         //   否 → 照常往下做
         //   例：鼠标移到触发角 → 系统把 Chrome 推到屏幕左边外面、把同组的 Qoder 推到右边外面 → WindowTabs 不把 Qoder 拉回来
         //       → 鼠标离开触发角 → 系统把两个窗口都挪回原位 → 标签栏回来
-        if mostlyOffScreen(a.frame) {
+        if let off = ms.first(where: { mostlyOffScreen($0.frame) }) {
             if g.panel.isVisible {
-                log("\(title(a.id)) pushed off screen \(a.frame), leave group alone")
+                log("\(title(off.id)) pushed off screen \(off.frame), leave group alone")
                 g.panel.orderOut(nil)
             }
             g.lastOrder = nil
