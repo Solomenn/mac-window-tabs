@@ -418,6 +418,18 @@ sleep 2
 shot 24c6-unhidden
 say "3b unhidden: Theta group=$(group_of Theta) (want same as before $BEFORE), Alpha window $($B/WinCtl frame Alpha), Theta window $($B/WinCtl frame Theta) (want same position and size)"
 
+# 情况 3c：Theta 那一组正在用 → 按 ⌘⇧D → 组里的程序都藏起来，Theta 的标签也消失 → 再按 ⌘⇧D → 整组回来，标签顺序和之前一样
+focus_theta
+BEFORE=$(group_of Theta)
+$B/Mouse cmdshift 2 0 0
+sleep 2
+shot 24c7-group-hidden
+say "3c cmd-shift-D: Theta hidden=$($B/WinCtl hidden Theta) Alpha hidden=$($B/WinCtl hidden Alpha) (want true true), Theta tabs=$(python3 ci/state.py count Theta) (want 0)"
+$B/Mouse cmdshift 2 0 0
+sleep 2.5
+shot 24c8-group-back
+say "3c cmd-shift-D again: Theta group=$(group_of Theta) (want same as before $BEFORE), Theta hidden=$($B/WinCtl hidden Theta) (want false)"
+
 # 情况 4：双击组里最前面那个窗口的标题栏放大 → 组里其他窗口跟着变成一样大
 focus_theta
 sleep 3.5

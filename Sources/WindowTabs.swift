@@ -537,10 +537,17 @@ nonisolated(unsafe) var cmdWTap: CFMachPort?
             return Unmanaged.passUnretained(event)
         }
         let f = event.flags
-        guard type == .keyDown,
-              event.getIntegerValueField(.keyboardEventKeycode) == Int64(kVK_ANSI_W),
-              f.contains(.maskCommand), !f.contains(.maskAlternate), !f.contains(.maskControl)
+        let key = event.getIntegerValueField(.keyboardEventKeycode)
+        guard type == .keyDown, f.contains(.maskCommand), !f.contains(.maskAlternate), !f.contains(.maskControl)
         else { return Unmanaged.passUnretained(event) }
+        // 按的是 ⌘⇧D？
+        //   是 → 这一下按键不交给程序，改成藏起或放出当前组（见 toggleGroupHidden）
+        //   否 → 往下看是不是 ⌘W
+        if key == Int64(kVK_ANSI_D) && f.contains(.maskShift) {
+            DispatchQueue.main.async { MainActor.assumeIsolated { hotKeyController?.toggleGroupHidden() } }
+            return nil
+        }
+        guard key == Int64(kVK_ANSI_W) else { return Unmanaged.passUnretained(event) }
         // 这一下按键本来要送去的进程（按键事件自己带着）；取不到时是 0，hideApp 改用最前面的程序
         let pid = pid_t(event.getIntegerValueField(.eventTargetUnixProcessID))
         DispatchQueue.main.async { MainActor.assumeIsolated { hideApp(pid) } }
@@ -1711,6 +1718,40 @@ final class Controller: NSObject {
                 app.terminate()
             }
         }
+    }
+
+    // 上一次按 ⌘⇧D 藏起来的程序（进程号），和当时最前面的那个程序；还没按过、或者已经放出来了是 nil
+    var groupHiddenByKey: (pids: [pid_t], front: pid_t)?
+
+    // 按了 ⌘⇧D：
+    //   上一次按 ⌘⇧D 藏起来的程序里，还有被藏着的吗？
+    //     有 → 把这些程序全部重新显示，标签回到原来的组和位置；当时最前面的那个程序回到最前面
+    //     没有 → 把当前组（用户最后用过的窗口所在的组）里每个窗口的程序都隐藏，记下这些程序
+    //   例：组里是 Obsidian、Chrome、Qoder，正在用 Chrome → 按 ⌘⇧D → 三个程序都藏起来，看得到桌面
+    //       → 再按 ⌘⇧D → 三个程序回来，标签栏还是 Obsidian、Chrome、Qoder，Chrome 在最前面
+    //   同一个程序在别的组里也有窗口时，那些窗口也会一起藏起来（隐藏是按程序算的）
+    func toggleGroupHidden() {
+        if let h = groupHiddenByKey,
+           h.pids.contains(where: { NSRunningApplication(processIdentifier: $0)?.isHidden == true }) {
+            groupHiddenByKey = nil
+            log("cmd-shift-D show \(h.pids)")
+            for p in h.pids where p != h.front { NSRunningApplication(processIdentifier: p)?.unhide() }
+            if let a = NSRunningApplication(processIdentifier: h.front) {
+                a.unhide()
+                a.activate(options: [])
+            }
+            return
+        }
+        guard let g = currentGroup, groups.contains(where: { $0 === g }), !g.members.isEmpty else { return }
+        var pids: [pid_t] = []
+        for m in g.members {
+            if let w = wins[m] ?? lastSeen[m], !pids.contains(w.pid), w.pid != getpid() { pids.append(w.pid) }
+        }
+        guard let first = pids.first else { return }
+        let front = g.active.flatMap { (wins[$0] ?? lastSeen[$0])?.pid } ?? first
+        groupHiddenByKey = (pids, front)
+        log("cmd-shift-D hide \(pids)")
+        for p in pids { hideApp(p) }
     }
 
     // 按了快捷键 n（编号见 registerHotKeys）：当前组切到对应的标签
