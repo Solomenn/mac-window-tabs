@@ -3,13 +3,17 @@ name: keep
 # 一直开着的测试机：手动开一次，最多开 6 小时；期间 main 上的 ci/job.sh 或程序一变就马上测，结果推到 ci-keep 分支
 on:
   workflow_dispatch:
+    inputs:
+      os:
+        description: 测试机（macos-26 苹果芯片，macos-26-intel Intel 芯片，系统都是 macOS 26）
+        default: macos-26
 
 permissions:
   contents: write
 
 jobs:
   keep:
-    runs-on: macos-26
+    runs-on: ${{ inputs.os || 'macos-26' }}
     timeout-minutes: 355
     steps:
       - uses: actions/checkout@v4
@@ -22,4 +26,5 @@ jobs:
       - name: 一直等新的测试
         env:
           GH_TOKEN: ${{ github.token }}
+          KEEP_BRANCH: ci-keep-${{ inputs.os || 'macos-26' }}
         run: cp ci/keep.sh /tmp/keep.sh && bash /tmp/keep.sh
