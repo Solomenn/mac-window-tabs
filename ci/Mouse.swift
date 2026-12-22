@@ -9,9 +9,21 @@ enum Main {
     static func main() {
         let a = CommandLine.arguments
         let p = CGPoint(x: Double(a[2])!, y: Double(a[3])!)
+        // 鼠标事件一律不带修饰键：前面模拟过 ⌘W 之类的组合键后，系统可能还以为 ⌘ 按着，
+        //   这时点程序坞图标就成了 ⌘+点（在访达里显示这个程序），不是普通的点
         func post(_ type: CGEventType) {
-            CGEvent(mouseEventSource: nil, mouseType: type, mouseCursorPosition: p, mouseButton: .left)?
-                .post(tap: .cghidEventTap)
+            let e = CGEvent(mouseEventSource: nil, mouseType: type, mouseCursorPosition: p, mouseButton: .left)
+            e?.flags = []
+            e?.post(tap: .cghidEventTap)
+        }
+        // 组合键按完以后，再发一个"修饰键都松开了"的事件
+        func releaseModifiers() {
+            for key: CGKeyCode in [55, 56, 59, 58] {   // ⌘ ⇧ ⌃ ⌥
+                let e = CGEvent(keyboardEventSource: nil, virtualKey: key, keyDown: false)
+                e?.type = .flagsChanged
+                e?.flags = []
+                e?.post(tap: .cghidEventTap)
+            }
         }
         switch a[1] {
         case "down":
@@ -27,6 +39,7 @@ enum Main {
             for n in 1...2 {
                 for t in [CGEventType.leftMouseDown, .leftMouseUp] {
                     let e = CGEvent(mouseEventSource: nil, mouseType: t, mouseCursorPosition: p, mouseButton: .left)
+                    e?.flags = []
                     e?.setIntegerValueField(.mouseEventClickState, value: Int64(n))
                     e?.post(tap: .cghidEventTap)
                     usleep(40_000)
@@ -62,6 +75,7 @@ enum Main {
                 e?.post(tap: .cghidEventTap)
                 usleep(50_000)
             }
+            releaseModifiers()
         case "ctrl":    // 按住 ⌃ 再按键码 a[2] 那个键（⌃→ ⌃← 是切换桌面）
             let code = CGKeyCode(a[2])!
             for down in [true, false] {
@@ -71,6 +85,7 @@ enum Main {
                 e?.post(tap: .cghidEventTap)
                 usleep(50_000)
             }
+            releaseModifiers()
         case "chord":   // 按住 ⌃⌥ 再按键码 a[2] 那个键
             let code = CGKeyCode(a[2])!
             for down in [true, false] {
@@ -81,6 +96,7 @@ enum Main {
                 e?.post(tap: .cghidEventTap)
                 usleep(50_000)
             }
+            releaseModifiers()
         default:
             break
         }

@@ -501,6 +501,7 @@ final class Group {
     var seen: (CGWindowID, CGRect)?  // 上次看到 active 窗口时，它是哪个窗口、在什么位置、多大
     var settleUntil = Date.distantPast // 有窗口刚加入组：到这个时间之前，它自己改大小、挪位置都不带动组里其他窗口
     var quietUntil = Date.distantPast // 程序自己刚换过 active 窗口或挪过窗口；到这个时间之前，不根据窗口前后顺序和位置改组
+    var unseenSince: Date?            // 组里的窗口从什么时候起一个都看不到；看得到时是 nil
     var barRect = CGRect.zero        // 标签栏的位置，左上角为原点
     var lastOrder: (CGWindowID, Int)?
     let panel: TabBarPanel
@@ -968,12 +969,30 @@ final class Controller: NSObject {
     //   4. 把标签栏放到 active 窗口头顶
     func update(_ g: Group) {
         let ms = g.members.compactMap { wins[$0] }
-        // 组里的窗口一个都看不到（程序都被隐藏了、都最小化了）：标签栏先收起来
+        // 组里的窗口一个都看不到？（被藏起来、最小化的窗口已经被拿出组了，剩下的看不到，多半是在别的桌面上）
+        //   标签栏在别的桌面上 → 不动：标签栏和窗口一起留在那个桌面，切回去时跟着桌面一起滑进来，不用重新摆
+        //   标签栏在当前桌面上，并且已经连续 0.5 秒看不到这一组的窗口 → 收起来（窗口被挪到别的桌面去了，这里不留空标签栏）
+        //     等 0.5 秒：四指滑动切换桌面时，窗口先从屏幕上消失、系统才把"当前桌面"换过去，这一瞬间不能把标签栏收掉
+        //   例：桌面 1 上 Edge、Code 一组 → 滑到桌面 2 → 这一组的标签栏留在桌面 1 → 滑回桌面 1 → 标签栏跟着桌面一起出现
         guard let front = ms.min(by: { $0.z < $1.z }) else {
-            if g.panel.isVisible { g.panel.orderOut(nil) }
-            g.lastOrder = nil
-            g.barRect = .zero
+            let since = g.unseenSince ?? Date()
+            g.unseenSince = since
+            if g.panel.isVisible && g.panel.isOnActiveSpace && Date().timeIntervalSince(since) > 0.5 {
+                log("group of \(g.active.map { title($0) } ?? "") not on this desktop, hide its tab bar here")
+                g.panel.orderOut(nil)
+                g.lastOrder = nil
+                g.barRect = .zero
+            }
             return
+        }
+        g.unseenSince = nil
+        // 窗口在当前桌面上，标签栏却还留在别的桌面上（窗口被挪到了这个桌面），并且不是刚切换完桌面？
+        //   是 → 先把标签栏收起来，下面重新摆，它就出现在当前桌面上
+        //   否 → 不动（刚切换完桌面的 1 秒内，系统可能还没把"当前桌面"换过来）
+        if g.panel.isVisible && !g.panel.isOnActiveSpace && Date().timeIntervalSince(spaceSwitchedAt) > 1 {
+            log("tab bar of \(title(front.id)) is on another desktop, bring it here")
+            g.panel.orderOut(nil)
+            g.lastOrder = nil
         }
         let quiet = Date() < g.quietUntil
 
@@ -1205,6 +1224,8 @@ final class Controller: NSObject {
             if NSEvent.pressedMouseButtons & 1 != 0 { return }
             // 窗口大半在屏幕外（例如点了墙纸"显示桌面"，系统把窗口推开了）：不去挪它，等它自己回来
             if f.maxY < 60 || f.minY > primaryHeight() - 60 { return }
+            // 用户刚双击过（多半是双击标题栏放大窗口）：等 0.6 秒放大的动画播完再挪；动画中间挪，动画结束时窗口会被系统摆到别的位置
+            if Date().timeIntervalSince(lastDoubleClick) < 0.6 { return }
             if tries < 3, let e = ax.element(front) {
                 roomTries[front.id] = tries + 1
                 roomSetAt[front.id] = Date()
@@ -1578,7 +1599,8 @@ final class Controller: NSObject {
     //   例：Qoder 那一组在 Obsidian 那一组前面 → Qoder 的标签压在 Obsidian 的标签上面；点一下 Obsidian 的窗口 → 顺序对调
     func orderBandBars() {
         let bandLevel = NSWindow.Level(rawValue: Int(CGWindowLevelForKey(.statusWindow)) + 1)
-        let band = groups.filter { $0.panel.isVisible && $0.panel.level == bandLevel }
+        // 只排当前桌面上的：留在别的桌面上的标签栏一提到最前面，就会被拉到当前桌面来
+        let band = groups.filter { $0.panel.isVisible && $0.panel.isOnActiveSpace && $0.panel.level == bandLevel }
         let backToFront = band.sorted { a, b in
             let za = a.members.compactMap { wins[$0]?.z }.min() ?? Int.max
             let zb = b.members.compactMap { wins[$0]?.z }.min() ?? Int.max

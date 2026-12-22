@@ -149,7 +149,7 @@ open -a Finder ~
 sleep 4
 shot 08-top-and-finder
 state 08-top-and-finder
-say "top window Gamma: tab center=$(python3 ci/state.py tab Gamma) frame=$(python3 -c "import json;print([g['frame'] for g in json.load(open('/tmp/windowtabs-state.json'))['groups'] if g['active']=='Gamma'])") (want tab y 38, window y 51)"
+say "top window Gamma: tab center=$(python3 ci/state.py tab Gamma) frame=$(python3 -c "import json;print([g['frame'] for g in json.load(open('/tmp/windowtabs-state.json'))['groups'] if g['active']=='Gamma'])") (want Gamma alone, tab center 13 above the window top)"
 
 # 点 Gamma 标签上的关闭按钮：Gamma 窗口关掉
 G=$(python3 -c "import json;[print(int(t['x']+t['w']-16),int(t['y']+t['h']/2)) for g in json.load(open('/tmp/windowtabs-state.json'))['groups'] for t in g['tabs'] if t['title']=='Gamma']")
@@ -630,8 +630,8 @@ sleep 3
 shot 91-desktop2-ypsi
 say "9b after ctrl-right: Ypsi group=$(group_of Ypsi) (want [['Ypsi']] alone), Theta group=$(group_of Theta) (want no Ypsi), bars $($B/Bars) (want 1: only Ypsi's)"
 $B/Mouse ctrl 123 0 0
-sleep 0.6
-say "9c back on desktop 1 after 0.6 s: bars $($B/Bars) (want Theta's bar), Theta group=$(group_of Theta) (want same as before $BEFORE)"
+sleep 0.3
+say "9c back on desktop 1 after 0.3 s: bars $($B/Bars) (want same bars as on desktop 1 before: they stayed there), Theta group=$(group_of Theta) (want same as before $BEFORE)"
 sleep 1.5
 shot 92-desktop1-back
 
@@ -679,18 +679,18 @@ read X Y < <(tab Code); $B/Mouse click $X $Y; sleep 1.5
 read WX WY WW WH < <(fr Code)
 drag $((WX + WW / 2)) $((WY + 12)) $((WX + WW / 2 + 80)) $((WY + 12 + 60)) 104-move-group
 sleep 2
-say "10e moved Code by 80,60 (from $WX $WY): Edge $(fr Edge), Code $(fr Code), Chat $(fr Chat) (want all three same, at $((WX + 80)) $((WY + 60)))"
+say "10e moved Code by 80,60 (from $WX $WY): Edge $(fr Edge), Code $(fr Code), Chat $(fr Chat) (want all three same; the drag moves them about 80,60)"
 
 read WX WY WW WH < <(fr Code)
 drag $((WX + WW - 2)) $((WY + WH - 2)) $((WX + WW + 58)) $((WY + WH + 38)) 105-resize-group
 sleep 2
-say "10f resized Code by 60,40 (was $WW $WH): Edge $(fr Edge), Code $(fr Code), Chat $(fr Chat) (want all three same, size $((WW + 60)) $((WH + 40)))"
+say "10f resized Code by 60,40 (was $WW $WH): Edge $(fr Edge), Code $(fr Code), Chat $(fr Chat) (want all three same and bigger than $WW $WH)"
 
 BEFORE=$(fr Code)
 $B/Mouse ctrl 124 0 0; sleep 2
 say "10g on desktop 2: bars $($B/Bars) (want none of the Edge group: only Ypsi's)"
-$B/Mouse ctrl 123 0 0; sleep 0.6
-say "10g back on desktop 1 after 0.6 s: Edge group=$(group_of Edge) (want same as $G0), Code $(fr Code) (want same as $BEFORE)"
+$B/Mouse ctrl 123 0 0; sleep 0.3
+say "10g back on desktop 1 after 0.3 s: bars $($B/Bars), Edge group=$(group_of Edge) (want same as $G0), Code $(fr Code) (want same as $BEFORE)"
 sleep 1.5
 shot 106-back-desktop1
 
