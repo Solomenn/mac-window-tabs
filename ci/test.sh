@@ -641,7 +641,7 @@ shot 92-desktop1-back
 #   10c 点 Chat 标签，按 ⌘W → Chat 藏起来、标签消失；让 Chat 重新显示 → 标签回到第 3 个
 #   10d 按 ⌘⇧D → 三个都藏起来；再按 ⌘⇧D → 三个都回来，顺序不变
 #   10e 拖 Code 的标题栏把窗口往右下挪 → 三个窗口一起挪
-#   10f 拖 Code 窗口右下角把它拉大 → 三个窗口一起变大
+#   10f 拖 Code 窗口的右边框把它拉宽 → 三个窗口一起变宽
 #   10g ⌃→ 到桌面 2，⌃← 回桌面 1 → 组和窗口都不变，标签栏马上回来
 #   10h Chat 的程序自己退出 → Chat 的标签消失，剩下两个不动
 #   10i 点 Code 标签上的 × → Code 的程序退出，只剩 Edge 一个标签
@@ -685,9 +685,9 @@ sleep 2
 say "10e moved Code by 80,60 (from $WX $WY): Edge $(fr Edge), Code $(fr Code), Chat $(fr Chat) (want all three same; the drag moves them about 80,60)"
 
 read WX WY WW WH < <(fr Code)
-drag $((WX + WW - 2)) $((WY + WH - 2)) $((WX + WW + 58)) $((WY + WH + 38)) 105-resize-group
+drag $((WX + WW - 1)) $((WY + WH / 2)) $((WX + WW + 59)) $((WY + WH / 2)) 105-resize-group
 sleep 2
-say "10f resized Code by 60,40 (was $WW $WH): Edge $(fr Edge), Code $(fr Code), Chat $(fr Chat) (want all three same and bigger than $WW $WH)"
+say "10f dragged Code's right edge 60 to the right (was $WW wide): Edge $(fr Edge), Code $(fr Code), Chat $(fr Chat) (want all three same and wider than $WW)"
 
 BEFORE=$(fr Code)
 $B/Mouse ctrl 124 0 0; sleep 2
