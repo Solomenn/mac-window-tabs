@@ -1,5 +1,6 @@
 #!/bin/bash
-# 只测切换桌面：桌面 1 上 Alpha、Beta 合成一组，桌面 2 上开着 Ypsi；用 ⌃→ ⌃← 来回切，每 0.1 秒记一次屏幕上看得到的标签栏
+# 一直开着的测试机每次跑这个文件（ci/keep.sh 负责编译、开权限、开好桌面 2）
+# 现在测：只测切换桌面：桌面 1 上 Alpha、Beta 合成一组，桌面 2 上开着 Ypsi；用 ⌃→ ⌃← 来回切，每 0.1 秒记一次屏幕上看得到的标签栏
 #   第一轮：标签栏在菜单栏下面（普通）；第二轮：模拟刘海 + 菜单栏自动隐藏，标签栏在最顶上那一条里（和用户一样）
 set -x
 cd "$(dirname "$0")/.."
@@ -28,7 +29,10 @@ watch() {  # watch 方向(124 右/123 左) 名字 想要几个标签栏
   say "$2: first time with $3 bars = ${first:-never} s after the key (the desktop animation itself takes about 0.5-1 s)"
 }
 
+defaults delete com.solomenn.windowtabs testNotch 2>/dev/null
+defaults delete com.solomenn.windowtabs savedGroups 2>/dev/null
 defaults write com.solomenn.windowtabs autoJoin -bool false
+defaults delete -g _HIHideMenuBar 2>/dev/null; killall SystemUIServer ControlCenter Dock 2>/dev/null; sleep 4
 $B/DummyWin Alpha 300 45 700 400 red &
 $B/DummyWin Beta 900 45 500 300 blue &
 sleep 3
@@ -39,8 +43,6 @@ read BX BY < <(python3 ci/state.py tab Beta)
 drag $BX $BY $AX $AY
 sleep 2
 say "desktop 1 bars: $($B/Bars)"
-say "add desktop: $($B/SpaceAdd)"
-sleep 1
 $B/Mouse ctrl 124 0 0
 sleep 2
 $B/DummyWin Ypsi 200 45 600 400 green &
