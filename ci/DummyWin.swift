@@ -1,5 +1,5 @@
 // 测试用：打开一个带大字标题的彩色窗口
-// 用法：DummyWin 标题 x y 宽 高 颜色 [fixed、shrink、reopen、second、hideandwait 或 bounce]（x、y 是窗口左下角，以主屏幕左下角为原点；颜色是 red / blue / green）
+// 用法：DummyWin 标题 x y 宽 高 颜色 [fixed、shrink、reopen、second、hideandwait、bounce 或 accessory]（x、y 是窗口左下角，以主屏幕左下角为原点；颜色是 red / blue / green）
 import Cocoa
 
 @main
@@ -14,6 +14,8 @@ enum Main {
         let a = CommandLine.arguments
         let app = NSApplication.shared
         app.setActivationPolicy(.regular)
+        // 第 7 个参数写 accessory 时，程序不在程序坞里显示图标（模拟 xhsocr 这种菜单栏程序；macOS 不让这种程序隐藏）
+        if a.count > 7, a[7] == "accessory" { app.setActivationPolicy(.accessory) }
         app.delegate = delegate
         let rect = NSRect(x: Double(a[2])!, y: Double(a[3])!, width: Double(a[4])!, height: Double(a[5])!)
         // 第 7 个参数写 fixed 时，窗口大小固定、不能缩放（模拟系统设置）

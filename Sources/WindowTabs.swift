@@ -161,6 +161,7 @@ struct TabItem: Equatable {
     let title: String
     let icon: NSImage?
     let active: Bool
+    var pinned = false          // 固定成图标：标签只有 TabBarView.pinnedWidth 宽，只显示图标
 }
 
 @MainActor
@@ -193,20 +194,30 @@ final class TabBarView: NSView {
     var gapAfter: Int? { didSet { needsDisplay = true } }
     var gapWidth: CGFloat = 0
 
+    // 固定成图标的标签宽多少；其他标签宽 tabWidth
+    static let pinnedWidth: CGFloat = 36
+    func width(_ i: Int) -> CGFloat { i < items.count && items[i].pinned ? TabBarView.pinnedWidth : tabWidth }
+
+    // 前 i 个标签加起来多宽（不算刘海）
+    //   例：tabWidth 150，第 1 个标签固定成图标 → base(0) = 0，base(1) = 36，base(2) = 186
+    func base(_ i: Int) -> CGFloat { (0..<max(0, i)).reduce(0) { $0 + width($1) } }
+
     // 第 i 个标签左边缘离标签栏左端多远
     func tabX(_ i: Int) -> CGFloat {
-        CGFloat(i) * tabWidth + ((gapAfter.map { i >= $0 } ?? false) ? gapWidth : 0)
+        base(i) + ((gapAfter.map { i >= $0 } ?? false) ? gapWidth : 0)
     }
 
     func tabRect(_ i: Int) -> NSRect {
-        NSRect(x: tabX(i), y: 0, width: tabWidth - 2, height: bounds.height)
+        NSRect(x: tabX(i), y: 0, width: width(i) - 2, height: bounds.height)
     }
 
     // 横坐标 x（离标签栏左端多远）落在第几个标签的位置上；落在刘海里时算刘海右边那个
     func slot(atX x: CGFloat) -> Int {
         var v = x
-        if let k = gapAfter, x >= CGFloat(k) * tabWidth { v = max(CGFloat(k) * tabWidth, x - gapWidth) }
-        return min(max(0, items.count - 1), max(0, Int(v / tabWidth)))
+        if let k = gapAfter, x >= base(k) { v = max(base(k), x - gapWidth) }
+        var i = 0
+        while i < items.count - 1, v >= base(i + 1) { i += 1 }
+        return i
     }
 
     // 关闭按钮"×"在标签右端；当前标签一直显示，其他标签在鼠标停在上面时显示
@@ -221,7 +232,8 @@ final class TabBarView: NSView {
     func hideRect(_ i: Int) -> NSRect { closeRect(i).offsetBy(dx: -18, dy: 0) }
     func showsHide(_ i: Int) -> Bool { showsClose(i) && tabWidth >= 120 }
 
-    func showsClose(_ i: Int) -> Bool { i < items.count && (items[i].active || hoverIndex == i) }
+    // 固定成图标的标签不显示 × 和 –（太窄，按钮会盖住图标）；要关它用中键或右键菜单
+    func showsClose(_ i: Int) -> Bool { i < items.count && !items[i].pinned && (items[i].active || hoverIndex == i) }
 
     override func updateTrackingAreas() {
         super.updateTrackingAreas()
@@ -285,6 +297,18 @@ final class TabBarView: NSView {
             path.lineWidth = 0.5
             path.stroke()
 
+            if item.pinned {
+                // 固定成图标：只在标签正中画图标；没有图标时画标题的第一个字
+                if let icon = item.icon {
+                    icon.draw(in: NSRect(x: r.midX - 8, y: r.midY - 8, width: 16, height: 16))
+                } else {
+                    let first = String(item.title.prefix(1)) as NSString
+                    let attrs: [NSAttributedString.Key: Any] = [.font: NSFont.systemFont(ofSize: 12, weight: .semibold), .foregroundColor: NSColor.black]
+                    let size = first.size(withAttributes: attrs)
+                    first.draw(at: NSPoint(x: r.midX - size.width / 2, y: r.midY - size.height / 2), withAttributes: attrs)
+                }
+                continue
+            }
             var textX = r.minX + 8
             if let icon = item.icon {
                 icon.draw(in: NSRect(x: r.minX + 7, y: r.midY - 8, width: 16, height: 16))
@@ -419,7 +443,8 @@ final class TabBarView: NSView {
 
     // 拖动时跟着鼠标走的半透明标签
     private func showGhost(_ item: TabItem) {
-        let panel = NSPanel(contentRect: NSRect(x: 0, y: 0, width: tabWidth, height: bounds.height),
+        let w = item.pinned ? TabBarView.pinnedWidth : tabWidth
+        let panel = NSPanel(contentRect: NSRect(x: 0, y: 0, width: w, height: bounds.height),
                             styleMask: [.borderless, .nonactivatingPanel], backing: .buffered, defer: false)
         panel.isOpaque = false
         panel.backgroundColor = .clear
@@ -427,9 +452,9 @@ final class TabBarView: NSView {
         panel.level = .floating
         panel.ignoresMouseEvents = true
         panel.alphaValue = 0.85
-        let view = TabBarView(frame: NSRect(x: 0, y: 0, width: tabWidth, height: bounds.height))
+        let view = TabBarView(frame: NSRect(x: 0, y: 0, width: w, height: bounds.height))
         view.tabWidth = tabWidth
-        view.items = [TabItem(id: item.id, title: item.title, icon: item.icon, active: true)]
+        view.items = [TabItem(id: item.id, title: item.title, icon: item.icon, active: true, pinned: item.pinned)]
         panel.contentView = view
         panel.orderFront(nil)
         ghost = panel
@@ -593,7 +618,24 @@ nonisolated(unsafe) var cmdWTap: CFMachPort?
     log("cmd-W tap started")
 }
 
+// 进程 pid 的程序的普通窗口：on 是 true → 全部最小化；false → 已经最小化的全部还原
+@MainActor func setMinimized(_ pid: pid_t, _ on: Bool) {
+    var value: CFTypeRef?
+    guard AXUIElementCopyAttributeValue(AXUIElementCreateApplication(pid), kAXWindowsAttribute as CFString, &value) == .success,
+          let list = value as? [AXUIElement] else { return }
+    for e in list where axString(e, kAXSubroleAttribute) == kAXStandardWindowSubrole {
+        var m: CFTypeRef?
+        AXUIElementCopyAttributeValue(e, kAXMinimizedAttribute as CFString, &m)
+        if ((m as? Bool) ?? false) != on {
+            AXUIElementSetAttributeValue(e, kAXMinimizedAttribute as CFString, on ? kCFBooleanTrue : kCFBooleanFalse)
+        }
+    }
+}
+
 // 隐藏进程 pid 的程序（pid 是 0 或找不到时，隐藏最前面的程序）：
+//   程序在程序坞里没有图标吗？（菜单栏程序，例如 xhsocr：macOS 不让这种程序隐藏，下面三步都没用）
+//     是 → 把它的普通窗口全部最小化，标签照样从组里消失；窗口还原后标签回到原来的位置
+//     否 → 按下面三步隐藏
 //   1. 叫程序自己隐藏（NSRunningApplication 的 hide）
 //   2. 0.15 秒后还没隐藏（微信就是这样）→ 用辅助功能把它标成隐藏（AXHidden）
 //   3. 再过 0.15 秒还没隐藏 → 替用户给这个程序按一次 ⌘H
@@ -601,6 +643,11 @@ nonisolated(unsafe) var cmdWTap: CFMachPort?
     let found = pid > 0 ? NSRunningApplication(processIdentifier: pid) : nil
     guard let app = found ?? NSWorkspace.shared.frontmostApplication, app.processIdentifier != getpid() else { return }
     let target = app.processIdentifier
+    if app.activationPolicy != .regular {
+        log("hide \(app.localizedName ?? "") pid=\(target): no Dock icon, minimize its windows instead")
+        setMinimized(target, true)
+        return
+    }
     log("cmd-W hide \(app.localizedName ?? "") pid=\(target)")
     app.hide()
     DispatchQueue.main.asyncAfter(deadline: .now() + 0.15) {
@@ -1135,17 +1182,18 @@ final class Controller: NSObject {
             return
         }
 
-        let n = CGFloat(g.members.count)
+        let pins = g.members.map { isPinned($0) }
         let y = f.minY - tabHeight
-        let (startX, tabW, gapAfter, gapWidth) = placeRow(g, from: f.minX + 6, to: f.maxX - 6, y: y, band: band)
-        let rect = CGRect(x: startX, y: y, width: tabW * n + gapWidth, height: tabHeight)
+        let (startX, tabW, gapAfter, gapWidth) = placeRow(pins: pins, from: f.minX + 6, to: f.maxX - 6, y: y, band: band)
+        let total = pins.reduce(0) { $0 + ($1 ? TabBarView.pinnedWidth : tabW) }
+        let rect = CGRect(x: startX, y: y, width: total + gapWidth, height: tabHeight)
         g.barRect = rect
         let bar0 = g.panel.bar
         if bar0.gapWidth != gapWidth { bar0.gapWidth = gapWidth }
         if bar0.gapAfter != gapAfter { bar0.gapAfter = gapAfter }
 
         let items = g.members.map { id in
-            TabItem(id: id, title: title(id), icon: icon(id), active: id == front.id)
+            TabItem(id: id, title: title(id), icon: icon(id), active: id == front.id, pinned: isPinned(id))
         }
         let bar = g.panel.bar
         if bar.tabWidth != tabW { bar.tabWidth = tabW }
@@ -1179,30 +1227,44 @@ final class Controller: NSObject {
         }
     }
 
-    // 一排标签从 from 排到 to：先按平均宽度算（最宽 maxTab、最窄 60）；碰到刘海时左右两段分开排，
-    // 左边能放几个就放几个，其余放右边，右边放不下就把标签改窄 1 再试
+    // 一排标签从 from 排到 to（pins 里每个标签一项：true 表示这个标签固定成图标）：
+    //   固定成图标的标签每个宽 TabBarView.pinnedWidth；其余标签平分剩下的宽度（最宽 maxTab、最窄 60）
+    //   碰到刘海时左右两段分开排，左边能放几个就放几个，其余放右边，右边放不下就把标签改窄 1 再试
     //   例：从 300 排到 1000，刘海 x 从 452 到 572，3 个标签 → 标签宽 146，第 1 个在 306 到 452，第 2、3 个在 572 到 864
-    func placeRow(_ g: Group, from: CGFloat, to: CGFloat, y: CGFloat, band: NotchBand?, maxTab: CGFloat = 200)
+    //   例：从 0 排到 600，4 个标签，第 1 个固定成图标 → 它宽 36，其余 3 个各宽 188
+    func placeRow(pins: [Bool], from: CGFloat, to: CGFloat, y: CGFloat, band: NotchBand?, maxTab: CGFloat = 200)
         -> (CGFloat, CGFloat, Int?, CGFloat) {
-        let n = CGFloat(g.members.count)
+        let pw = TabBarView.pinnedWidth
+        let count = pins.count
+        let pinned = CGFloat(pins.filter { $0 }.count)
+        let others = max(1, CGFloat(count) - pinned)
+        func each(_ room: CGFloat) -> CGFloat { floor(min(maxTab, max(60, (room - pinned * pw) / others))) }
         var startX = from
-        var tabW = floor(min(maxTab, max(60, max(80, to - startX) / n)))
+        var tabW = each(max(80, to - startX))
+        // 前 k 个标签加起来多宽
+        func sum(_ k: Int) -> CGFloat { (0..<k).reduce(0) { $0 + (pins[$1] ? pw : tabW) } }
         var gapAfter: Int?
         var gapWidth: CGFloat = 0
         if let b = band, y < b.bottom, startX < b.notchMaxX, to > b.notchMinX {
             let leftW = max(0, b.notchMinX - startX)
             let rightW = max(0, to - max(b.notchMaxX, startX))
-            tabW = floor(min(maxTab, max(60, (leftW + rightW) / n)))
-            var k = Int(floor(leftW / tabW))
-            while tabW > 60, CGFloat(g.members.count - min(k, g.members.count)) * tabW > rightW {
+            tabW = each(leftW + rightW)
+            // 刘海左边能整个放下前几个标签
+            func fitLeft() -> Int {
+                var k = 0
+                while k < count, sum(k + 1) <= leftW { k += 1 }
+                return k
+            }
+            var k = fitLeft()
+            while tabW > 60, sum(count) - sum(k) > rightW {
                 tabW -= 1
-                k = Int(floor(leftW / tabW))
+                k = fitLeft()
             }
             if k <= 0 {
                 startX = max(startX, b.notchMaxX)
-            } else if k < g.members.count {
+            } else if k < count {
                 gapAfter = k
-                gapWidth = b.notchMaxX - (startX + CGFloat(k) * tabW)
+                gapWidth = b.notchMaxX - (startX + sum(k))
             }
         }
         return (startX, tabW, gapAfter, gapWidth)
@@ -1695,6 +1757,37 @@ final class Controller: NSObject {
         log("noTabDerived = \(list)")
     }
 
+    // 固定成图标的程序：按程序记（bundle 编号；没有编号的程序用可执行文件的路径），退出 WindowTabs、程序重开后都还记得
+    //   这些程序的标签只显示图标、宽 TabBarView.pinnedWidth，不显示 × 和 –，在组里的位置不变
+    //   在标签上点右键，选"固定成图标"加进来，选"取消固定"去掉
+    var pinnedApps: [String] {
+        get { UserDefaults.standard.stringArray(forKey: "pinnedApps") ?? [] }
+        set { UserDefaults.standard.set(newValue, forKey: "pinnedApps") }
+    }
+
+    func pinKey(_ pid: pid_t) -> String {
+        let b = bundle(pid)
+        if !b.isEmpty { return b }
+        return NSRunningApplication(processIdentifier: pid)?.executableURL?.path ?? ""
+    }
+
+    func isPinned(_ id: CGWindowID) -> Bool {
+        guard let w = wins[id] ?? lastSeen[id] else { return false }
+        let k = pinKey(w.pid)
+        return !k.isEmpty && pinnedApps.contains(k)
+    }
+
+    func togglePinned(_ id: CGWindowID) {
+        guard let w = wins[id] ?? lastSeen[id] else { return }
+        let k = pinKey(w.pid)
+        guard !k.isEmpty else { return }
+        var list = pinnedApps
+        if let i = list.firstIndex(of: k) { list.remove(at: i) } else { list.append(k) }
+        pinnedApps = list
+        log("pinnedApps = \(list)")
+        tick()
+    }
+
     var bundleOf: [pid_t: String] = [:]   // 每个进程号对应的程序编号（例如 com.apple.finder）；进程活着时不会变
 
     // 进程号 pid 的程序编号；没有编号的程序返回空字符串
@@ -1818,6 +1911,8 @@ final class Controller: NSObject {
             func show(_ p: pid_t) {
                 NSRunningApplication(processIdentifier: p)?.unhide()
                 AXUIElementSetAttributeValue(AXUIElementCreateApplication(p), kAXHiddenAttribute as CFString, kCFBooleanFalse)
+                // 程序坞里没有图标的程序，藏起时是把窗口最小化的（见 hideApp）→ 把窗口还原
+                if NSRunningApplication(processIdentifier: p)?.activationPolicy != .regular { setMinimized(p, false) }
             }
             for p in h.pids where p != h.front { show(p) }
             show(h.front)
@@ -1883,6 +1978,7 @@ final class Controller: NSObject {
             self?.customNames[id] = nil
             self?.tick()
         })
+        menu.addItem(ActionItem.make(isPinned(id) ? "取消固定" : "固定成图标") { [weak self] in self?.togglePinned(id) })
         menu.addItem(.separator())
         menu.addItem(ActionItem.make("从组里拆出来", enabled: g.members.count > 1) { [weak self] in self?.detach(id) })
         return menu
@@ -1936,7 +2032,8 @@ final class Controller: NSObject {
                     "shown": wins[id] != nil,
                     "win": [Double(wf.minX), Double(wf.minY), Double(wf.width), Double(wf.height)],
                     "x": Double(g.barRect.minX + bar.tabX(i)), "y": Double(g.barRect.minY),
-                    "w": Double(tw), "h": Double(g.barRect.height),
+                    "w": Double(isPinned(id) ? TabBarView.pinnedWidth : tw), "h": Double(g.barRect.height),
+                    "pinned": isPinned(id),
                 ])
             }
             var frame: [String: Double] = [:]

@@ -545,6 +545,53 @@ sleep 2
 shot 27-derived-back
 say "derived list empty: Lam2 tabs=$(python3 ci/state.py count Lam2) (want 1)"
 
+# 把 DummyApp 固定成图标（Lam 是 DummyApp 的窗口）：Lam 的标签变成 36 像素宽，下一个标签紧挨着它；点 Lam 的标签照样切到 Lam
+#   → 取消固定：Lam 的标签变回和组里其他标签一样宽
+defaults write com.solomenn.windowtabs pinnedApps -array com.solomenn.dummyapp
+sleep 2
+state 28-pinned
+shot 28-pinned
+pinned_info() { python3 -c "
+import json
+for g in json.load(open('/tmp/windowtabs-state.json'))['groups']:
+    ts=g['tabs']
+    for i,t in enumerate(ts):
+        if t['title']=='Lam':
+            nxt=ts[i+1] if i+1<len(ts) else None
+            other=[u['w'] for u in ts if u['title']!='Lam' and not u.get('pinned')]
+            print('Lam w=%d pinned=%s, next tab starts at Lam x + %s, other tabs w=%s' % (t['w'], t.get('pinned'), (int(nxt['x']-t['x']) if nxt else 'none'), sorted(set(int(x) for x in other))))
+"; }
+say "pinned: $(pinned_info) (want Lam w=36 pinned=True, next tab at Lam x + 36, other tabs wider than 36)"
+read LX LY < <(python3 ci/state.py tab Lam)
+$B/Mouse click $LX $LY
+sleep 1.5
+shot 28b-pinned-clicked
+say "click pinned Lam: active=$(python3 -c "import json;print([g['active'] for g in json.load(open('/tmp/windowtabs-state.json'))['groups'] if any(t['title']=='Lam' for t in g['tabs'])])") (want ['Lam']), Lam app hidden=$($B/WinCtl hidden Lam) (want false: no hide button on a pinned tab)"
+defaults write com.solomenn.windowtabs pinnedApps -array
+sleep 2
+shot 28c-unpinned
+say "unpinned: $(pinned_info) (want Lam w same as other tabs, pinned=False)"
+
+# 不在程序坞里显示图标的程序（像 xhsocr）：点它标签上的"–" → macOS 不让它隐藏，WindowTabs 改成把窗口最小化，标签消失 → 窗口还原 → 标签回来
+$B/DummyWin Pho 200 200 460 300 green accessory &
+sleep 4
+$B/WinCtl raise Pho
+sleep 1
+G=$(python3 -c "import json;[print(int(t['x']+t['w']-34),int(t['y']+t['h']/2)) for g in json.load(open('/tmp/windowtabs-state.json'))['groups'] for t in g['tabs'] if t['title']=='Pho' and t['shown']]" | head -1)
+PW=$(python3 -c "import json;[print(int(t['w'])) for g in json.load(open('/tmp/windowtabs-state.json'))['groups'] for t in g['tabs'] if t['title']=='Pho']" | head -1)
+say "accessory app: Pho tabs=$(python3 ci/state.py count Pho) (want not 0), Pho tab width=$PW (want >= 120 so the hide button shows)"
+$B/Mouse hover $G
+sleep 0.8
+shot 29-accessory-hover-hide
+$B/Mouse click $G
+sleep 2
+shot 29b-accessory-hide-clicked
+say "accessory hide button: Pho minimized=$($B/WinCtl minimized Pho) (want true), Pho tabs=$(python3 ci/state.py count Pho) (want 0)"
+$B/WinCtl restore Pho
+sleep 2
+shot 29c-accessory-restored
+say "accessory restored: Pho minimized=$($B/WinCtl minimized Pho) (want false), Pho tabs=$(python3 ci/state.py count Pho) (want not 0)"
+
 # 把访达放进"不自动加入组的程序"名单：访达窗口的标签消失，窗口还在
 defaults write com.solomenn.windowtabs noAutoJoin -array-add com.apple.finder
 open /Applications
