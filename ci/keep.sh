@@ -24,11 +24,11 @@ step "machine up ($(sw_vers -productVersion) $(uname -m))"
 lim 60 build/SpaceAdd > shots/spaceadd.txt 2>&1
 step "add desktop 2: $(cat shots/spaceadd.txt | tail -1)"
 lastJob=""
-lastBuild=$(git rev-parse HEAD:Sources)$(git ls-tree HEAD ci | grep -E '\.swift|build.sh|grant.py' | md5)
+lastBuild=$(git rev-parse HEAD:Sources)$(git ls-tree HEAD ci/ | grep -E '\.swift|build.sh|grant.py' | md5)
 while [ "$(date +%s)" -lt "$end" ]; do
   lim 30 git fetch -q origin main || { sleep 5; continue; }
   job=$(git rev-parse origin/main:ci/job.sh 2>/dev/null)
-  bld=$(git rev-parse origin/main:Sources)$(git ls-tree origin/main ci | grep -E '\.swift|build.sh|grant.py' | md5)
+  bld=$(git rev-parse origin/main:Sources)$(git ls-tree origin/main ci/ | grep -E '\.swift|build.sh|grant.py' | md5)
   if [ -n "$job" ] && { [ "$job" != "$lastJob" ] || [ "$bld" != "$lastBuild" ]; }; then
     git reset -q --hard origin/main
     sha=$(git rev-parse --short HEAD)

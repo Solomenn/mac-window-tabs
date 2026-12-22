@@ -5,6 +5,8 @@
 set -x
 cd "$(dirname "$0")/.."
 S=shots; mkdir -p $S; B=build
+# 测试工具 Bars 每次重新编译（一直开着的测试机只在程序变了时才重新编译，测试工具改了它看不出来）
+swiftc -O ci/Bars.swift -o $B/Bars
 shot() { screencapture -x "$S/$1.png"; }
 say() { echo "$*" | tee -a $S/result.txt; }
 drag() {
