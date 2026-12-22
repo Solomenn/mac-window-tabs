@@ -1034,11 +1034,11 @@ final class Controller: NSObject {
         // 窗口在当前桌面上，标签栏却还留在别的桌面上（窗口被挪到了这个桌面），并且不是刚切换完桌面？
         //   是 → 先把标签栏收起来，下面重新摆，它就出现在当前桌面上
         //   否 → 不动（刚切换完桌面的 1 秒内，系统可能还没把"当前桌面"换过来）
-        //   要连续 0.5 秒都是这样才算：四指刚开始滑时，另一个桌面的窗口已经露出来了，它的标签栏本来就该在那个桌面上
+        //   要连续 1.5 秒都是这样才算：四指刚开始滑时，另一个桌面的窗口已经露出来了，它的标签栏本来就该在那个桌面上
         if g.panel.isVisible && !g.panel.isOnActiveSpace {
             if g.elsewhereSince == nil { g.elsewhereSince = Date() }
         } else { g.elsewhereSince = nil }
-        if let t = g.elsewhereSince, Date().timeIntervalSince(t) > 0.5, Date().timeIntervalSince(spaceSwitchedAt) > 1 {
+        if let t = g.elsewhereSince, Date().timeIntervalSince(t) > 1.5, Date().timeIntervalSince(spaceSwitchedAt) > 1 {
             g.elsewhereSince = nil
             log("tab bar of \(title(front.id)) is on another desktop, bring it here")
             g.panel.orderOut(nil)

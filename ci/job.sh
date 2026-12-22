@@ -37,6 +37,8 @@ defaults delete com.solomenn.windowtabs testNotch 2>/dev/null
 defaults delete com.solomenn.windowtabs savedGroups 2>/dev/null
 defaults write com.solomenn.windowtabs autoJoin -bool false
 # 上一次测试把菜单栏设成了自动隐藏 → 改回来，重启菜单栏和程序坞；没设过就不重启（重启后几秒内读窗口会很慢）
+autohide() { perl -e 'alarm shift; exec @ARGV' 15 osascript -e "tell application \"System Events\" to tell dock preferences to set autohide menu bar to $1" 2>&1; }
+autohide false
 if defaults read -g _HIHideMenuBar >/dev/null 2>&1; then defaults delete -g _HIHideMenuBar; killall SystemUIServer ControlCenter Dock 2>/dev/null; sleep 6; fi
 # 屏幕高度：DummyWin 的 y 从屏幕底边往上量，窗口要贴近顶边，y = 屏幕高 - 窗口高 - 45
 SH=$($B/Bars screen)
@@ -65,8 +67,9 @@ say "desktop 2 bars: $($B/Bars)"
 $B/Mouse ctrl 123 0 0
 sleep 3
 
-defaults write -g _HIHideMenuBar -bool true
-killall SystemUIServer ControlCenter Dock 2>/dev/null
+# 用系统设置那个开关打开"自动隐藏菜单栏"（只改 defaults 的话，菜单栏不会真的收回去）
+say "autohide menu bar: $(autohide true)"
+$B/Mouse hover 850 600
 sleep 4
 defaults write com.solomenn.windowtabs testNotch "452,572,38"
 sleep 4
@@ -104,7 +107,7 @@ swap() {  # swap 程序路径：退出现在的 WindowTabs，打开这一个
 say "== new version"
 user_case new
 cp ~/Library/Logs/WindowTabs.log $S/new.log
-say "log new: sliding $(grep -c "desktop sliding" $S/new.log), pushed off $(grep -c "pushed off" $S/new.log), bring here $(grep -c "bring it here" $S/new.log), clicks taken $(grep -c "taken over" $S/new.log)"
+say "log new: menu bar hides itself $(grep -c "menu bar shown=false" $S/new.log) times, sliding $(grep -c "desktop sliding" $S/new.log), pushed off $(grep -c "pushed off" $S/new.log), bring here $(grep -c "bring it here" $S/new.log), clicks taken $(grep -c "taken over" $S/new.log)"
 rm -rf /tmp/old && mkdir -p /tmp/old && gh release download latest --repo Solomenn/mac-window-tabs -p WindowTabs.zip -D /tmp/old && ditto -x -k /tmp/old/WindowTabs.zip /tmp/old
 say "== old version (what the user has now)"
 swap /tmp/old/WindowTabs.app
