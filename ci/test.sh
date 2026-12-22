@@ -545,8 +545,8 @@ sleep 2
 shot 27-derived-back
 say "derived list empty: Lam2 tabs=$(python3 ci/state.py count Lam2) (want 1)"
 
-# 把 DummyApp 固定成图标（Lam 是 DummyApp 的窗口）：Lam 的标签变成 36 像素宽，下一个标签紧挨着它；点 Lam 的标签照样切到 Lam
-#   → 取消固定：Lam 的标签变回和组里其他标签一样宽
+# 把 DummyApp 固定成图标（Omi 是 DummyApp 的窗口，在 Theta 那一组里）：Omi 的标签变成 36 像素宽，下一个标签紧挨着它；点 Omi 的标签照样切到 Omi
+#   → 取消固定：Omi 的标签变回和组里其他标签一样宽
 defaults write com.solomenn.windowtabs pinnedApps -array com.solomenn.dummyapp
 sleep 2
 state 28-pinned
@@ -556,21 +556,21 @@ import json
 for g in json.load(open('/tmp/windowtabs-state.json'))['groups']:
     ts=g['tabs']
     for i,t in enumerate(ts):
-        if t['title']=='Lam':
+        if t['title']=='Omi':
             nxt=ts[i+1] if i+1<len(ts) else None
-            other=[u['w'] for u in ts if u['title']!='Lam' and not u.get('pinned')]
-            print('Lam w=%d pinned=%s, next tab starts at Lam x + %s, other tabs w=%s' % (t['w'], t.get('pinned'), (int(nxt['x']-t['x']) if nxt else 'none'), sorted(set(int(x) for x in other))))
+            other=[u['w'] for u in ts if u['title']!='Omi' and not u.get('pinned')]
+            print('Omi w=%d pinned=%s, next tab starts at Omi x + %s, other tabs w=%s' % (t['w'], t.get('pinned'), (int(nxt['x']-t['x']) if nxt else 'none'), sorted(set(int(x) for x in other))))
 "; }
-say "pinned: $(pinned_info) (want Lam w=36 pinned=True, next tab at Lam x + 36, other tabs wider than 36)"
-read LX LY < <(python3 ci/state.py tab Lam)
+say "pinned: $(pinned_info) (want Lam w=36 pinned=True, next tab at Omi x + 36, other tabs wider than 36)"
+read LX LY < <(python3 ci/state.py tab Omi)
 $B/Mouse click $LX $LY
 sleep 1.5
 shot 28b-pinned-clicked
-say "click pinned Lam: active=$(python3 -c "import json;print([g['active'] for g in json.load(open('/tmp/windowtabs-state.json'))['groups'] if any(t['title']=='Lam' for t in g['tabs'])])") (want ['Lam']), Lam app hidden=$($B/WinCtl hidden Lam) (want false: no hide button on a pinned tab)"
+say "click pinned Omi: active=$(python3 -c "import json;print([g['active'] for g in json.load(open('/tmp/windowtabs-state.json'))['groups'] if any(t['title']=='Omi' for t in g['tabs'])])") (want ['Omi']), Omi app hidden=$($B/WinCtl hidden Omi) (want false: no hide button on a pinned tab)"
 defaults write com.solomenn.windowtabs pinnedApps -array
 sleep 2
 shot 28c-unpinned
-say "unpinned: $(pinned_info) (want Lam w same as other tabs, pinned=False)"
+say "unpinned: $(pinned_info) (want Omi w same as other tabs, pinned=False)"
 
 # 不在程序坞里显示图标的程序（像 xhsocr）：点它标签上的"–" → macOS 不让它隐藏，WindowTabs 改成把窗口最小化，标签消失 → 窗口还原 → 标签回来
 $B/DummyWin Pho 200 200 460 300 green accessory &
