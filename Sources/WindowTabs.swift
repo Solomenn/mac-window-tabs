@@ -1525,7 +1525,6 @@ final class Controller: NSObject {
         g.panel.bar.items = g.panel.bar.items.map { TabItem(id: $0.id, title: $0.title, icon: $0.icon, active: $0.id == id, pinned: $0.pinned) }
         g.panel.displayIfNeeded()
         CATransaction.flush()
-        ax.refresh(w)
         guard let e = ax.element(w) else { log("click \(title(id)): window object not found"); return }
         // 点到的窗口先摆回组的位置、变成和组一样大（它可能自己跑到了别处），再提到最前
         if g.members.count > 1, let f = g.frame, w.frame != f { axSetFrame(e, f) }
@@ -1541,7 +1540,9 @@ final class Controller: NSObject {
             if ok { return }
             if let app = NSRunningApplication(processIdentifier: w.pid) { self.callApp(app) }
             DispatchQueue.main.asyncAfter(deadline: .now() + 0.3) { [weak self] in
-                guard let self, let w2 = self.wins[id], let e2 = self.ax.element(w2) else { return }
+                guard let self, let w2 = self.wins[id] else { return }
+                self.ax.refresh(w2)   // 第一次没提到最前，可能是记下的窗口对象不能用了：重新找一次再提
+                guard let e2 = self.ax.element(w2) else { return }
                 axRaise(e2, pid: w2.pid)
             }
         }
