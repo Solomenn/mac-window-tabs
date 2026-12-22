@@ -38,6 +38,9 @@ $B/DummyWin Beta 900 45 500 300 blue &
 sleep 3
 open $B/WindowTabs.app
 sleep 4
+say "diag: WindowTabs pid=$(pgrep -x WindowTabs) arch=$(uname -m) state=$(ls -la /tmp/windowtabs-state.json 2>&1)"
+say "diag: crash reports: $(ls ~/Library/Logs/DiagnosticReports/ 2>&1 | grep -i -E 'windowtabs|dummy|mouse' | tr '\n' ' ')"
+say "diag: spaces: $(defaults read com.apple.spaces 2>/dev/null | grep -c ManagedSpaceID)"
 read AX AY < <(python3 ci/state.py tab Alpha)
 read BX BY < <(python3 ci/state.py tab Beta)
 drag $BX $BY $AX $AY
