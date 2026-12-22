@@ -44,7 +44,7 @@ if defaults read -g _HIHideMenuBar >/dev/null 2>&1; then defaults delete -g _HIH
 SH=$($B/Bars screen)
 rm -f /tmp/windowtabs-state.json
 $B/DummyWin Alpha 300 $((SH - 445)) 700 400 red &
-$B/DummyWin Beta 900 $((SH - 345)) 500 300 blue &
+$B/DummyWin Beta 480 $((SH - 345)) 500 300 blue &
 sleep 3
 open $B/WindowTabs.app
 # 等 WindowTabs 第一次把各组情况写进 /tmp/windowtabs-state.json，并且里面有 Alpha 和 Beta（最多等 90 秒），记下等了多久
@@ -74,7 +74,8 @@ sleep 4
 defaults write com.solomenn.windowtabs testNotch "452,572,38"
 sleep 4
 say "desktop 1 bars: $($B/Bars)"
-$B/Mouse ctrl 124 0 0; sleep 4; say "desktop 2 bars: $($B/Bars)"
+X1=$($B/Bars | sed 's/^[0-9]*: \([0-9]*\),.*/\1/')   # 桌面 1 标签栏左边的 x
+$B/Mouse ctrl 124 0 0; sleep 4; X2=$($B/Bars | sed 's/^[0-9]*: \([0-9]*\),.*/\1/'); say "desktop 2 bars: $($B/Bars)"
 $B/Mouse ctrl 123 0 0; sleep 4
 
 # 照用户录屏来一遍：模拟刘海 + 菜单栏自动隐藏，鼠标碰一下屏幕顶边（菜单栏弹出来）再移开，然后切桌面
@@ -83,9 +84,9 @@ user_case() {  # user_case 名字
   defaults write com.solomenn.windowtabs testNotch "452,572,38"
   for k in 1 2 3; do
     $B/Mouse hover 850 0; sleep 0.8; $B/Mouse hover 850 600; sleep 1.5
-    watch 124 $1-to2-$k 586 Ypsi
+    watch 124 $1-to2-$k "$X2" Ypsi
     $B/Mouse hover 850 0; sleep 0.8; $B/Mouse hover 850 600; sleep 1.5
-    watch 123 $1-to1-$k 572 Alpha
+    watch 123 $1-to1-$k "$X1" Alpha
   done
   # 两个桌面的标签栏叠在一起的地方：在桌面 1 点 Alpha、Beta 各一次，看亮着的是不是点到的
   for name in Alpha Beta Alpha Beta; do
