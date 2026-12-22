@@ -888,6 +888,9 @@ final class Controller: NSObject {
         lastSeen = lastSeen.filter { alive.contains($0.key) }
         // 还存在的窗口都记着，包括别的桌面上的：切回那个桌面时直接用记下的，不用重新问系统
         ax.keepOnly(alive)
+        // 上次 tick() 看不到、这次又出现的窗口：重新找一次它的窗口对象；这时找不到就接着用记下的（例如桌面还在滑动，系统还没把它列出来）
+        //   例：在微信里点红色按钮 → 窗口藏起来 → 点微信的标签 → 窗口又出现，原来记下的窗口对象已经不能用了，要换成新的
+        for (id, w) in wins where !shownLastTick.contains(id) { ax.refresh(w) }
         roomTries = roomTries.filter { wins[$0.key] != nil }
         roomSetAt = roomSetAt.filter { wins[$0.key] != nil }
         roomHeld = roomHeld.filter { wins[$0] != nil }
