@@ -798,7 +798,7 @@ final class Controller: NSObject {
 
     var spaceSwitchedAt = Date.distantPast   // 上次切换桌面的时间；没切换过是很久以前
     // 桌面正在滑动（四指滑动、⌃← ⌃→ 的动画还没播完）时，系统报给我们的窗口位置是滑到一半的位置，不是窗口真正的位置
-    //   怎么知道正在滑：标签栏也跟着自己的桌面一起滑，系统报的标签栏位置和 WindowTabs 自己放的位置差了 40 像素以上，并且鼠标左键没按着
+    //   怎么知道正在滑：标签栏也跟着自己的桌面一起滑；屏幕上每个标签栏，系统报的位置都比 WindowTabs 放的位置横着差了一样多的 40 像素以上，并且鼠标左键没按着
     //   正在滑 → 这一刻到 0.3 秒后：不收标签栏、不摆窗口、不跟着挪组、新窗口不加入组；滑完以后照常
     //   例：桌面 2 上 Edge 在 x = 0 → 四指滑回桌面 1 → 动画中系统报 Edge 在 x = -1083、标签栏在 x = -1077
     //       → WindowTabs 什么都不动 → 动画结束，Edge 回到 x = 0，标签栏一直在原位，跟着桌面一起出现
@@ -841,16 +841,23 @@ final class Controller: NSObject {
         // 菜单栏收回去了，并且鼠标已经离开屏幕最顶边：标签回来
         if hiddenForMenu, !shown, toTopLeft(NSEvent.mouseLocation).y > 3 { hiddenForMenu = false }
         wins = scan()
-        // 桌面正在滑动吗：看得到的标签栏里，有没有一个被系统报在离 WindowTabs 放的位置 40 像素以外的地方（鼠标左键没按着时）
-        //   有 → 记下"滑动中"，持续到 0.3 秒后；第一次发现时写一行日志
-        //   没有 → 不动
-        if NSEvent.pressedMouseButtons & 1 == 0,
-           groups.contains(where: { g in
-               guard g.panel.isVisible, let r = ownBounds[g.panel.windowNumber] else { return false }
-               let f = g.panel.frame
-               return abs(r.minX - f.minX) > 40 || abs(r.minY - (primaryHeight() - f.maxY)) > 40
-           }) {
-            if Date() >= slidingUntil { log("desktop sliding, leave everything as it is") }
+        // 桌面正在滑动吗：鼠标左键没按着，并且屏幕上看得到的每一个标签栏，系统报的位置都比 WindowTabs 放的位置
+        //   横着差了 40 像素以上、而且差得一样多（前后不超过 3 像素），竖着差不到 3 像素？
+        //   是 → 整个桌面在横着滑，记下"滑动中"，持续到 0.3 秒后；第一次发现时写一行日志，带上每个标签栏的两个位置
+        //   否 → 不动（只有一个标签栏对不上，多半是刚挪了它、系统还没跟上，不算滑动）
+        //   例：两个标签栏都被系统报在往左 1083 像素的地方 → 滑动中；只有 Edge 那一组的标签栏差了 60 像素 → 不算
+        let shown = groups.compactMap { g -> (Group, CGRect)? in
+            guard g.panel.isVisible, let r = ownBounds[g.panel.windowNumber] else { return nil }
+            return (g, r)
+        }
+        let dxs = shown.map { $0.1.minX - $0.0.panel.frame.minX }
+        let dys = shown.map { $0.1.minY - (primaryHeight() - $0.0.panel.frame.maxY) }
+        if NSEvent.pressedMouseButtons & 1 == 0, let d0 = dxs.first, abs(d0) > 40,
+           dxs.allSatisfy({ abs($0 - d0) <= 3 }), dys.allSatisfy({ abs($0) <= 3 }) {
+            if Date() >= slidingUntil {
+                let detail = shown.map { "\(title($0.0.active ?? 0)) at \(Int($0.1.minX)) placed \(Int($0.0.panel.frame.minX))" }
+                log("desktop sliding by \(Int(d0)), leave everything as it is: " + detail.joined(separator: "; "))
+            }
             slidingUntil = Date().addingTimeInterval(0.3)
         }
         let sliding = Date() < slidingUntil
