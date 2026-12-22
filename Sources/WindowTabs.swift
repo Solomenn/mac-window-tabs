@@ -152,6 +152,14 @@ final class AXCache {
         return r
     }
 
+    // 忘掉这个窗口的窗口对象，下次用时重新找（程序把窗口藏起来又拿出来以后，旧的窗口对象可能不能用了）；找不到就接着用旧的
+    func refresh(_ w: Win) {
+        let old = elements.removeValue(forKey: w.id)
+        missedAt[w.id] = nil
+        if element(w) == nil { elements[w.id] = old }
+    }
+
+    // 只留 ids 里的窗口的记录，其余的忘掉
     func keepOnly(_ ids: Set<CGWindowID>) {
         resizable = resizable.filter { ids.contains($0.key) }
         elements = elements.filter { ids.contains($0.key) }
@@ -489,6 +497,18 @@ final class TabBarPanel: NSPanel {
 
     override var canBecomeKey: Bool { false }
     override var canBecomeMain: Bool { false }
+
+    // 用户现在看得见这个标签栏吗：在当前桌面上，而且没有变成全透明
+    //   别的桌面上的标签栏位置可能和这里的一样，点击、拖动都不能算到它头上
+    var shownHere: Bool { isVisible && isOnActiveSpace && alphaValue > 0 }
+
+    // on 为 true：标签栏变成全透明，鼠标点得到它下面的东西，但它还留在自己的桌面上；false：恢复
+    func setClear(_ on: Bool) {
+        let a: CGFloat = on ? 0 : 1
+        if alphaValue == a { return }
+        alphaValue = a
+        ignoresMouseEvents = on
+    }
 }
 
 // MARK: - 组：叠在同一个位置、共用一排标签的几个窗口
@@ -503,6 +523,8 @@ final class Group {
     var quietUntil = Date.distantPast // 程序自己刚换过 active 窗口或挪过窗口；到这个时间之前，不根据窗口前后顺序和位置改组
     var barRect = CGRect.zero        // 标签栏的位置，左上角为原点
     var lastOrder: (CGWindowID, Int)?
+    var placed: (NSRect, Date) = (.zero, .distantPast)   // 上次 tick() 看到的标签栏位置（WindowTabs 自己放的），和它变成这个位置的时间
+    var elsewhereSince: Date?        // 窗口在当前桌面上、标签栏却在别的桌面上，这种情况从什么时候开始；没有这种情况时是 nil
     let panel: TabBarPanel
 
     init(_ members: [CGWindowID]) {
@@ -792,13 +814,14 @@ final class Controller: NSObject {
         if y <= 3, !hiddenForMenu, menuBarAutoHides() {
             hiddenForMenu = true
             log("tabs make way for menu bar")
-            for g in groups where g.barRect.minY < visibleTop(of: g.barRect) - 1 { g.panel.orderOut(nil) }
+            // 只让当前桌面上的让路，而且只变透明、不拿走：别的桌面上的标签栏一直留着，切过去时马上看得到
+            for g in groups where g.panel.isOnActiveSpace && g.barRect.minY < visibleTop(of: g.barRect) - 1 { g.panel.setClear(true) }
         }
     }
 
     var spaceSwitchedAt = Date.distantPast   // 上次切换桌面的时间；没切换过是很久以前
     // 桌面正在滑动（四指滑动、⌃← ⌃→ 的动画还没播完）时，系统报给我们的窗口位置是滑到一半的位置，不是窗口真正的位置
-    //   怎么知道正在滑：标签栏也跟着自己的桌面一起滑；屏幕上每个标签栏，系统报的位置都比 WindowTabs 放的位置横着差了一样多的 40 像素以上，并且鼠标左键没按着
+    //   怎么知道正在滑：标签栏也跟着自己的桌面一起滑；系统报的标签栏位置比 WindowTabs 放的位置横着差了 3 像素以上，并且鼠标左键没按着
     //   正在滑 → 这一刻到 0.3 秒后：不收标签栏、不摆窗口、不跟着挪组、新窗口不加入组；滑完以后照常
     //   例：桌面 2 上 Edge 在 x = 0 → 四指滑回桌面 1 → 动画中系统报 Edge 在 x = -1083、标签栏在 x = -1077
     //       → WindowTabs 什么都不动 → 动画结束，Edge 回到 x = 0，标签栏一直在原位，跟着桌面一起出现
@@ -839,25 +862,23 @@ final class Controller: NSObject {
         if shown != menuBarShownNow { log("menu bar shown=\(shown)") }
         menuBarShownNow = shown
         // 菜单栏收回去了，并且鼠标已经离开屏幕最顶边：标签回来
-        if hiddenForMenu, !shown, toTopLeft(NSEvent.mouseLocation).y > 3 { hiddenForMenu = false }
-        wins = scan()
-        // 桌面正在滑动吗：鼠标左键没按着，并且屏幕上看得到的每一个标签栏，系统报的位置都比 WindowTabs 放的位置
-        //   横着差了 40 像素以上、而且差得一样多（前后不超过 3 像素），竖着差不到 3 像素？
-        //   是 → 整个桌面在横着滑，记下"滑动中"，持续到 0.3 秒后；第一次发现时写一行日志，带上每个标签栏的两个位置
-        //   否 → 不动（只有一个标签栏对不上，多半是刚挪了它、系统还没跟上，不算滑动）
-        //   例：两个标签栏都被系统报在往左 1083 像素的地方 → 滑动中；只有 Edge 那一组的标签栏差了 60 像素 → 不算
-        let visibleBars = groups.compactMap { g -> (Group, CGRect)? in
-            guard g.panel.isVisible, let r = ownBounds[g.panel.windowNumber] else { return nil }
-            return (g, r)
+        if hiddenForMenu, !shown, toTopLeft(NSEvent.mouseLocation).y > 3 {
+            hiddenForMenu = false
+            for g in groups { g.panel.setClear(false) }
         }
-        let dxs = visibleBars.map { $0.1.minX - $0.0.panel.frame.minX }
-        let dys = visibleBars.map { $0.1.minY - (primaryHeight() - $0.0.panel.frame.maxY) }
-        if NSEvent.pressedMouseButtons & 1 == 0, let d0 = dxs.first, abs(d0) > 40,
-           dxs.allSatisfy({ abs($0 - d0) <= 3 }), dys.allSatisfy({ abs($0) <= 3 }) {
-            if Date() >= slidingUntil {
-                let detail = visibleBars.map { "\(title($0.0.active ?? 0)) at \(Int($0.1.minX)) placed \(Int($0.0.panel.frame.minX))" }
-                log("desktop sliding by \(Int(d0)), leave everything as it is: " + detail.joined(separator: "; "))
-            }
+        wins = scan()
+        // 桌面正在滑动吗：鼠标左键没按着，并且有一个标签栏，系统报的位置比 WindowTabs 放的位置横着差了 3 像素以上、竖着没差，
+        //   而且这个标签栏最近 0.25 秒没被 WindowTabs 挪过（刚挪过的，系统报的位置可能还没跟上）？
+        //   是 → 记下"滑动中"，持续到 0.3 秒后；第一次发现时写一行日志
+        //   否 → 不动
+        //   例：桌面 1 往左滑出 300 像素时，桌面 1 的标签栏差 -300，桌面 2 的标签栏差 +1234（两个桌面差的不一样多）→ 滑动中
+        for g in groups where g.panel.isVisible {
+            if g.placed.0 != g.panel.frame { g.placed = (g.panel.frame, Date()) }
+            guard NSEvent.pressedMouseButtons & 1 == 0, Date().timeIntervalSince(g.placed.1) > 0.25,
+                  let r = ownBounds[g.panel.windowNumber] else { continue }
+            let dx = r.minX - g.panel.frame.minX
+            guard abs(dx) > 3, abs(r.minY - (primaryHeight() - g.panel.frame.maxY)) <= 3 else { continue }
+            if Date() >= slidingUntil { log("desktop sliding, leave everything as it is: a tab bar is off by \(Int(dx))") }
             slidingUntil = Date().addingTimeInterval(0.3)
         }
         let sliding = Date() < slidingUntil
@@ -865,7 +886,8 @@ final class Controller: NSObject {
         // 还存在的窗口：包括屏幕上看不到的（程序被隐藏、窗口最小化、在别的桌面上）
         let alive = allWindowIDs()
         lastSeen = lastSeen.filter { alive.contains($0.key) }
-        ax.keepOnly(Set(wins.keys))
+        // 还存在的窗口都记着，包括别的桌面上的：切回那个桌面时直接用记下的，不用重新问系统
+        ax.keepOnly(alive)
         roomTries = roomTries.filter { wins[$0.key] != nil }
         roomSetAt = roomSetAt.filter { wins[$0.key] != nil }
         roomHeld = roomHeld.filter { wins[$0] != nil }
@@ -1012,7 +1034,12 @@ final class Controller: NSObject {
         // 窗口在当前桌面上，标签栏却还留在别的桌面上（窗口被挪到了这个桌面），并且不是刚切换完桌面？
         //   是 → 先把标签栏收起来，下面重新摆，它就出现在当前桌面上
         //   否 → 不动（刚切换完桌面的 1 秒内，系统可能还没把"当前桌面"换过来）
-        if g.panel.isVisible && !g.panel.isOnActiveSpace && Date().timeIntervalSince(spaceSwitchedAt) > 1 {
+        //   要连续 0.5 秒都是这样才算：四指刚开始滑时，另一个桌面的窗口已经露出来了，它的标签栏本来就该在那个桌面上
+        if g.panel.isVisible && !g.panel.isOnActiveSpace {
+            if g.elsewhereSince == nil { g.elsewhereSince = Date() }
+        } else { g.elsewhereSince = nil }
+        if let t = g.elsewhereSince, Date().timeIntervalSince(t) > 0.5, Date().timeIntervalSince(spaceSwitchedAt) > 1 {
+            g.elsewhereSince = nil
             log("tab bar of \(title(front.id)) is on another desktop, bring it here")
             g.panel.orderOut(nil)
             g.lastOrder = nil
@@ -1318,9 +1345,10 @@ final class Controller: NSObject {
         //   否则 → 只比自己的窗口高一层：被别的窗口挡住时，标签栏也一起被挡住
         let inBand = rect.minY < visibleTop(of: f) - 1
         if inBand && hiddenForMenu {
-            if g.panel.isVisible { g.panel.orderOut(nil) }
+            g.panel.setClear(true)
             return
         }
+        g.panel.setClear(false)
         let wantLevel: NSWindow.Level = inBand ? NSWindow.Level(rawValue: Int(CGWindowLevelForKey(.statusWindow)) + 1) : .normal
         if g.panel.level != wantLevel {
             g.panel.level = wantLevel
@@ -1491,8 +1519,14 @@ final class Controller: NSObject {
             }
             return
         }
-        guard let g = groups.first(where: { $0.members.contains(id) }), let w = wins[id], let e = ax.element(w) else { return }
+        guard let g = groups.first(where: { $0.members.contains(id) }), let w = wins[id] else { return }
         log("click \(title(id))")
+        // 先让点到的标签亮起来，马上画到屏幕上，再去换窗口：窗口的程序正忙时，换窗口要等它回应
+        g.panel.bar.items = g.panel.bar.items.map { TabItem(id: $0.id, title: $0.title, icon: $0.icon, active: $0.id == id, pinned: $0.pinned) }
+        g.panel.displayIfNeeded()
+        CATransaction.flush()
+        ax.refresh(w)
+        guard let e = ax.element(w) else { log("click \(title(id)): window object not found"); return }
         // 点到的窗口先摆回组的位置、变成和组一样大（它可能自己跑到了别处），再提到最前
         if g.members.count > 1, let f = g.frame, w.frame != f { axSetFrame(e, f) }
         g.active = id
@@ -1720,7 +1754,7 @@ final class Controller: NSObject {
                 }
                 if type == .leftMouseUp, clicks >= 2 { self.lastDoubleClick = Date() }
                 // 按在某个标签栏上，但点击送去了别的程序（例如刘海那一条里被菜单栏截走）：WindowTabs 自己处理
-                if type != .leftMouseUp, let g = self.groups.first(where: { $0.panel.isVisible && $0.panel.frame.contains(p) }) {
+                if type != .leftMouseUp, let g = self.groups.first(where: { $0.panel.shownHere && $0.panel.frame.contains(p) }) {
                     log("tab bar click taken over by WindowTabs type=\(type.rawValue)")
                     switch type {
                     case .leftMouseDown: g.panel.bar.externalLeftDown(atScreen: p)
@@ -1742,7 +1776,7 @@ final class Controller: NSObject {
             MainActor.assumeIsolated {
                 guard let self else { return event }
                 let p = NSEvent.mouseLocation
-                guard let g = self.groups.first(where: { $0.panel.isVisible && $0.panel.frame.contains(p) }),
+                guard let g = self.groups.first(where: { $0.panel.shownHere && $0.panel.frame.contains(p) }),
                       event.window !== g.panel else { return event }
                 log("tab bar click taken over from WindowTabs's own window type=\(event.type.rawValue)")
                 switch event.type {
@@ -2252,6 +2286,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     }
 
     func applicationDidFinishLaunching(_ notification: Notification) {
+        // 问别的程序（窗口在哪、把窗口提到最前）最多等 0.3 秒；系统默认等 6 秒，那个程序一忙，所有标签栏都跟着卡住
+        AXUIElementSetMessagingTimeout(AXUIElementCreateSystemWide(), 0.3)
         let item = NSStatusBar.system.statusItem(withLength: NSStatusItem.squareLength)
         item.button?.image = NSImage(systemSymbolName: "rectangle.stack", accessibilityDescription: "WindowTabs")
         let menu = NSMenu()

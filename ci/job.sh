@@ -15,7 +15,7 @@ drag() {
   $B/Mouse up "$3" "$4"
 }
 # 切一次桌面，切完后每 0.1 秒记一次标签栏，共 3 秒；第一次看到 want 个标签栏的时间就是延迟
-watch() {  # watch 方向(124 右/123 左) 名字 想要几个标签栏 这个桌面上的窗口名
+watch() {  # watch 方向(124 右/123 左) 名字 这个桌面的标签栏左边的 x 这个桌面上的窗口名
   local t0=$(python3 -c 'import time;print(time.time())')
   $B/Mouse ctrl $1 0 0
   local first=""; wfirst=""
@@ -25,7 +25,7 @@ watch() {  # watch 方向(124 右/123 左) 名字 想要几个标签栏 这个�
     # 这个桌面上的窗口第一次出现的时间（桌面 1 是 Alpha，桌面 2 是 Ypsi）
     [ -z "$wfirst" ] && echo "$b" | grep -q "wins.*$4" && wfirst=$t
     echo "$2 t=$t bars $b" >> $S/samples.txt
-    [ -z "$first" ] && [ "$n" = "$3" ] && first=$t
+    [ -z "$first" ] && echo "$b" | grep -q " $3," && first=$t
     [ $i = 3 ] && shot "$2-early"
     sleep 0.1
   done
@@ -59,19 +59,12 @@ sleep 2
 say "desktop 1 bars: $($B/Bars)"
 $B/Mouse ctrl 124 0 0
 sleep 2
-$B/DummyWin Ypsi 200 $((SH - 445)) 600 400 green &
+$B/DummyWin Ypsi 580 $((SH - 445)) 440 400 green &
 sleep 3
 say "desktop 2 bars: $($B/Bars)"
 $B/Mouse ctrl 123 0 0
 sleep 3
 
-say "== round 1: bars below the menu bar"
-for k in 1 2 3; do
-  sleep 2; watch 124 r1-to2-$k 1 Ypsi
-  sleep 2; watch 123 r1-to1-$k 1 Alpha
-done
-
-say "== round 2: notch + auto-hide menu bar (bars in the top strip, like the user's Mac)"
 defaults write -g _HIHideMenuBar -bool true
 killall SystemUIServer ControlCenter Dock 2>/dev/null
 sleep 4
@@ -80,11 +73,40 @@ sleep 4
 say "desktop 1 bars: $($B/Bars)"
 $B/Mouse ctrl 124 0 0; sleep 4; say "desktop 2 bars: $($B/Bars)"
 $B/Mouse ctrl 123 0 0; sleep 4
-for k in 1 2 3; do
-  sleep 2; watch 124 r2-to2-$k 1 Ypsi
-  sleep 2; watch 123 r2-to1-$k 1 Alpha
-done
-cp ~/Library/Logs/WindowTabs.log $S/ 2>/dev/null
-say "log: desktop sliding detected $(grep -c "desktop sliding" ~/Library/Logs/WindowTabs.log) times, pushed off $(grep -c "pushed off" ~/Library/Logs/WindowTabs.log) times, desktop switched $(grep -c "desktop switched" ~/Library/Logs/WindowTabs.log) times"
-# 把这次编出来的 WindowTabs 换到 Releases 里（用户用 install.sh 装的就是它）
-( cd $B && rm -f WindowTabs.zip && ditto -c -k --keepParent WindowTabs.app WindowTabs.zip && gh release upload latest WindowTabs.zip --clobber --repo Solomenn/mac-window-tabs ) && say "release: uploaded $(git rev-parse --short HEAD)" || say "release: upload failed"
+
+# 照用户录屏来一遍：模拟刘海 + 菜单栏自动隐藏，鼠标碰一下屏幕顶边（菜单栏弹出来）再移开，然后切桌面
+#   want：窗口出现时标签栏就在（两个时间一样）；用 Releases 里现在的旧版跑一遍，再用这次的新版跑一遍
+user_case() {  # user_case 名字
+  defaults write com.solomenn.windowtabs testNotch "452,572,38"
+  for k in 1 2 3; do
+    $B/Mouse hover 850 0; sleep 0.8; $B/Mouse hover 850 600; sleep 1.5
+    watch 124 $1-to2-$k 586 Ypsi
+    $B/Mouse hover 850 0; sleep 0.8; $B/Mouse hover 850 600; sleep 1.5
+    watch 123 $1-to1-$k 572 Alpha
+  done
+  # 两个桌面的标签栏叠在一起的地方：在桌面 1 点 Alpha、Beta 各一次，看亮着的是不是点到的
+  for name in Alpha Beta Alpha Beta; do
+    read X Y < <(python3 ci/state.py tab $name); $B/Mouse click $X $Y; sleep 1
+    say "$1 click $name: active=$(python3 -c "import json;print([g['active'] for g in json.load(open('/tmp/windowtabs-state.json'))['groups'] if any(t['title']=='$name' for t in g['tabs'])])")"
+  done
+  # 桌面 2 上点 Ypsi 的标签（和桌面 1 的 Alpha 标签叠在同一位置）：点击不能被桌面 1 那排标签抢走（taken over 要是 0）
+  local n0=$(grep -c "taken over" ~/Library/Logs/WindowTabs.log)
+  $B/Mouse ctrl 124 0 0; sleep 2; $B/Mouse click 650 24; sleep 1; $B/Mouse ctrl 123 0 0; sleep 2
+  say "$1 click Ypsi on desktop 2: clicks taken by another bar = $(( $(grep -c "taken over" ~/Library/Logs/WindowTabs.log) - n0 )) (want 0)"
+  # Alpha 的程序卡住（暂停它的进程）时点 Alpha 的标签：0.3 秒后截图，Alpha 的标签要已经亮了
+  local pid=$(pgrep -f 'DummyWin Alpha')
+  read X Y < <(python3 ci/state.py tab Alpha)
+  kill -STOP $pid; $B/Mouse click $X $Y; sleep 0.3; shot "$1-busy-click"; sleep 3; kill -CONT $pid; sleep 1
+}
+swap() {  # swap 程序路径：退出现在的 WindowTabs，打开这一个
+  pkill -x WindowTabs; sleep 1; open "$1"; sleep 5
+}
+say "== new version"
+user_case new
+cp ~/Library/Logs/WindowTabs.log $S/new.log
+say "log new: sliding $(grep -c "desktop sliding" $S/new.log), pushed off $(grep -c "pushed off" $S/new.log), bring here $(grep -c "bring it here" $S/new.log), clicks taken $(grep -c "taken over" $S/new.log)"
+rm -rf /tmp/old && mkdir -p /tmp/old && gh release download latest --repo Solomenn/mac-window-tabs -p WindowTabs.zip -D /tmp/old && ditto -x -k /tmp/old/WindowTabs.zip /tmp/old
+say "== old version (what the user has now)"
+swap /tmp/old/WindowTabs.app
+user_case old
+pkill -x WindowTabs

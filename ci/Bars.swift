@@ -18,6 +18,7 @@ for w in list {
     guard owner == "WindowTabs" else { continue }
     let b = w[kCGWindowBounds as String] as? [String: CGFloat] ?? [:]
     let r = CGRect(x: b["X"] ?? 0, y: b["Y"] ?? 0, width: b["Width"] ?? 0, height: b["Height"] ?? 0)
+    if (w[kCGWindowAlpha as String] as? Double ?? 1) <= 0 { continue }   // 全透明的看不见，不算
     if layer == 25 || r.width < 40 { continue }   // 菜单栏图标
     out.append("\(Int(r.minX)),\(Int(r.minY)),\(Int(r.width)),\(Int(r.height))")
 }
