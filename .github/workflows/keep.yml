@@ -27,4 +27,4 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
           KEEP_BRANCH: ci-keep-${{ inputs.os || 'macos-26' }}
-        run: cp ci/keep.sh /tmp/keep.sh && bash /tmp/keep.sh
+        run: cp ci/keep.sh /tmp/keep.sh && bash /tmp/keep.sh "$PWD"
