@@ -1,0 +1,22 @@
+diag: screen height 1080, WindowTabs ready after 1 s
+diag: WindowTabs pid=15720 arch=x86_64 state=-rw-r--r--@ 1 runner  wheel  1257 Dec 22 16:33 /tmp/windowtabs-state.json
+diag: crash reports: Mouse-2026-12-22-162551.ips 
+diag: spaces: 3
+desktop 1 bars: 0: 
+desktop 2 bars: 0: 
+== round 1: bars below the menu bar
+r1-to2-1: first time with 1 bars = never s after the key (the desktop animation itself takes about 0.5-1 s)
+r1-to1-1: first time with 1 bars = never s after the key (the desktop animation itself takes about 0.5-1 s)
+r1-to2-2: first time with 1 bars = never s after the key (the desktop animation itself takes about 0.5-1 s)
+r1-to1-2: first time with 1 bars = never s after the key (the desktop animation itself takes about 0.5-1 s)
+r1-to2-3: first time with 1 bars = never s after the key (the desktop animation itself takes about 0.5-1 s)
+r1-to1-3: first time with 1 bars = never s after the key (the desktop animation itself takes about 0.5-1 s)
+== round 2: notch + auto-hide menu bar (bars in the top strip, like the user's Mac)
+desktop 1 bars: 0: 
+desktop 2 bars: 0: 
+r2-to2-1: first time with 1 bars = never s after the key (the desktop animation itself takes about 0.5-1 s)
+r2-to1-1: first time with 1 bars = never s after the key (the desktop animation itself takes about 0.5-1 s)
+r2-to2-2: first time with 1 bars = never s after the key (the desktop animation itself takes about 0.5-1 s)
+r2-to1-2: first time with 1 bars = never s after the key (the desktop animation itself takes about 0.5-1 s)
+r2-to2-3: first time with 1 bars = never s after the key (the desktop animation itself takes about 0.5-1 s)
+r2-to1-3: first time with 1 bars = never s after the key (the desktop animation itself takes about 0.5-1 s)

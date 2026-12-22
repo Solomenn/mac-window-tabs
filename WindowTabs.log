@@ -1,0 +1,8 @@
+2026-12-22 16:33:23 +0000 start trusted=true
+2026-12-22 16:33:23 +0000 cmd-W tap started
+2026-12-22 16:33:23 +0000 screen frame=(0.0, 0.0, 1920.0, 1080.0) visible=(0.0, 90.0, 1920.0, 959.0) safeTop=0.0 left=nil right=nil _HIHideMenuBar=nil menuBarOnScreen=Optional(true) autoHide=false
+2026-12-22 16:33:23 +0000 make room Alpha (300.0, 31.0, 700.0, 432.0) -> (300.0, 57.0, 700.0, 406.0)
+2026-12-22 16:33:23 +0000 make room Beta (900.0, 31.0, 500.0, 332.0) -> (900.0, 57.0, 500.0, 306.0)
+2026-12-22 16:34:04 +0000 cmd-W tap was off, turn it on again
+2026-12-22 16:34:04 +0000 new window Ypsi stays alone: appHadWindows=false allowed=true autoJoin=false resizable=true currentGroupTabs=1 currentGroupOnThisDesktop=true justSwitchedDesktop=false
+2026-12-22 16:34:04 +0000 make room Ypsi (200.0, 31.0, 600.0, 432.0) -> (200.0, 57.0, 600.0, 406.0)
