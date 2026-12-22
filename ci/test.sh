@@ -128,13 +128,13 @@ drag $BX $BY $((AX - 60)) $AY 05d-reorder
 sleep 1.5
 say "after reorder: order=$(order) (want Beta before Alpha)"
 
-# 右键标签：弹出菜单，截图后按 Esc 收起
+# 右键标签：弹出菜单，截图后点一下桌面空白处收起（和用户一样；WindowTabs 在后台，按 Esc 收不起它的菜单）
 read AX AY < <(python3 ci/state.py tab Alpha)
 $B/Mouse rclick $AX $AY
 sleep 1
 shot 05e-menu
-$B/Mouse key 53 0 0
-sleep 0.5
+$B/Mouse click 900 150
+sleep 1
 
 read BX BY < <(python3 ci/state.py tab Beta)
 drag $BX $BY 600 560 06-detach
@@ -386,11 +386,11 @@ sleep 2
 say "2c drop tab on another window's title bar: Delta group has $(python3 ci/state.py count Delta) tabs (want 1)"
 
 # 情况 2d：程序只有一个窗口、被最小化了，它自己不会还原（模拟 Game Life）→ 点程序坞图标，WindowTabs 把窗口还原
-open -n $B/DummyApp.app --args Psi 260 160 420 300 green noreopen
+open -n $B/DummyPsi.app --args Psi 260 160 420 300 green noreopen
 sleep 4
 $B/WinCtl minimize Psi
 sleep 2
-read DX DY < <($B/DockPos DummyApp last)
+read DX DY < <($B/DockPos DummyPsi last)
 $B/Mouse click $DX $DY
 sleep 2
 shot 24g-dock-restore
@@ -634,6 +634,74 @@ sleep 0.6
 say "9c back on desktop 1 after 0.6 s: bars $($B/Bars) (want Theta's bar), Theta group=$(group_of Theta) (want same as before $BEFORE)"
 sleep 1.5
 shot 92-desktop1-back
+
+# 情况 10：模仿用户一整套连续操作，三个新窗口 Edge、Code、Chat（都是单独的程序），每一步都检查
+#   10a 打开三个窗口，把 Code、Chat 的标签拖到 Edge 的标签上合成一组 → 三个窗口一样位置、一样大
+#   10b 点 Code 标签 → Code 到最前面
+#   10c 点 Chat 标签，按 ⌘W → Chat 藏起来、标签消失；让 Chat 重新显示 → 标签回到第 3 个
+#   10d 按 ⌘⇧D → 三个都藏起来；再按 ⌘⇧D → 三个都回来，顺序不变
+#   10e 拖 Code 的标题栏把窗口往右下挪 → 三个窗口一起挪
+#   10f 拖 Code 窗口右下角把它拉大 → 三个窗口一起变大
+#   10g ⌃→ 到桌面 2，⌃← 回桌面 1 → 组和窗口都不变，标签栏马上回来
+#   10h Chat 的程序自己退出 → Chat 的标签消失，剩下两个不动
+#   10i 点 Code 标签上的 × → Code 的程序退出，只剩 Edge 一个标签
+fr() { $B/WinCtl frame "$1"; }
+tab() { python3 ci/state.py tab "$1"; }
+defaults write com.solomenn.windowtabs autoJoin -bool false
+$B/DummyWin Edge 100 150 600 400 blue &
+$B/DummyWin Code 300 100 500 350 green &
+$B/DummyWin Chat 500 50 400 300 red &
+sleep 3
+read EX EY < <(tab Edge); read CX CY < <(tab Code); drag $CX $CY $EX $EY 100-join-code; sleep 1.5
+read EX EY < <(tab Edge); read CX CY < <(tab Chat); drag $CX $CY $EX $EY 101-join-chat; sleep 1.5
+defaults write com.solomenn.windowtabs autoJoin -bool true
+shot 102-grouped
+G0=$(group_of Edge)
+say "10a grouped: $G0 (want Edge, Code, Chat in one group), Edge $(fr Edge), Code $(fr Code), Chat $(fr Chat) (want all three same)"
+
+read X Y < <(tab Code); $B/Mouse click $X $Y; sleep 1.5
+say "10b click Code: active=$(active) (want Code in the Edge group)"
+
+read X Y < <(tab Chat); $B/Mouse click $X $Y; sleep 1.5
+$B/Mouse cmd 13 0 0; sleep 2
+say "10c cmd-W on Chat: Chat hidden=$($B/WinCtl hidden Chat) (want true), Edge group=$(group_of Edge) (want Edge, Code)"
+$B/WinCtl unhide Chat; sleep 2
+say "10c Chat back: Edge group=$(group_of Edge) (want same as $G0), Chat $(fr Chat), Edge $(fr Edge) (want same)"
+
+read X Y < <(tab Edge); $B/Mouse click $X $Y; sleep 1.5
+$B/Mouse cmdshift 2 0 0; sleep 2
+shot 103-group-hidden
+say "10d cmd-shift-D: Edge hidden=$($B/WinCtl hidden Edge) Code hidden=$($B/WinCtl hidden Code) Chat hidden=$($B/WinCtl hidden Chat) (want true true true), Edge tabs=$(python3 ci/state.py count Edge) (want 0)"
+$B/Mouse cmdshift 2 0 0; sleep 2.5
+say "10d cmd-shift-D again: Edge group=$(group_of Edge) (want same as $G0), Edge $(fr Edge), Code $(fr Code), Chat $(fr Chat) (want all three same)"
+
+read X Y < <(tab Code); $B/Mouse click $X $Y; sleep 1.5
+read WX WY WW WH < <(fr Code)
+drag $((WX + WW / 2)) $((WY + 12)) $((WX + WW / 2 + 80)) $((WY + 12 + 60)) 104-move-group
+sleep 2
+say "10e moved Code by 80,60 (from $WX $WY): Edge $(fr Edge), Code $(fr Code), Chat $(fr Chat) (want all three same, at $((WX + 80)) $((WY + 60)))"
+
+read WX WY WW WH < <(fr Code)
+drag $((WX + WW - 2)) $((WY + WH - 2)) $((WX + WW + 58)) $((WY + WH + 38)) 105-resize-group
+sleep 2
+say "10f resized Code by 60,40 (was $WW $WH): Edge $(fr Edge), Code $(fr Code), Chat $(fr Chat) (want all three same, size $((WW + 60)) $((WH + 40)))"
+
+BEFORE=$(fr Code)
+$B/Mouse ctrl 124 0 0; sleep 2
+say "10g on desktop 2: bars $($B/Bars) (want none of the Edge group: only Ypsi's)"
+$B/Mouse ctrl 123 0 0; sleep 0.6
+say "10g back on desktop 1 after 0.6 s: Edge group=$(group_of Edge) (want same as $G0), Code $(fr Code) (want same as $BEFORE)"
+sleep 1.5
+shot 106-back-desktop1
+
+pkill -x -f "$B/DummyWin Chat" 2>/dev/null || pkill -f "DummyWin Chat"; sleep 2
+say "10h Chat quit: Edge group=$(group_of Edge) (want Edge, Code), Edge $(fr Edge), Code $(fr Code) (want same as each other)"
+
+read X Y < <(tab Code); $B/Mouse click $X $Y; sleep 1.5
+G=$(python3 -c "import json;[print(int(t['x']+t['w']-16),int(t['y']+t['h']/2)) for g in json.load(open('/tmp/windowtabs-state.json'))['groups'] for t in g['tabs'] if t['title']=='Code']")
+$B/Mouse click $G; sleep 2
+shot 107-closed-code
+say "10i close Code tab: Code process $(pgrep -f 'DummyWin Code' >/dev/null && echo RUNNING || echo QUIT) (want QUIT), Edge group=$(group_of Edge) (want Edge alone)"
 
 cp ~/Library/Logs/WindowTabs.log $S/app.log 2>/dev/null
 exit 0

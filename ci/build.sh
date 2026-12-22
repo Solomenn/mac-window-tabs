@@ -36,3 +36,9 @@ cat > build/DummyApp.app/Contents/Info.plist <<'PLIST'
 </dict></plist>
 PLIST
 codesign --force -s - build/DummyApp.app
+
+# 测试用：再包一个 DummyPsi.app（程序坞里单独一个图标，点它时不会点到 DummyApp 别的进程）
+mkdir -p build/DummyPsi.app/Contents/MacOS
+cp build/DummyWin build/DummyPsi.app/Contents/MacOS/DummyPsi
+sed -e 's/DummyApp/DummyPsi/g' -e 's/com.solomenn.dummyapp/com.solomenn.dummypsi/' build/DummyApp.app/Contents/Info.plist > build/DummyPsi.app/Contents/Info.plist
+codesign --force -s - build/DummyPsi.app

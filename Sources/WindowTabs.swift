@@ -1209,7 +1209,15 @@ final class Controller: NSObject {
                 roomTries[front.id] = tries + 1
                 roomSetAt[front.id] = Date()
                 roomHeld.remove(front.id)
-                let moved = CGRect(x: f.minX, y: lowestTop, width: f.width, height: max(100, f.maxY - lowestTop))
+                // 窗口往下挪出标签的位置；底边超出了程序坞上沿（例如双击标题栏把窗口放大到整个屏幕那么高）？
+                //   是 → 底边停在程序坞上沿，窗口变矮：组里别的窗口也摆得进这个大小
+                //   否 → 底边不动
+                //   例：屏幕高 768、程序坞上沿在 716，窗口放大成 0..768 → 挪成 57..716，而不是 57..768
+                var bottom = f.maxY
+                if let sc = NSScreen.screens.first(where: { $0.frame.contains(NSPoint(x: f.midX, y: primaryHeight() - f.midY)) }) {
+                    bottom = min(bottom, primaryHeight() - sc.visibleFrame.minY)
+                }
+                let moved = CGRect(x: f.minX, y: lowestTop, width: f.width, height: max(100, bottom - lowestTop))
                 log("make room \(title(front.id)) \(f) -> \(moved)")
                 axSetFrame(e, moved)
                 // 组的位置也跟着改，不然下次点标签时窗口又被摆回原来贴着顶的位置，再挪一次、再矮一截
