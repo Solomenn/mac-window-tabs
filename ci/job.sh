@@ -1,16 +1,7 @@
 #!/bin/bash
 # 一直开着的测试机每次跑这个文件（ci/keep.sh 负责编译、开权限、开好桌面 2）
-# 现在测：完整回归 ci/test.sh。它要跑十几分钟，超过 ci/keep.sh 给的 15 分钟上限，所以放到后台跑，跑完自己把结果推到 ci-full 分支
-cd "$(dirname "$0")/.."
-bash ci/space.sh   # 先跑切换桌面的测试（3 分多钟），再跑完整回归
-pkill -x WindowTabs; pkill -f DummyWin; sleep 1
-perl -e 'alarm shift; exec @ARGV' 15 osascript -e 'tell application "System Events" to tell dock preferences to set autohide menu bar to false'
-defaults delete com.solomenn.windowtabs 2>/dev/null
-rm -f /tmp/windowtabs-state.json
-sleep 3
-sha=$(git rev-parse --short HEAD)
-nohup bash -c "
-  bash ci/test.sh > /tmp/full-trace.txt 2>&1
-  rm -rf /tmp/full; cp -R shots /tmp/full; rm -rf /tmp/full/.git; cp /tmp/full-trace.txt ~/Library/Logs/WindowTabs.log /tmp/full/
-  cd /tmp/full && git init -q -b ci-full && git add -A && git -c user.name='github-actions[bot]' -c user.email='github-actions[bot]@users.noreply.github.com' commit -qm 'full $sha' && git push -qf https://x-access-token:$GH_TOKEN@github.com/Solomenn/mac-window-tabs ci-full
-" > /dev/null 2>&1 &
+# 现在做：完整回归（ci/full.sh）已经通过，把这台机器上编好的 WindowTabs 换到 Releases 里（install.sh 装的就是它）
+cd "$(dirname "$0")/../build"
+codesign --verify --deep --strict WindowTabs.app && rm -f WindowTabs.zip && ditto -c -k --keepParent WindowTabs.app WindowTabs.zip \
+  && gh release upload latest WindowTabs.zip --clobber --repo Solomenn/mac-window-tabs \
+  && echo "release: uploaded, md5 $(md5 -q WindowTabs.app/Contents/MacOS/WindowTabs)" > ../shots/result.txt || echo "release: failed" > ../shots/result.txt
