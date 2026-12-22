@@ -171,16 +171,19 @@ final class TabBarView: NSView {
     var onDrop: ((CGWindowID, NSPoint) -> Void)?
     var onDragMove: ((CGWindowID, NSPoint) -> Void)?
     var onClose: ((CGWindowID) -> Void)?
+    var onHide: ((CGWindowID) -> Void)?         // 点了标签上的隐藏键"–"：传入这个标签的窗口
     var onMenu: ((CGWindowID) -> NSMenu?)?
     var onScroll: ((Int) -> Void)?              // 传入 +1：切到右边一个标签；-1：切到左边一个标签
 
     private var downIndex: Int?
     private var downOnClose = false             // 按下的位置在关闭按钮上
+    private var downOnHide = false              // 按下的位置在隐藏键上
     private var downPoint = NSPoint.zero
     private var dragging = false
     private var ghost: NSPanel?
     private var hoverIndex: Int?                // 鼠标停在哪个标签上
     private var hoverClose = false              // 鼠标停在那个标签的关闭按钮上
+    private var hoverHide = false               // 鼠标停在那个标签的隐藏键上
     private var scrollSum: CGFloat = 0
     private var lastScroll = Date.distantPast
 
@@ -212,6 +215,9 @@ final class TabBarView: NSView {
         return NSRect(x: r.maxX - 22, y: r.midY - 8, width: 16, height: 16)
     }
 
+    // 隐藏键"–"在关闭按钮左边，和关闭按钮同时显示
+    func hideRect(_ i: Int) -> NSRect { closeRect(i).offsetBy(dx: -18, dy: 0) }
+
     func showsClose(_ i: Int) -> Bool { i < items.count && (items[i].active || hoverIndex == i) }
 
     override func updateTrackingAreas() {
@@ -226,15 +232,18 @@ final class TabBarView: NSView {
     override func mouseExited(with event: NSEvent) {
         hoverIndex = nil
         hoverClose = false
+        hoverHide = false
         needsDisplay = true
     }
 
     private func updateHover(_ p: NSPoint) {
         let i = index(at: p)
         let onClose = i.map { closeRect($0).contains(p) } ?? false
-        if i != hoverIndex || onClose != hoverClose {
+        let onHide = i.map { hideRect($0).contains(p) } ?? false
+        if i != hoverIndex || onClose != hoverClose || onHide != hoverHide {
             hoverIndex = i
             hoverClose = onClose
+            hoverHide = onHide
             needsDisplay = true
         }
     }
@@ -285,7 +294,7 @@ final class TabBarView: NSView {
                 .foregroundColor: NSColor.black,
                 .paragraphStyle: style,
             ]
-            let textRect = NSRect(x: textX, y: r.midY - 8, width: max(0, r.maxX - 26 - textX), height: 16)
+            let textRect = NSRect(x: textX, y: r.midY - 8, width: max(0, r.maxX - (showsClose(i) ? 44 : 8) - textX), height: 16)
             (item.title as NSString).draw(in: textRect, withAttributes: attrs)
 
             if showsClose(i) {
@@ -302,6 +311,17 @@ final class TabBarView: NSView {
                 x.lineWidth = 1.4
                 NSColor(white: 0.25, alpha: 1).setStroke()
                 x.stroke()
+
+                let h = hideRect(i)
+                if hoverIndex == i && hoverHide {
+                    NSColor(white: 0, alpha: 0.14).setFill()
+                    NSBezierPath(roundedRect: h, xRadius: 4, yRadius: 4).fill()
+                }
+                let bar = NSBezierPath()
+                bar.move(to: NSPoint(x: h.minX + 4, y: h.midY))
+                bar.line(to: NSPoint(x: h.maxX - 4, y: h.midY))
+                bar.lineWidth = 1.4
+                bar.stroke()
             }
         }
     }
@@ -342,6 +362,7 @@ final class TabBarView: NSView {
     func press(at p: NSPoint) {
         downIndex = index(at: p)
         downOnClose = downIndex.map { showsClose($0) && closeRect($0).contains(p) } ?? false
+        downOnHide = downIndex.map { showsClose($0) && hideRect($0).contains(p) } ?? false
         downPoint = NSEvent.mouseLocation
         dragging = false
         log("mouseDown index=\(downIndex.map(String.init) ?? "nil")")
@@ -359,7 +380,7 @@ final class TabBarView: NSView {
         guard let i = downIndex, i < items.count else { return }
         if NSEvent.pressedMouseButtons & 1 == 0 { finish(); return }
         let now = NSEvent.mouseLocation
-        if !dragging, !downOnClose, hypot(now.x - downPoint.x, now.y - downPoint.y) > 4 {
+        if !dragging, !downOnClose, !downOnHide, hypot(now.x - downPoint.x, now.y - downPoint.y) > 4 {
             dragging = true
             showGhost(items[i])
         }
@@ -382,6 +403,10 @@ final class TabBarView: NSView {
             // 按下和松开都在关闭按钮上才关；按下后移出按钮再松开，什么也不做
             let p = convert(window?.convertPoint(fromScreen: NSEvent.mouseLocation) ?? .zero, from: nil)
             if closeRect(i).contains(p) { onClose?(id) }
+        } else if downOnHide {
+            // 按下和松开都在隐藏键上才隐藏
+            let p = convert(window?.convertPoint(fromScreen: NSEvent.mouseLocation) ?? .zero, from: nil)
+            if hideRect(i).contains(p) { onHide?(id) }
         } else {
             onClick?(id)
         }
@@ -833,6 +858,8 @@ final class Controller: NSObject {
         g.panel.bar.onDragMove = { [weak self] id, point in self?.hover(id, at: point) }
         g.panel.bar.onDrop = { [weak self] id, point in self?.drop(id, at: point) }
         g.panel.bar.onClose = { [weak self] id in self?.closeTab(id) }
+        // 点标签上的隐藏键"–"：隐藏这个窗口的程序（和 ⌘W、⌘H 一样），这个程序的标签从标签栏上消失，程序重新显示后回到原来的位置
+        g.panel.bar.onHide = { [weak self] id in if let w = self?.wins[id] { hideApp(w.pid) } }
         g.panel.bar.onMenu = { [weak self] id in self?.menu(for: id) }
         g.panel.bar.onScroll = { [weak self, weak g] step in
             guard let self, let g, let a = g.active, let i = g.members.firstIndex(of: a), g.members.count > 1 else { return }
