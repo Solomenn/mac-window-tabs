@@ -599,5 +599,41 @@ sleep 3
 shot 25-finder-tabless
 say "finder in list: Applications tabs=$(python3 ci/state.py count Applications) (want 0), Applications window $($B/WinCtl frame Applications) (want a position, not 'not found')"
 
+# 情况 9：切换桌面（新建桌面 2，用 ⌃→ ⌃← 真的切换）
+#   9a. 在桌面 1 用 Theta 那一组 → ⌃→ 到桌面 2 → 桌面 2 上看不到任何标签栏
+#   9b. 用户的情况：桌面 2 上本来就开着一个程序（Ypsi），WindowTabs 重新打开时在桌面 1，没见过它
+#       → ⌃→ 到桌面 2，WindowTabs 第一次看到 Ypsi → Ypsi 单独一个标签，不进桌面 1 的 Theta 那一组；桌面 2 上只有 Ypsi 的标签栏
+#   9c. ⌃← 回到桌面 1 → 0.6 秒内 Theta 那一组的标签栏出来，组里没有 Ypsi
+say "9 add desktop: $($B/SpaceAdd)"
+focus_theta
+sleep 1
+BEFORE=$(group_of Theta)
+say "9a desktop 1: bars $($B/Bars), Theta group=$BEFORE"
+$B/Mouse ctrl 124 0 0
+sleep 2
+shot 90-desktop2
+say "9a after ctrl-right: bars $($B/Bars) (want 0: nothing of desktop 1 here)"
+$B/DummyWin Ypsi 200 200 500 320 red &
+sleep 3
+say "9b Ypsi opened on desktop 2: bars $($B/Bars)"
+pkill -x WindowTabs
+sleep 1
+$B/Mouse ctrl 123 0 0
+sleep 2
+open $B/WindowTabs.app
+sleep 5
+focus_theta
+sleep 1
+say "9b restarted on desktop 1: Theta group=$(group_of Theta) (want same as before $BEFORE)"
+$B/Mouse ctrl 124 0 0
+sleep 3
+shot 91-desktop2-ypsi
+say "9b after ctrl-right: Ypsi group=$(group_of Ypsi) (want [['Ypsi']] alone), Theta group=$(group_of Theta) (want no Ypsi), bars $($B/Bars) (want 1: only Ypsi's)"
+$B/Mouse ctrl 123 0 0
+sleep 0.6
+say "9c back on desktop 1 after 0.6 s: bars $($B/Bars) (want Theta's bar), Theta group=$(group_of Theta) (want same as before $BEFORE)"
+sleep 1.5
+shot 92-desktop1-back
+
 cp ~/Library/Logs/WindowTabs.log $S/app.log 2>/dev/null
 exit 0

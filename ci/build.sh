@@ -19,6 +19,8 @@ swiftc -O -parse-as-library ci/Mouse.swift -o build/Mouse
 swiftc -O -parse-as-library ci/DockPos.swift -o build/DockPos
 swiftc -O -parse-as-library ci/WinCtl.swift -o build/WinCtl
 swiftc -O -parse-as-library ci/HotKeyHog.swift -o build/HotKeyHog
+swiftc -O ci/SpaceAdd.swift -o build/SpaceAdd
+swiftc -O ci/Bars.swift -o build/Bars
 
 # 测试用：把 DummyWin 包成一个正经的 .app（模拟微信这类程序，系统会给它发"重新打开"的通知）
 mkdir -p build/DummyApp.app/Contents/MacOS

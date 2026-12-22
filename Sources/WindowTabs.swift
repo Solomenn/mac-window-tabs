@@ -737,6 +737,7 @@ final class Controller: NSObject {
         NSWorkspace.shared.notificationCenter.addObserver(forName: NSWorkspace.activeSpaceDidChangeNotification, object: nil, queue: .main) { [weak self] _ in
             MainActor.assumeIsolated {
                 log("desktop switched")
+                self?.spaceSwitchedAt = Date()
                 for delay in [0.0, 0.15, 0.3, 0.6, 1.0] {
                     DispatchQueue.main.asyncAfter(deadline: .now() + delay) { [weak self] in
                         self?.ax.forgetMisses()
@@ -787,6 +788,7 @@ final class Controller: NSObject {
         }
     }
 
+    var spaceSwitchedAt = Date.distantPast   // 上次切换桌面的时间；没切换过是很久以前
     var trustLost = false   // 运行中发现辅助功能权限没了（例如开关被关掉、权限被重置）；权限回来后变回 false
     // 辅助功能权限从有变成没有（传 false）、从没有变成有（传 true）时调用；菜单栏图标用它切换成警告样子、再切回来
     var onTrustChange: ((Bool) -> Void)?
@@ -897,10 +899,13 @@ final class Controller: NSObject {
 
         // 新出现的窗口：
         //   它的程序原本在屏幕上一个窗口都没有（刚启动，或者一直在后台运行、刚被点开），不是访达、系统设置这类系统程序，
-        //   窗口能改大小，开关打开着，并且用户最后用的组至少有 2 个标签？
+        //   窗口能改大小，开关打开着，用户最后用的组至少有 2 个标签，
+        //   并且那个组在当前桌面上看得到（至少有一个窗口在屏幕上），离上次切换桌面也超过 2 秒？
         //     是 → 加入那个组：挪到组的位置、变成一样大，成为 active
         //     否 → 单独成组
         //   例：Edge 和 VS Code 合成一组，正在用 VS Code → 打开微信 → 微信的窗口出现在 VS Code 的位置，标签排在 VS Code 右边
+        //   例：桌面 1 上 Edge 和 VS Code 一组，桌面 2 上开着 Qoder → 四指滑到桌面 2 → WindowTabs 第一次看到 Qoder 的窗口
+        //       → 这是切换桌面后才看到的，不算新打开的程序；Edge 那一组也不在这个桌面上 → Qoder 单独成组，不会被拉进桌面 1 的那一组
         // WindowTabs 刚启动：照上次退出前记下的分组恢复（窗口编号在程序没退出时不变）
         if firstTick { restoreGroups(alive: alive, tabless: tabless) }
         let known = Set(groups.flatMap { $0.members })
@@ -911,13 +916,16 @@ final class Controller: NSObject {
             let newApp = !firstTick && !appHadWindows && allowedToAutoJoin(w.pid)
             let resizable = ax.isResizable(w)
             let g = currentGroup.flatMap { cg in groups.contains(where: { $0 === cg }) ? cg : nil }
-            if newApp, autoJoin, resizable, let g, g.members.count >= 2 {
+            let groupHere = g?.members.contains { wins[$0] != nil } ?? false
+            let justSwitched = Date().timeIntervalSince(spaceSwitchedAt) < 2
+            if newApp, autoJoin, resizable, let g, g.members.count >= 2, groupHere, !justSwitched {
                 log("new app joins \(title(id)) -> \(g.active.map { title($0) } ?? "")")
                 join(id, to: g)
             } else {
                 if !firstTick {
                     log("new window \(title(id)) stays alone: appHadWindows=\(appHadWindows) allowed=\(allowedToAutoJoin(w.pid)) " +
-                        "autoJoin=\(autoJoin) resizable=\(resizable) currentGroupTabs=\(g?.members.count ?? 0)")
+                        "autoJoin=\(autoJoin) resizable=\(resizable) currentGroupTabs=\(g?.members.count ?? 0) " +
+                        "currentGroupOnThisDesktop=\(groupHere) justSwitchedDesktop=\(justSwitched)")
                 }
                 groups.append(makeGroup([id]))
             }

@@ -1,5 +1,5 @@
 // 测试用：模拟鼠标
-// 用法：Mouse down x y / move x y / up x y / click x y / hover x y / dclick x y / rclick x y / mclick x y / scroll x y 行数 / key 键码 0 0 / chord 键码 0 0（按住 ⌃⌥ 再按这个键）/ cmd 键码 0 0（按住 ⌘ 再按这个键）/ cmdshift 键码 0 0（按住 ⌘⇧ 再按这个键）
+// 用法：Mouse down x y / move x y / up x y / click x y / hover x y / dclick x y / rclick x y / mclick x y / scroll x y 行数 / key 键码 0 0 / ctrl 键码 0 0（按住 ⌃ 再按这个键）/ chord 键码 0 0（按住 ⌃⌥ 再按这个键）/ cmd 键码 0 0（按住 ⌘ 再按这个键）/ cmdshift 键码 0 0（按住 ⌘⇧ 再按这个键）
 // （x、y 以主屏幕左上角为原点；scroll 的行数为负是往下滚）
 import CoreGraphics
 import Foundation
@@ -59,6 +59,15 @@ enum Main {
             for down in [true, false] {
                 let e = CGEvent(keyboardEventSource: nil, virtualKey: code, keyDown: down)
                 e?.flags = a[1] == "cmd" ? .maskCommand : [.maskCommand, .maskShift]
+                e?.post(tap: .cghidEventTap)
+                usleep(50_000)
+            }
+        case "ctrl":    // 按住 ⌃ 再按键码 a[2] 那个键（⌃→ ⌃← 是切换桌面）
+            let code = CGKeyCode(a[2])!
+            for down in [true, false] {
+                let e = CGEvent(keyboardEventSource: nil, virtualKey: code, keyDown: down)
+                e?.flags = [.maskControl]
+                if (123...126).contains(code) { e?.flags.formUnion([.maskSecondaryFn, .maskNumericPad]) }
                 e?.post(tap: .cghidEventTap)
                 usleep(50_000)
             }

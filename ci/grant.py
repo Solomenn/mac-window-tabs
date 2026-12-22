@@ -13,6 +13,8 @@ clients = [
     f"{root}/build/DummyWin",
     f"{root}/build/DockPos",
     f"{root}/build/WinCtl",
+    f"{root}/build/SpaceAdd",
+    f"{root}/build/Bars",
     "/bin/bash",
     "/bin/sh",
     "/usr/sbin/screencapture",
