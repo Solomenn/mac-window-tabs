@@ -216,7 +216,10 @@ final class TabBarView: NSView {
     }
 
     // 隐藏键"–"在关闭按钮左边，和关闭按钮同时显示
+    // 标签宽度不到 120 像素（一组里标签多、每个标签被挤窄）时不显示隐藏键：
+    //   例：4 个标签、每个 72 像素宽 → 隐藏键会盖住标签正中间，点标签想切换却把程序藏了 → 这时只显示 ×
     func hideRect(_ i: Int) -> NSRect { closeRect(i).offsetBy(dx: -18, dy: 0) }
+    func showsHide(_ i: Int) -> Bool { showsClose(i) && tabWidth >= 120 }
 
     func showsClose(_ i: Int) -> Bool { i < items.count && (items[i].active || hoverIndex == i) }
 
@@ -239,7 +242,7 @@ final class TabBarView: NSView {
     private func updateHover(_ p: NSPoint) {
         let i = index(at: p)
         let onClose = i.map { closeRect($0).contains(p) } ?? false
-        let onHide = i.map { hideRect($0).contains(p) } ?? false
+        let onHide = i.map { showsHide($0) && hideRect($0).contains(p) } ?? false
         if i != hoverIndex || onClose != hoverClose || onHide != hoverHide {
             hoverIndex = i
             hoverClose = onClose
@@ -294,7 +297,7 @@ final class TabBarView: NSView {
                 .foregroundColor: NSColor.black,
                 .paragraphStyle: style,
             ]
-            let textRect = NSRect(x: textX, y: r.midY - 8, width: max(0, r.maxX - (showsClose(i) ? 44 : 8) - textX), height: 16)
+            let textRect = NSRect(x: textX, y: r.midY - 8, width: max(0, r.maxX - (showsHide(i) ? 44 : showsClose(i) ? 26 : 8) - textX), height: 16)
             (item.title as NSString).draw(in: textRect, withAttributes: attrs)
 
             if showsClose(i) {
@@ -311,7 +314,8 @@ final class TabBarView: NSView {
                 x.lineWidth = 1.4
                 NSColor(white: 0.25, alpha: 1).setStroke()
                 x.stroke()
-
+            }
+            if showsHide(i) {
                 let h = hideRect(i)
                 if hoverIndex == i && hoverHide {
                     NSColor(white: 0, alpha: 0.14).setFill()
@@ -321,6 +325,7 @@ final class TabBarView: NSView {
                 bar.move(to: NSPoint(x: h.minX + 4, y: h.midY))
                 bar.line(to: NSPoint(x: h.maxX - 4, y: h.midY))
                 bar.lineWidth = 1.4
+                NSColor(white: 0.25, alpha: 1).setStroke()
                 bar.stroke()
             }
         }
@@ -362,7 +367,7 @@ final class TabBarView: NSView {
     func press(at p: NSPoint) {
         downIndex = index(at: p)
         downOnClose = downIndex.map { showsClose($0) && closeRect($0).contains(p) } ?? false
-        downOnHide = downIndex.map { showsClose($0) && hideRect($0).contains(p) } ?? false
+        downOnHide = downIndex.map { showsHide($0) && hideRect($0).contains(p) } ?? false
         downPoint = NSEvent.mouseLocation
         dragging = false
         log("mouseDown index=\(downIndex.map(String.init) ?? "nil")")

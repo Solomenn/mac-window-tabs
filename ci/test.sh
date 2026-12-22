@@ -418,22 +418,23 @@ sleep 2
 shot 24c6-unhidden
 say "3b unhidden: Theta group=$(group_of Theta) (want same as before $BEFORE), Alpha window $($B/WinCtl frame Alpha), Theta window $($B/WinCtl frame Theta) (want same position and size)"
 
-# 情况 3b2：点组里 Alpha 标签上的隐藏键"–"（在 × 左边 18 像素）→ Alpha 的程序隐藏，标签从 Theta 那一组消失 → 程序重新显示 → 标签回到原来的位置
-BEFORE=$(group_of Theta)
-$B/WinCtl raise Alpha
+# 情况 3b2：点 Delta 标签上的隐藏键"–"（在 × 左边 18 像素；Delta 单独一组，标签 200 像素宽，宽于 120 才显示隐藏键）→ Delta 的程序隐藏，标签消失 → 程序重新显示 → Delta 的标签回来
+$B/WinCtl raise Delta
 sleep 1
-G=$(python3 -c "import json;[print(int(t['x']+t['w']-34),int(t['y']+t['h']/2)) for g in json.load(open('/tmp/windowtabs-state.json'))['groups'] for t in g['tabs'] if t['title']=='Alpha' and t['shown']]" | head -1)
+state 24c5b-before-hide-button
+G=$(python3 -c "import json;[print(int(t['x']+t['w']-34),int(t['y']+t['h']/2)) for g in json.load(open('/tmp/windowtabs-state.json'))['groups'] for t in g['tabs'] if t['title']=='Delta' and t['shown']]" | head -1)
+DW=$(python3 -c "import json;[print(int(t['w'])) for g in json.load(open('/tmp/windowtabs-state.json'))['groups'] for t in g['tabs'] if t['title']=='Delta']" | head -1)
 $B/Mouse hover $G
 sleep 0.8
 shot 24c5b-hover-hide-button
 $B/Mouse click $G
 sleep 2
 shot 24c5c-hide-button-clicked
-say "3b2 hide button: Alpha app hidden=$($B/WinCtl hidden Alpha) (want true), Alpha tabs=$(python3 ci/state.py count Alpha) (want 0), Theta group=$(group_of Theta) (want before without Alpha; before $BEFORE)"
-$B/WinCtl unhide Alpha
+say "3b2 hide button: Delta tab width=$DW (want >= 120), Delta app hidden=$($B/WinCtl hidden Delta) (want true), Delta tabs=$(python3 ci/state.py count Delta) (want 0)"
+$B/WinCtl unhide Delta
 sleep 2
 shot 24c5d-hide-button-back
-say "3b2 unhidden: Theta group=$(group_of Theta) (want same as before $BEFORE)"
+say "3b2 unhidden: Delta tabs=$(python3 ci/state.py count Delta) (want 1), Delta app hidden=$($B/WinCtl hidden Delta) (want false)"
 
 # 情况 3c：Theta 那一组正在用 → 按 ⌘⇧D → 组里的程序都藏起来，Theta 的标签也消失 → 再按 ⌘⇧D → 整组回来，标签顺序和之前一样
 focus_theta
