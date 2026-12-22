@@ -759,7 +759,15 @@ final class Controller: NSObject {
                 as? [[String: Any]] else { return [:] }
         var out: [CGWindowID: Win] = [:]
         var z = 0
+        ownBounds = [:]
         for d in list {
+            if let pid = d[kCGWindowOwnerPID as String] as? Int, pid_t(pid) == myPid,
+               let number = d[kCGWindowNumber as String] as? Int,
+               let bounds = d[kCGWindowBounds as String] as? [String: Any],
+               let rect = CGRect(dictionaryRepresentation: bounds as CFDictionary) {
+                ownBounds[number] = rect
+                continue
+            }
             guard (d[kCGWindowLayer as String] as? Int) == 0,
                   let pid = d[kCGWindowOwnerPID as String] as? Int, pid_t(pid) != myPid,
                   let number = d[kCGWindowNumber as String] as? Int,
@@ -789,6 +797,13 @@ final class Controller: NSObject {
     }
 
     var spaceSwitchedAt = Date.distantPast   // 上次切换桌面的时间；没切换过是很久以前
+    // 桌面正在滑动（四指滑动、⌃← ⌃→ 的动画还没播完）时，系统报给我们的窗口位置是滑到一半的位置，不是窗口真正的位置
+    //   怎么知道正在滑：标签栏也跟着自己的桌面一起滑，系统报的标签栏位置和 WindowTabs 自己放的位置差了 40 像素以上，并且鼠标左键没按着
+    //   正在滑 → 这一刻到 0.3 秒后：不收标签栏、不摆窗口、不跟着挪组、新窗口不加入组；滑完以后照常
+    //   例：桌面 2 上 Edge 在 x = 0 → 四指滑回桌面 1 → 动画中系统报 Edge 在 x = -1083、标签栏在 x = -1077
+    //       → WindowTabs 什么都不动 → 动画结束，Edge 回到 x = 0，标签栏一直在原位，跟着桌面一起出现
+    var slidingUntil = Date.distantPast
+    var ownBounds: [Int: CGRect] = [:]   // 这次 scan() 时系统报的 WindowTabs 自己的窗口（标签栏）位置，按窗口编号
     var trustLost = false   // 运行中发现辅助功能权限没了（例如开关被关掉、权限被重置）；权限回来后变回 false
     // 辅助功能权限从有变成没有（传 false）、从没有变成有（传 true）时调用；菜单栏图标用它切换成警告样子、再切回来
     var onTrustChange: ((Bool) -> Void)?
@@ -826,6 +841,19 @@ final class Controller: NSObject {
         // 菜单栏收回去了，并且鼠标已经离开屏幕最顶边：标签回来
         if hiddenForMenu, !shown, toTopLeft(NSEvent.mouseLocation).y > 3 { hiddenForMenu = false }
         wins = scan()
+        // 桌面正在滑动吗：看得到的标签栏里，有没有一个被系统报在离 WindowTabs 放的位置 40 像素以外的地方（鼠标左键没按着时）
+        //   有 → 记下"滑动中"，持续到 0.3 秒后；第一次发现时写一行日志
+        //   没有 → 不动
+        if NSEvent.pressedMouseButtons & 1 == 0,
+           groups.contains(where: { g in
+               guard g.panel.isVisible, let r = ownBounds[g.panel.windowNumber] else { return false }
+               let f = g.panel.frame
+               return abs(r.minX - f.minX) > 40 || abs(r.minY - (primaryHeight() - f.maxY)) > 40
+           }) {
+            if Date() >= slidingUntil { log("desktop sliding, leave everything as it is") }
+            slidingUntil = Date().addingTimeInterval(0.3)
+        }
+        let sliding = Date() < slidingUntil
         for (id, w) in wins { lastSeen[id] = w }
         // 还存在的窗口：包括屏幕上看不到的（程序被隐藏、窗口最小化、在别的桌面上）
         let alive = allWindowIDs()
@@ -918,7 +946,7 @@ final class Controller: NSObject {
             let g = currentGroup.flatMap { cg in groups.contains(where: { $0 === cg }) ? cg : nil }
             let groupHere = g?.members.contains { wins[$0] != nil } ?? false
             let justSwitched = Date().timeIntervalSince(spaceSwitchedAt) < 2
-            if newApp, autoJoin, resizable, let g, g.members.count >= 2, groupHere, !justSwitched {
+            if newApp, autoJoin, resizable, let g, g.members.count >= 2, groupHere, !justSwitched, !sliding {
                 log("new app joins \(title(id)) -> \(g.active.map { title($0) } ?? "")")
                 join(id, to: g)
             } else {
@@ -934,8 +962,11 @@ final class Controller: NSObject {
         shownLastTick = Set(wins.keys)
         firstTick = false
 
-        for g in groups { update(g) }
-        orderBandBars()
+        // 桌面正在滑动：组都不更新（窗口位置是滑到一半的，按它摆会收起标签栏、把窗口拉走）
+        if !sliding {
+            for g in groups { update(g) }
+            orderBandBars()
+        }
         saveGroups()
         writeState()
     }
@@ -1110,6 +1141,7 @@ final class Controller: NSObject {
     @objc func fastTick() {
         guard AXIsProcessTrusted() else { return }
         checkMenuGesture()
+        if Date() < slidingUntil { return }   // 桌面正在滑动：不跟着挪组
         guard let app = NSWorkspace.shared.frontmostApplication else { return }
         var value: CFTypeRef?
         guard AXUIElementCopyAttributeValue(AXUIElementCreateApplication(app.processIdentifier),

@@ -85,3 +85,4 @@ for k in 1 2 3; do
   sleep 2; watch 123 r2-to1-$k 1 Alpha
 done
 cp ~/Library/Logs/WindowTabs.log $S/ 2>/dev/null
+say "log: desktop sliding detected $(grep -c "desktop sliding" ~/Library/Logs/WindowTabs.log) times, pushed off $(grep -c "pushed off" ~/Library/Logs/WindowTabs.log) times, desktop switched $(grep -c "desktop switched" ~/Library/Logs/WindowTabs.log) times"
