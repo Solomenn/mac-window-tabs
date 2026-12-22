@@ -561,7 +561,7 @@ for g in json.load(open('/tmp/windowtabs-state.json'))['groups']:
             other=[u['w'] for u in ts if u['title']!='Omi' and not u.get('pinned')]
             print('Omi w=%d pinned=%s, next tab starts at Omi x + %s, other tabs w=%s' % (t['w'], t.get('pinned'), (int(nxt['x']-t['x']) if nxt else 'none'), sorted(set(int(x) for x in other))))
 "; }
-say "pinned: $(pinned_info) (want Lam w=36 pinned=True, next tab at Omi x + 36, other tabs wider than 36)"
+say "pinned: $(pinned_info) (want Omi w=36 pinned=True, next tab at Omi x + 36, other tabs wider than 36)"
 read LX LY < <(python3 ci/state.py tab Omi)
 $B/Mouse click $LX $LY
 sleep 1.5
