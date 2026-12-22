@@ -86,3 +86,5 @@ for k in 1 2 3; do
 done
 cp ~/Library/Logs/WindowTabs.log $S/ 2>/dev/null
 say "log: desktop sliding detected $(grep -c "desktop sliding" ~/Library/Logs/WindowTabs.log) times, pushed off $(grep -c "pushed off" ~/Library/Logs/WindowTabs.log) times, desktop switched $(grep -c "desktop switched" ~/Library/Logs/WindowTabs.log) times"
+# 把这次编出来的 WindowTabs 换到 Releases 里（用户用 install.sh 装的就是它）
+( cd $B && rm -f WindowTabs.zip && ditto -c -k --keepParent WindowTabs.app WindowTabs.zip && gh release upload latest WindowTabs.zip --clobber --repo Solomenn/mac-window-tabs ) && say "release: uploaded $(git rev-parse --short HEAD)" || say "release: upload failed"
