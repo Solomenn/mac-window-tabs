@@ -1081,8 +1081,8 @@ final class Controller: NSObject {
             || Date().timeIntervalSince(lastDoubleClick) < 1.5
         if !byMouse { return }
         guard let s = g.seen, s.0 == a.id, s.1 != f, let old = g.frame else { return }
-        if !s.1.insetBy(dx: -10, dy: -10).contains(lastMouseDownAt) {
-            log("\(title(a.id)) moved \(s.1) -> \(f), but the mouse went down elsewhere \(lastMouseDownAt): group stays")
+        if lastMouseDownWindow != a.id {
+            log("\(title(a.id)) moved \(s.1) -> \(f), but the mouse went down on \(lastMouseDownWindow.map { title($0) } ?? "nothing"): group stays")
             return
         }
         var target = ax.isResizable(a) ? f : CGRect(origin: CGPoint(x: old.minX + f.minX - s.1.minX, y: old.minY + f.minY - s.1.minY), size: old.size)
@@ -1663,7 +1663,7 @@ final class Controller: NSObject {
     var ownMonitor: Any?   // 接住按在标签栏上、却送去了 WindowTabs 自己别的窗口（例如菜单栏图标）的点击
     var lastMouseActivity = Date.distantPast   // 用户最近一次按下或松开鼠标左键的时间
     var lastDoubleClick = Date.distantPast     // 用户最近一次双击鼠标左键（第二下松开）的时间
-    var lastMouseDownAt = CGPoint(x: -99999, y: -99999)   // 用户最近一次按下鼠标左键的位置（左上角为原点）
+    var lastMouseDownWindow: CGWindowID?   // 用户最近一次按下鼠标左键时，鼠标下面最靠前的那个窗口（往外多算 10 像素，算上边框和边角）；按在空白处是 nil
     var dockPending: (pid: pid_t, at: Date)?   // 按下鼠标时点的是哪个程序的图标、它当时在最前面
 
     func startDockWatch() {
@@ -1675,7 +1675,10 @@ final class Controller: NSObject {
             Task { @MainActor in
                 guard let self else { return }
                 if type == .leftMouseDown || type == .leftMouseUp { self.lastMouseActivity = Date() }
-                if type == .leftMouseDown { self.lastMouseDownAt = toTopLeft(p) }
+                if type == .leftMouseDown {
+                    let q = toTopLeft(p)
+                    self.lastMouseDownWindow = self.wins.values.filter { $0.frame.insetBy(dx: -10, dy: -10).contains(q) }.min(by: { $0.z < $1.z })?.id
+                }
                 if type == .leftMouseUp, clicks >= 2 { self.lastDoubleClick = Date() }
                 // 按在某个标签栏上，但点击送去了别的程序（例如刘海那一条里被菜单栏截走）：WindowTabs 自己处理
                 if type != .leftMouseUp, let g = self.groups.first(where: { $0.panel.isVisible && $0.panel.frame.contains(p) }) {
