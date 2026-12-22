@@ -1074,10 +1074,17 @@ final class Controller: NSObject {
         // 只有用户用鼠标改的才算：鼠标左键按着（拖边角、拖标题栏），或者刚松开不到 0.6 秒，或者刚双击过不到 1.5 秒（双击标题栏放大）
         // 程序自己改大小、挪位置（例如小红书切换页面时把窗口改小）时，组和组里其他窗口都不动
         // 双击标题栏放大时，放大动画可能在松开鼠标 0.6 秒后才走完，所以双击之后 1.5 秒内都算
+        // 还要求鼠标是按在这个窗口上的（标题栏、边框、边角，往外多算 10 像素）：
+        //   点的是别处（切到别的程序、点墙纸显示桌面、点程序坞），系统同时把这个窗口推开或挪动了 → 不算用户挪的，组不跟着走
+        //   例：Qoder 那一组在屏幕中间 → 点了别的程序的窗口，系统把 Qoder 推到左边 → 组的位置不变，组里别的窗口不跟着跑到左边
         let byMouse = NSEvent.pressedMouseButtons & 1 != 0 || Date().timeIntervalSince(lastMouseActivity) < 0.6
             || Date().timeIntervalSince(lastDoubleClick) < 1.5
         if !byMouse { return }
         guard let s = g.seen, s.0 == a.id, s.1 != f, let old = g.frame else { return }
+        if !s.1.insetBy(dx: -10, dy: -10).contains(lastMouseDownAt) {
+            log("\(title(a.id)) moved \(s.1) -> \(f), but the mouse went down elsewhere \(lastMouseDownAt): group stays")
+            return
+        }
         var target = ax.isResizable(a) ? f : CGRect(origin: CGPoint(x: old.minX + f.minX - s.1.minX, y: old.minY + f.minY - s.1.minY), size: old.size)
         // 刚双击过（双击标题栏放大），并且放大后的窗口底边伸到了程序坞上沿下面？
         //   是 → 底边收回到程序坞上沿：active 窗口也改成这个大小。不然组里别的窗口会被系统挡在程序坞上沿，和 active 窗口高度对不上
@@ -1656,6 +1663,7 @@ final class Controller: NSObject {
     var ownMonitor: Any?   // 接住按在标签栏上、却送去了 WindowTabs 自己别的窗口（例如菜单栏图标）的点击
     var lastMouseActivity = Date.distantPast   // 用户最近一次按下或松开鼠标左键的时间
     var lastDoubleClick = Date.distantPast     // 用户最近一次双击鼠标左键（第二下松开）的时间
+    var lastMouseDownAt = CGPoint(x: -99999, y: -99999)   // 用户最近一次按下鼠标左键的位置（左上角为原点）
     var dockPending: (pid: pid_t, at: Date)?   // 按下鼠标时点的是哪个程序的图标、它当时在最前面
 
     func startDockWatch() {
@@ -1667,6 +1675,7 @@ final class Controller: NSObject {
             Task { @MainActor in
                 guard let self else { return }
                 if type == .leftMouseDown || type == .leftMouseUp { self.lastMouseActivity = Date() }
+                if type == .leftMouseDown { self.lastMouseDownAt = toTopLeft(p) }
                 if type == .leftMouseUp, clicks >= 2 { self.lastDoubleClick = Date() }
                 // 按在某个标签栏上，但点击送去了别的程序（例如刘海那一条里被菜单栏截走）：WindowTabs 自己处理
                 if type != .leftMouseUp, let g = self.groups.first(where: { $0.panel.isVisible && $0.panel.frame.contains(p) }) {

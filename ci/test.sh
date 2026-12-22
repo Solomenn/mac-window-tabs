@@ -463,6 +463,20 @@ sleep 2
 shot 24c10-show-desktop-back
 say "3d back: Theta window $($B/WinCtl frame Theta), Alpha window $($B/WinCtl frame Alpha) (want both $GX $GY $GW $GH), Theta tabs=$(python3 ci/state.py count Theta) (want not 0)"
 
+# 情况 3e：用户的情况——Theta 那一组在屏幕中间 → 用户点了别的程序（点在组外面）→ 同时系统把 Theta 推到左边一半
+#   → 组的位置不变，组里的 Alpha 不跟着跑到左边 → 系统把 Theta 放回原处 → 一切照旧
+focus_theta
+sleep 1
+read GX GY GW GH < <($B/WinCtl frame Theta)
+$B/Mouse click 60 400
+$B/WinCtl setframe Theta $((GX - 400)) $GY $GW $GH
+sleep 2
+shot 24c11-pushed-left
+say "3e clicked elsewhere, Theta pushed left: Theta $($B/WinCtl frame Theta) (want x $((GX - 400))), Alpha $($B/WinCtl frame Alpha) (want $GX $GY $GW $GH: not pulled left)"
+$B/WinCtl setframe Theta $GX $GY $GW $GH
+sleep 2
+say "3e Theta put back: Theta $($B/WinCtl frame Theta), Alpha $($B/WinCtl frame Alpha) (want both $GX $GY $GW $GH)"
+
 # 情况 4：双击组里最前面那个窗口的标题栏放大 → 组里其他窗口跟着变成一样大
 focus_theta
 sleep 3.5
