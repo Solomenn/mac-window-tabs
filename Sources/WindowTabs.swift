@@ -1093,7 +1093,20 @@ final class Controller: NSObject {
             || Date().timeIntervalSince(lastDoubleClick) < 1.5
         if !byMouse { return }
         guard let s = g.seen, s.0 == a.id, s.1 != f, let old = g.frame else { return }
-        let target = ax.isResizable(a) ? f : CGRect(origin: CGPoint(x: old.minX + f.minX - s.1.minX, y: old.minY + f.minY - s.1.minY), size: old.size)
+        var target = ax.isResizable(a) ? f : CGRect(origin: CGPoint(x: old.minX + f.minX - s.1.minX, y: old.minY + f.minY - s.1.minY), size: old.size)
+        // 刚双击过（双击标题栏放大），并且放大后的窗口底边伸到了程序坞上沿下面？
+        //   是 → 底边收回到程序坞上沿：active 窗口也改成这个大小。不然组里别的窗口会被系统挡在程序坞上沿，和 active 窗口高度对不上
+        //   否 → 照常
+        //   例：标签让出位置后窗口在 57..768，程序坞上沿在 715 → 改成 57..715，组里每个窗口都是 658 高
+        if Date().timeIntervalSince(lastDoubleClick) < 1.5,
+           let sc = NSScreen.screens.first(where: { $0.frame.contains(NSPoint(x: target.midX, y: primaryHeight() - target.midY)) }) {
+            let bottom = primaryHeight() - sc.visibleFrame.minY
+            if target.maxY > bottom + 1, bottom - target.minY > 100 {
+                target.size.height = bottom - target.minY
+                log("zoomed past the Dock, clamp \(title(a.id)) \(f) -> \(target)")
+                if let e = ax.element(a) { axSetFrame(e, target) }
+            }
+        }
         g.frame = target
         for id in g.members where id != a.id {
             if let w = wins[id], w.frame != target, let e = ax.element(w) { axSetFrame(e, target) }

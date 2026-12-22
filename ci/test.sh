@@ -645,6 +645,9 @@ shot 92-desktop1-back
 #   10g ⌃→ 到桌面 2，⌃← 回桌面 1 → 组和窗口都不变，标签栏马上回来
 #   10h Chat 的程序自己退出 → Chat 的标签消失，剩下两个不动
 #   10i 点 Code 标签上的 × → Code 的程序退出，只剩 Edge 一个标签
+# 先关掉前面测试留下的窗口，免得它们的标签栏和这三个窗口的标签叠在一起、点错
+pkill -f "DummyWin" 2>/dev/null; pkill -x DummyApp 2>/dev/null; pkill -x DummyPsi 2>/dev/null
+sleep 2
 fr() { $B/WinCtl frame "$1"; }
 tab() { python3 ci/state.py tab "$1"; }
 defaults write com.solomenn.windowtabs autoJoin -bool false
@@ -688,7 +691,7 @@ say "10f resized Code by 60,40 (was $WW $WH): Edge $(fr Edge), Code $(fr Code), 
 
 BEFORE=$(fr Code)
 $B/Mouse ctrl 124 0 0; sleep 2
-say "10g on desktop 2: bars $($B/Bars) (want none of the Edge group: only Ypsi's)"
+say "10g on desktop 2: bars $($B/Bars) (want 0: the Edge group's bar stays on desktop 1)"
 $B/Mouse ctrl 123 0 0; sleep 0.3
 say "10g back on desktop 1 after 0.3 s: bars $($B/Bars), Edge group=$(group_of Edge) (want same as $G0), Code $(fr Code) (want same as $BEFORE)"
 sleep 1.5
