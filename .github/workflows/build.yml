@@ -26,6 +26,24 @@ jobs:
       - name: 编译
         run: bash ci/build.sh 2>&1 | tee shots/build.txt; exit ${PIPESTATUS[0]}
 
+      - name: 测试安装脚本（固定签名）
+        run: |
+          # 用这次编出来的安装包装两次：第一次生成证书并签名，第二次复用同一张证书
+          #   → 两次的签名要求要一模一样，并且是按证书认（certificate leaf），不是按每个版本都会变的 cdhash 认
+          ( cd build && ditto -c -k --keepParent WindowTabs.app ../wt-test.zip )
+          {
+            WT_ZIP=$PWD/wt-test.zip WT_APPS=$PWD/inst1 WT_NOOPEN=1 bash install.sh
+            WT_ZIP=$PWD/wt-test.zip WT_APPS=$PWD/inst2 WT_NOOPEN=1 bash install.sh
+            R1=$(codesign -d -r- inst1/WindowTabs.app 2>&1 | grep designated)
+            R2=$(codesign -d -r- inst2/WindowTabs.app 2>&1 | grep designated)
+            codesign --verify --deep --strict inst2/WindowTabs.app && echo "verify ok"
+            echo "install 1: $R1"
+            echo "install 2: $R2"
+            [ "$R1" = "$R2" ] && echo "same requirement: yes (want yes)" || echo "same requirement: no (want yes)"
+            echo "$R2" | grep -q "certificate leaf" && echo "by certificate: yes (want yes)" || echo "by certificate: no (want yes)"
+          } 2>&1 | tee shots/install.txt
+          rm -rf inst1 inst2 wt-test.zip
+
       - name: 打开权限
         run: sudo python3 ci/grant.py "$PWD" 2>&1 | tee shots/grant.txt
 

@@ -769,6 +769,8 @@ final class Controller: NSObject {
     }
 
     var trustLost = false   // 运行中发现辅助功能权限没了（例如开关被关掉、权限被重置）；权限回来后变回 false
+    // 辅助功能权限从有变成没有（传 false）、从没有变成有（传 true）时调用；菜单栏图标用它切换成警告样子、再切回来
+    var onTrustChange: ((Bool) -> Void)?
 
     @objc func tick() {
         // 有没有辅助功能权限？
@@ -781,6 +783,7 @@ final class Controller: NSObject {
                 trustLost = true
                 log("accessibility permission lost, hide tab bars")
                 for g in groups { g.panel.orderOut(nil) }
+                onTrustChange?(false)
             }
             return
         }
@@ -788,6 +791,13 @@ final class Controller: NSObject {
             trustLost = false
             log("accessibility permission back, restart cmd-W tap")
             startCmdWTap()
+            onTrustChange?(true)
+        }
+        // ⌘W 的键盘监听被系统关掉了（系统嫌回调太慢、或者别的原因），而且回调里没来得及重新打开？
+        //   是 → 这里重新打开；否 → 不动
+        if let t = cmdWTap, !CGEvent.tapIsEnabled(tap: t) {
+            log("cmd-W tap was off, turn it on again")
+            CGEvent.tapEnable(tap: t, enable: true)
         }
         let shown = menuBarAutoHides() && (menuBarOnScreen() ?? false)
         if shown != menuBarShownNow { log("menu bar shown=\(shown)") }
@@ -2140,6 +2150,18 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         item.button?.image = NSImage(systemSymbolName: "rectangle.stack", accessibilityDescription: "WindowTabs")
         let menu = NSMenu()
         menu.autoenablesItems = false
+        // 没有辅助功能权限时：菜单栏图标换成三角感叹号，菜单最上面多一行，点了打开「系统设置」的辅助功能页
+        //   有权限时：图标是叠在一起的方块，这一行藏起来
+        let trustItem = ActionItem.make("没有辅助功能权限：点这里打开设置") {
+            if let u = URL(string: "x-apple.systempreferences:com.apple.preference.security?Privacy_Accessibility") { NSWorkspace.shared.open(u) }
+        }
+        trustItem.isHidden = true
+        menu.addItem(trustItem)
+        controller.onTrustChange = { [weak item, weak trustItem] ok in
+            item?.button?.image = NSImage(systemSymbolName: ok ? "rectangle.stack" : "exclamationmark.triangle",
+                                          accessibilityDescription: ok ? "WindowTabs" : "WindowTabs 没有辅助功能权限")
+            trustItem?.isHidden = ok
+        }
         let joinItem = ActionItem.make("新打开的程序加入当前组") {}
         joinItem.state = controller.autoJoin ? .on : .off
         joinItem.handler = { [weak self, weak joinItem] in

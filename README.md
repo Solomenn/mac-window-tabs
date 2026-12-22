@@ -8,11 +8,18 @@
 
 ## 安装
 
-1. 打开 [Releases 页面](https://github.com/Solomenn/mac-window-tabs/releases/tag/latest)，下载 WindowTabs.zip，解压后把 WindowTabs.app 拖进“应用程序”文件夹。
-2. 双击打开。Mac 提示“无法验证开发者”时，到“系统设置 > 隐私与安全性”页面最下面点“仍要打开”。
-3. 到“系统设置 > 隐私与安全性 > 辅助功能”，打开 WindowTabs 的开关。打开后不用重启程序，几秒内标签就会出现。
+1. 打开「终端」，粘贴这一行，按回车：
 
-换新版本时，先在“辅助功能”列表里选中旧的 WindowTabs、点下方的减号删掉，再打开新版本，重新打开它的开关。
+   ```
+   curl -fsSL https://raw.githubusercontent.com/Solomenn/mac-window-tabs/main/install.sh | bash
+   ```
+
+   它会下载最新版，换掉「应用程序」里的旧版，用这台 Mac 自己的一张固定证书重新签名，然后打开 WindowTabs。证书只在第一次运行时生成，放在 ~/Library/Keychains/windowtabs-signing.keychain-db，只用来签 WindowTabs。
+2. 到“系统设置 > 隐私与安全性 > 辅助功能”，打开 WindowTabs 的开关。打开后不用重启程序，几秒内标签就会出现。
+
+换新版本时，再运行一次同一行命令就行。因为每次都用同一张证书签名，系统认得是同一个 WindowTabs，“辅助功能”的开关一直有效，不用再关了重开。
+
+菜单栏上的叠层图标变成三角感叹号时，说明 WindowTabs 没有辅助功能权限：点开菜单最上面那一行，直接跳到设置页，把开关打开。
 
 ## 用法
 
