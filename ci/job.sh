@@ -13,20 +13,22 @@ drag() {
   $B/Mouse up "$3" "$4"
 }
 # 切一次桌面，切完后每 0.1 秒记一次标签栏，共 3 秒；第一次看到 want 个标签栏的时间就是延迟
-watch() {  # watch 方向(124 右/123 左) 名字 想要几个标签栏
+watch() {  # watch 方向(124 右/123 左) 名字 想要几个标签栏 这个桌面上的窗口名
   local t0=$(python3 -c 'import time;print(time.time())')
   $B/Mouse ctrl $1 0 0
-  local first=""
+  local first=""; wfirst=""
   for i in $(seq 1 30); do
     local b=$($B/Bars); local n=${b%%:*}
     local t=$(python3 -c "import time;print(round(time.time()-$t0,2))")
+    # 这个桌面上的窗口第一次出现的时间（桌面 1 是 Alpha，桌面 2 是 Ypsi）
+    [ -z "$wfirst" ] && echo "$b" | grep -q "wins.*$4" && wfirst=$t
     echo "$2 t=$t bars $b" >> $S/samples.txt
     [ -z "$first" ] && [ "$n" = "$3" ] && first=$t
     [ $i = 3 ] && shot "$2-early"
     sleep 0.1
   done
   shot "$2-late"
-  say "$2: first time with $3 bars = ${first:-never} s after the key (the desktop animation itself takes about 0.5-1 s)"
+  say "$2: window $4 visible at ${wfirst:-never} s, tab bar visible at ${first:-never} s (tab bar delay = bar time - window time)"
 }
 
 defaults delete com.solomenn.windowtabs testNotch 2>/dev/null
@@ -35,7 +37,7 @@ defaults write com.solomenn.windowtabs autoJoin -bool false
 # 上一次测试把菜单栏设成了自动隐藏 → 改回来，重启菜单栏和程序坞；没设过就不重启（重启后几秒内读窗口会很慢）
 if defaults read -g _HIHideMenuBar >/dev/null 2>&1; then defaults delete -g _HIHideMenuBar; killall SystemUIServer ControlCenter Dock 2>/dev/null; sleep 6; fi
 # 屏幕高度：DummyWin 的 y 从屏幕底边往上量，窗口要贴近顶边，y = 屏幕高 - 窗口高 - 45
-SH=$(system_profiler SPDisplaysDataType | awk '/Resolution/{print $4; exit}')
+SH=$($B/Bars screen)
 rm -f /tmp/windowtabs-state.json
 $B/DummyWin Alpha 300 $((SH - 445)) 700 400 red &
 $B/DummyWin Beta 900 $((SH - 345)) 500 300 blue &
@@ -63,8 +65,8 @@ sleep 3
 
 say "== round 1: bars below the menu bar"
 for k in 1 2 3; do
-  sleep 2; watch 124 r1-to2-$k 1
-  sleep 2; watch 123 r1-to1-$k 1
+  sleep 2; watch 124 r1-to2-$k 1 Ypsi
+  sleep 2; watch 123 r1-to1-$k 1 Alpha
 done
 
 say "== round 2: notch + auto-hide menu bar (bars in the top strip, like the user's Mac)"
@@ -77,7 +79,7 @@ say "desktop 1 bars: $($B/Bars)"
 $B/Mouse ctrl 124 0 0; sleep 4; say "desktop 2 bars: $($B/Bars)"
 $B/Mouse ctrl 123 0 0; sleep 4
 for k in 1 2 3; do
-  sleep 2; watch 124 r2-to2-$k 1
-  sleep 2; watch 123 r2-to1-$k 1
+  sleep 2; watch 124 r2-to2-$k 1 Ypsi
+  sleep 2; watch 123 r2-to1-$k 1 Alpha
 done
 cp ~/Library/Logs/WindowTabs.log $S/ 2>/dev/null
