@@ -15,7 +15,7 @@ jobs:
       - name: 关掉"点按墙纸显示桌面"
         run: defaults write com.apple.WindowManager EnableStandardClickToShowDesktop -bool false; killall WindowManager || true
       - name: 切换桌面测延迟
-        run: bash ci/space.sh > shots/trace.txt 2>&1 || true
+        run: mkdir -p shots; bash ci/space.sh > shots/trace.txt 2>&1 || true
       - name: 结果推到 ci-space 分支
         if: always()
         run: |
