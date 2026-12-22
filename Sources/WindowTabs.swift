@@ -109,7 +109,12 @@ final class AXCache {
     private var standard: [CGWindowID: Bool] = [:]
     private var missedAt: [CGWindowID: Date] = [:]
 
-    // 按窗口编号找到辅助功能接口里的窗口对象；找不到时 2 秒内不再重找
+    // 切换桌面后调用：忘掉"找不到"的记录，下一次马上重找
+    //   系统给程序列窗口时只列当前桌面上的窗口：四指滑到另一个桌面时，那个桌面的窗口已经出现在屏幕上，
+    //   系统的窗口列表却要等切换完成才把它们列进来；这期间找不到的窗口如果按"2 秒内不再重找"处理，标签就要晚 2 秒才出来
+    func forgetMisses() { missedAt.removeAll() }
+
+    // 按窗口编号找到辅助功能接口里的窗口对象；找不到时 2 秒内不再重找（切换桌面时会提前清掉，见 forgetMisses）
     func element(_ w: Win) -> AXUIElement? {
         if let e = elements[w.id] { return e }
         if let t = missedAt[w.id], Date().timeIntervalSince(t) < 2 { return nil }
@@ -726,6 +731,20 @@ final class Controller: NSObject {
     }
 
     func start() {
+        // 切换到另一个桌面（四指滑动、⌃← ⌃→、点调度中心）：
+        //   马上忘掉"找不到窗口"的记录并检查一次，再在 0.15、0.3、0.6、1 秒后各检查一次（系统的窗口列表在切换动画结束后才更新）
+        //   例：在桌面 1 四指滑到桌面 2 → 滑动结束 → 桌面 2 上那一组的标签马上出来，不用等 2 秒
+        NSWorkspace.shared.notificationCenter.addObserver(forName: NSWorkspace.activeSpaceDidChangeNotification, object: nil, queue: .main) { [weak self] _ in
+            MainActor.assumeIsolated {
+                log("desktop switched")
+                for delay in [0.0, 0.15, 0.3, 0.6, 1.0] {
+                    DispatchQueue.main.asyncAfter(deadline: .now() + delay) { [weak self] in
+                        self?.ax.forgetMisses()
+                        self?.tick()
+                    }
+                }
+            }
+        }
         let t = Timer(timeInterval: 0.1, target: self, selector: #selector(tick), userInfo: nil, repeats: true)
         RunLoop.main.add(t, forMode: .common)
         timer = t
