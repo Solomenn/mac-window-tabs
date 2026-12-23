@@ -65,6 +65,19 @@ run() {
   defaults delete com.solomenn.windowtabs pinnedApps 2>/dev/null
   menu Alpha 关闭其他标签
   check "$MODE menu close others" "$(count Alpha) $(count Beta)" "1 0"
+  # 剩下的菜单项：关闭右侧标签、关闭这一组、重命名标签
+  fresh
+  front Alpha
+  menu Alpha 关闭右侧标签
+  check "$MODE menu close right" "$(count Alpha) $(count Beta) $(count Sigma)" "1 0 1"
+  front Sigma
+  menu Sigma 重命名标签…
+  osascript -e 'tell application "System Events" to keystroke "Renamed"' -e 'tell application "System Events" to key code 36' > /dev/null 2>&1 & sleep 3
+  check "$MODE menu rename" "$(count Renamed) $(count Sigma)" "1 0"
+  menu Renamed 恢复原名
+  check "$MODE menu restore name" "$(count Renamed) $(count Sigma)" "0 1"
+  menu Sigma 关闭这一组
+  check "$MODE menu close group" "$(count Sigma) $(count Alpha)" "0 1"
   # ---- 手很快：点完马上移走、很快地拖 ----
   fresh
   $B/Mouse flick $(btn Sigma 34); sleep 1.5

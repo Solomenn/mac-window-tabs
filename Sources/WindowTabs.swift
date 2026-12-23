@@ -152,6 +152,19 @@ final class AXCache {
         return r
     }
 
+    // 回答很慢的程序（正在卡）：进程号 → 到什么时候之前不再反复问它
+    //   不停地问的话，WindowTabs 自己也跟着卡住，点标签、拖标签都要等很久才有反应
+    private var slowUntil: [pid_t: Date] = [:]
+    func isSlow(_ pid: pid_t) -> Bool { slowUntil[pid].map { Date() < $0 } ?? false }
+
+    // 问进程 pid 一次；等了超过 0.1 秒 → 2 秒内算它回答很慢
+    func timed<T>(_ pid: pid_t, _ ask: () -> T) -> T {
+        let t = Date()
+        let r = ask()
+        slowUntil[pid] = Date().timeIntervalSince(t) > 0.1 ? Date().addingTimeInterval(2) : nil
+        return r
+    }
+
     // 忘掉这个窗口的窗口对象，下次用时重新找（程序把窗口藏起来又拿出来以后，旧的窗口对象可能不能用了）；找不到就接着用旧的
     func refresh(_ w: Win) {
         let old = elements.removeValue(forKey: w.id)
@@ -190,7 +203,7 @@ final class TabBarView: NSView {
     var onScroll: ((Int) -> Void)?              // 传入 +1：切到右边一个标签；-1：切到左边一个标签
 
     private var downID: CGWindowID?             // 按下的是哪个窗口的标签；没按着时是 nil
-    private var releasedAt: (NSPoint, Date)?    // track() 发现左键已经松开：那一刻鼠标在哪、什么时候；还按着时是 nil
+    private var released: (NSPoint, Int)?       // track() 发现左键已经松开：那一刻鼠标在哪、之后又查了几次；还按着时是 nil
     private var downOnClose = false             // 按下的位置在关闭按钮上
     private var downOnHide = false              // 按下的位置在隐藏键上
     private var downPoint = NSPoint.zero
@@ -375,7 +388,7 @@ final class TabBarView: NSView {
 
     // 按下标签后，每 0.02 秒看一次鼠标：
     //   鼠标键还按着，且离按下的位置超过 4 像素 → 算拖动，半透明标签跟着鼠标走
-    //   鼠标键松开了 → 等系统发来的"松开"消息，它带着松手那一刻的位置；等了 0.1 秒还没来 → 用刚发现松开时鼠标的位置
+    //   鼠标键松开了 → 等系统发来的"松开"消息，它带着松手那一刻的位置；又查了 6 次还没来 → 用刚发现松开时鼠标的位置
     //     例：点完 × 马上把鼠标移走 → 不能用"现在鼠标在哪"来判断，要用松手那一刻的位置
     // 不只靠系统发来的"拖动""松开"消息，这些消息在有的 macOS 版本里发不到不在前台的程序
     private var tracker: Timer?
@@ -434,7 +447,7 @@ final class TabBarView: NSView {
         downOnHide = !downOnClose && (i.map { showsHide($0) && pressRect(hideRect($0)).contains(q) } ?? false)
         downPoint = p
         dragging = false
-        releasedAt = nil
+        released = nil
         log("mouseDown index=\(i.map(String.init) ?? "nil") on=\(downOnClose ? "x" : downOnHide ? "minus" : "tab")")
         tracker?.invalidate()
         tracker = nil
@@ -451,8 +464,10 @@ final class TabBarView: NSView {
     @objc private func track() {
         guard let id = downID else { return }
         if NSEvent.pressedMouseButtons & 1 == 0 {
-            if releasedAt == nil { releasedAt = (NSEvent.mouseLocation, Date()) }
-            if let r = releasedAt, Date().timeIntervalSince(r.1) > 0.1 { finish(at: r.0, exact: false) }
+            // 数次数、不数时间：WindowTabs 自己卡了一下时，"松开"的消息还在排队，两次检查之间它会先被处理
+            let r = released ?? (NSEvent.mouseLocation, 0)
+            released = (r.0, r.1 + 1)
+            if r.1 >= 6 { finish(at: r.0, exact: false) }
             return
         }
         guard let item = items.first(where: { $0.id == id }) else { return }
@@ -479,7 +494,7 @@ final class TabBarView: NSView {
         let dropped = dragging || exact && !onClose && !onHideButton && hypot(p.x - downPoint.x, p.y - downPoint.y) > 4
         downID = nil
         dragging = false
-        releasedAt = nil
+        released = nil
         guard let i = items.firstIndex(where: { $0.id == id }) else { log("finish: tab is gone"); return }
         log("finish dragging=\(dropped) exact=\(exact)")
         if onClose || onHideButton {
@@ -937,6 +952,7 @@ final class Controller: NSObject {
         aligned = aligned.filter { wins[$0.key] != nil }
         snapTries = snapTries.filter { wins[$0.key] != nil }
         customNames = customNames.filter { alive.contains($0.key) }
+        fullScreen = fullScreen.filter { alive.contains($0.key) }
 
         // 组里的窗口上次 tick() 还看得到、这次看不到了，并且是被最小化了（点了黄色按钮），或者它的程序被隐藏了（⌘H、点程序坞图标隐藏）？
         //   是 → 从组里拿出来，标签从标签栏上消失；记下它原来在哪一组、排第几个
@@ -955,6 +971,18 @@ final class Controller: NSObject {
             g.members.removeAll { awayFrom[$0] != nil }
         }
         awayFrom = awayFrom.filter { alive.contains($0.key) }
+
+        // 用户用标签上的 ×、中键或右键菜单关掉的窗口，现在屏幕上看不到了？
+        //   是 → 标签从标签栏上消失。程序可能还在后台留着这个窗口，光看"窗口还存不存在"会以为它只是藏起来了
+        //   否 → 不动（例如程序正在问"要不要保存"）；1 分钟后还在屏幕上，就当用户不关了
+        //   例：微信在组里 → 右键微信的标签，选"关闭标签" → 微信的窗口没了、程序还在后台 → 微信的标签也消失
+        for (id, at) in closing {
+            if wins[id] == nil {
+                log("closed \(title(id)), tab leaves group")
+                for g in groups { g.members.removeAll { $0 == id } }
+                closing[id] = nil
+            } else if Date().timeIntervalSince(at) > 60 { closing[id] = nil }
+        }
 
         // 窗口真的销毁了才从组里删掉；其他看不到的窗口（在别的桌面或全屏里、像微信那样点红色按钮只藏起来）标签留在原位
         // "不自动加入组的程序"名单里的程序：它们的窗口不挂标签，已经在组里的也拿出来
@@ -1213,8 +1241,6 @@ final class Controller: NSObject {
         }
     }
 
-    var slowApp: (pid: pid_t, until: Date) = (0, .distantPast)   // 回答很慢的程序，和到什么时候之前不再问它
-
     // 每秒 60 次：刘海那一条里的标签收不到"鼠标移动"的消息（被菜单栏截走），自己看鼠标停在哪个标签上，那个标签才会显示 × 和 –
     func hoverBand() {
         let p = NSEvent.mouseLocation
@@ -1230,13 +1256,10 @@ final class Controller: NSObject {
         hoverBand()
         if Date() < slidingUntil { return }   // 桌面正在滑动：不跟着挪组
         guard let app = NSWorkspace.shared.frontmostApplication else { return }
-        // 最前面的程序刚才回答得很慢（正在卡）：1 秒内不再问它
-        //   不停地问的话，WindowTabs 自己也跟着卡住，点标签、拖标签都要等很久才有反应
-        if app.processIdentifier == slowApp.pid, Date() < slowApp.until { return }
+        let pid = app.processIdentifier
+        if ax.isSlow(pid) { return }   // 最前面的程序正在卡：先不问它
         var value: CFTypeRef?
-        let asked = Date()
-        let answer = AXUIElementCopyAttributeValue(AXUIElementCreateApplication(app.processIdentifier), kAXFocusedWindowAttribute as CFString, &value)
-        if Date().timeIntervalSince(asked) > 0.1 { slowApp = (app.processIdentifier, Date().addingTimeInterval(1)) }
+        let answer = ax.timed(pid) { AXUIElementCopyAttributeValue(AXUIElementCreateApplication(pid), kAXFocusedWindowAttribute as CFString, &value) }
         guard answer == .success,
               let v = value, CFGetTypeID(v) == AXUIElementGetTypeID() else { return }
         let e = v as! AXUIElement
@@ -1534,9 +1557,9 @@ final class Controller: NSObject {
 
     func title(_ id: CGWindowID) -> String {
         if let name = customNames[id] { return name }
-        if let cached = titles[id], Date().timeIntervalSince(cached.1) < 1 || wins[id] == nil { return cached.0 }
+        if let cached = titles[id], Date().timeIntervalSince(cached.1) < 1 || wins[id] == nil || ax.isSlow(wins[id]!.pid) { return cached.0 }
         var t = ""
-        if let w = wins[id], let e = ax.element(w) { t = axString(e, kAXTitleAttribute) ?? "" }
+        if let w = wins[id], let e = ax.element(w) { t = ax.timed(w.pid) { axString(e, kAXTitleAttribute) } ?? "" }
         if t.isEmpty, let w = wins[id] { t = NSRunningApplication(processIdentifier: w.pid)?.localizedName ?? "窗口" }
         titles[id] = (t, Date())
         return t
@@ -1720,12 +1743,18 @@ final class Controller: NSObject {
         tick()
     }
 
-    // 窗口是不是全屏（点了绿色按钮进入全屏）
+    var fullScreen: [CGWindowID: Bool] = [:]   // 每个窗口上次问到的"是不是全屏"
+
+    // 窗口是不是全屏（点了绿色按钮进入全屏）；它的程序正在卡时，用上次问到的
     func isFullScreen(_ w: Win) -> Bool {
+        if ax.isSlow(w.pid), let last = fullScreen[w.id] { return last }
         guard let e = ax.element(w) else { return false }
         var v: CFTypeRef?
-        guard AXUIElementCopyAttributeValue(e, "AXFullScreen" as CFString, &v) == .success else { return false }
-        return (v as? Bool) ?? false
+        let r = ax.timed(w.pid) { AXUIElementCopyAttributeValue(e, "AXFullScreen" as CFString, &v) }
+        if r == .cannotComplete, let last = fullScreen[w.id] { return last }
+        let full = r == .success && (v as? Bool) ?? false
+        fullScreen[w.id] = full
+        return full
     }
 
     // 看不到的窗口要不要留着标签：程序被隐藏了，或者窗口最小化了
@@ -2094,11 +2123,14 @@ final class Controller: NSObject {
         g.quietUntil = Date().addingTimeInterval(0.6)
     }
 
+    var closing: [CGWindowID: Date] = [:]   // 用户从标签上关掉的窗口，和按下关闭的时间；标签消失后去掉
+
     // 关闭这些窗口：按每个窗口自己的关闭按钮
     func close(_ ids: [CGWindowID]) {
         for id in ids {
             guard let w = wins[id], let e = ax.element(w) else { log("close: no window \(id)"); continue }
             log("close \(title(id))")
+            closing[id] = Date()
             axClose(e)
         }
     }
