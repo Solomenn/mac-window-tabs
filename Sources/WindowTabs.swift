@@ -189,7 +189,8 @@ final class TabBarView: NSView {
     var onMenu: ((CGWindowID) -> NSMenu?)?
     var onScroll: ((Int) -> Void)?              // 传入 +1：切到右边一个标签；-1：切到左边一个标签
 
-    private var downIndex: Int?
+    private var downID: CGWindowID?             // 按下的是哪个窗口的标签；没按着时是 nil
+    private var releasedAt: (NSPoint, Date)?    // track() 发现左键已经松开：那一刻鼠标在哪、什么时候；还按着时是 nil
     private var downOnClose = false             // 按下的位置在关闭按钮上
     private var downOnHide = false              // 按下的位置在隐藏键上
     private var downPoint = NSPoint.zero
@@ -374,11 +375,28 @@ final class TabBarView: NSView {
 
     // 按下标签后，每 0.02 秒看一次鼠标：
     //   鼠标键还按着，且离按下的位置超过 4 像素 → 算拖动，半透明标签跟着鼠标走
-    //   鼠标键松开了 → 拖动过就算"放下"（交给 onDrop），没拖动过就算"点击"（交给 onClick）
-    // 不靠系统发来的"拖动""松开"消息，这些消息在有的 macOS 版本里发不到不在前台的程序
+    //   鼠标键松开了 → 等系统发来的"松开"消息，它带着松手那一刻的位置；等了 0.1 秒还没来 → 用刚发现松开时鼠标的位置
+    //     例：点完 × 马上把鼠标移走 → 不能用"现在鼠标在哪"来判断，要用松手那一刻的位置
+    // 不只靠系统发来的"拖动""松开"消息，这些消息在有的 macOS 版本里发不到不在前台的程序
     private var tracker: Timer?
 
-    override func mouseDown(with event: NSEvent) { press(at: convert(event.locationInWindow, from: nil)) }
+    override func mouseDown(with event: NSEvent) { press(atScreen: screenPoint(event)) }
+
+    // 鼠标消息 event 发生那一刻，鼠标在屏幕上的位置（AppKit，左下角为原点）
+    private func screenPoint(_ event: NSEvent) -> NSPoint {
+        event.window?.convertPoint(toScreen: event.locationInWindow) ?? NSEvent.mouseLocation
+    }
+
+    // 屏幕上的点 p 有没有落在某个标签上（刘海那一段空着，不算）
+    func hasTab(atScreen p: NSPoint) -> Bool { local(p).flatMap { index(at: $0) } != nil }
+
+    // 现在是不是有一个标签正按着
+    var isPressed: Bool { downID != nil }
+
+    // 鼠标在屏幕上的点 p：更新鼠标停在哪个标签、哪个按钮上；p 是 nil 表示鼠标不在这排标签上
+    func hover(atScreen p: NSPoint?) {
+        if let q = p.flatMap({ local($0) }), bounds.contains(q) { updateHover(q) } else if hoverIndex != nil { updateHover(NSPoint(x: -100, y: -100)) }
+    }
 
     // 屏幕坐标（AppKit，左下角为原点）换成这排标签里的坐标
     func local(_ screenPoint: NSPoint) -> NSPoint? {
@@ -389,7 +407,9 @@ final class TabBarView: NSView {
     // 点击没有直接送到标签栏（例如在刘海那一条里被菜单栏截走）时，WindowTabs 自己盯着鼠标，从这里进来：
     //   左键按下 → 和直接按在标签上一样，之后的拖动、松开由 track() 每 0.02 秒查鼠标完成
     //   右键 → 弹出右键菜单；中键 → 关闭这个标签
-    func externalLeftDown(atScreen p: NSPoint) { if let q = local(p) { press(at: q) } }
+    //   左键松开 → 用松手那一刻的位置结束点击或拖动
+    func externalLeftDown(atScreen p: NSPoint) { press(atScreen: p) }
+    func externalLeftUp(atScreen p: NSPoint) { finish(at: p, exact: true) }
 
     func externalRightDown(atScreen p: NSPoint) {
         guard let q = local(p), let i = index(at: q), let menu = onMenu?(items[i].id) else { return }
@@ -401,14 +421,24 @@ final class TabBarView: NSView {
         onClose?(items[i].id)
     }
 
-    func press(at p: NSPoint) {
-        downIndex = index(at: p)
-        downOnClose = downIndex.map { showsClose($0) && closeRect($0).contains(p) } ?? false
-        downOnHide = downIndex.map { showsHide($0) && hideRect($0).contains(p) } ?? false
-        downPoint = NSEvent.mouseLocation
+    // × 和 – 能按到的范围：左右和画出来的一样宽，上下是整个标签的高度
+    private func pressRect(_ r: NSRect) -> NSRect { NSRect(x: r.minX - 1, y: 0, width: r.width + 2, height: bounds.height) }
+
+    func press(atScreen p: NSPoint) {
+        guard let q = local(p) else { return }
+        ghost?.orderOut(nil)
+        ghost = nil
+        let i = index(at: q)
+        downID = i.map { items[$0].id }
+        downOnClose = i.map { showsClose($0) && pressRect(closeRect($0)).contains(q) } ?? false
+        downOnHide = !downOnClose && (i.map { showsHide($0) && pressRect(hideRect($0)).contains(q) } ?? false)
+        downPoint = p
         dragging = false
-        log("mouseDown index=\(downIndex.map(String.init) ?? "nil")")
+        releasedAt = nil
+        log("mouseDown index=\(i.map(String.init) ?? "nil") on=\(downOnClose ? "x" : downOnHide ? "minus" : "tab")")
         tracker?.invalidate()
+        tracker = nil
+        if downID == nil { return }
         let t = Timer(timeInterval: 0.02, target: self, selector: #selector(track), userInfo: nil, repeats: true)
         RunLoop.main.add(t, forMode: .common)
         tracker = t
@@ -416,39 +446,48 @@ final class TabBarView: NSView {
 
     override func mouseDragged(with event: NSEvent) { track() }
 
-    override func mouseUp(with event: NSEvent) { finish() }
+    override func mouseUp(with event: NSEvent) { finish(at: screenPoint(event), exact: true) }
 
     @objc private func track() {
-        guard let i = downIndex, i < items.count else { return }
-        if NSEvent.pressedMouseButtons & 1 == 0 { finish(); return }
+        guard let id = downID else { return }
+        if NSEvent.pressedMouseButtons & 1 == 0 {
+            if releasedAt == nil { releasedAt = (NSEvent.mouseLocation, Date()) }
+            if let r = releasedAt, Date().timeIntervalSince(r.1) > 0.1 { finish(at: r.0, exact: false) }
+            return
+        }
+        guard let item = items.first(where: { $0.id == id }) else { return }
         let now = NSEvent.mouseLocation
         if !dragging, !downOnClose, !downOnHide, hypot(now.x - downPoint.x, now.y - downPoint.y) > 4 {
             dragging = true
-            showGhost(items[i])
+            showGhost(item)
         }
         ghost?.setFrameOrigin(NSPoint(x: now.x - 30, y: now.y - bounds.height / 2))
-        if dragging { onDragMove?(items[i].id, now) }
+        if dragging { onDragMove?(id, now) }
     }
 
-    private func finish() {
+    // 左键松开了，松手的位置是 p；exact 为 true 表示 p 是系统"松开"消息里带的、松手那一刻的位置
+    //   按在 × 或 – 上 → 松手时还在这个按钮上才算；移出按钮再松开，什么也不做
+    //   拖动过，或者 p 离按下的位置超过 4 像素（拖得很快，track() 一次都没赶上）→ 算"放下"（交给 onDrop）
+    //   否则 → 算"点击"（交给 onClick）
+    private func finish(at p: NSPoint, exact: Bool) {
         tracker?.invalidate()
         tracker = nil
-        defer { downIndex = nil; dragging = false }
-        guard let i = downIndex, i < items.count else { return }
-        let id = items[i].id
-        log("finish dragging=\(dragging)")
-        if dragging {
-            ghost?.orderOut(nil)
-            ghost = nil
-            onDrop?(id, NSEvent.mouseLocation)
-        } else if downOnClose {
-            // 按下和松开都在关闭按钮上才关；按下后移出按钮再松开，什么也不做
-            let p = convert(window?.convertPoint(fromScreen: NSEvent.mouseLocation) ?? .zero, from: nil)
-            if closeRect(i).contains(p) { onClose?(id) }
-        } else if downOnHide {
-            // 按下和松开都在隐藏键上才隐藏
-            let p = convert(window?.convertPoint(fromScreen: NSEvent.mouseLocation) ?? .zero, from: nil)
-            if hideRect(i).contains(p) { onHide?(id) }
+        ghost?.orderOut(nil)
+        ghost = nil
+        guard let id = downID else { return }
+        let onClose = downOnClose, onHideButton = downOnHide
+        let dropped = dragging || exact && !onClose && !onHideButton && hypot(p.x - downPoint.x, p.y - downPoint.y) > 4
+        downID = nil
+        dragging = false
+        releasedAt = nil
+        guard let i = items.firstIndex(where: { $0.id == id }) else { log("finish: tab is gone"); return }
+        log("finish dragging=\(dropped) exact=\(exact)")
+        if onClose || onHideButton {
+            let r = pressRect(onClose ? closeRect(i) : hideRect(i)).insetBy(dx: -4, dy: -4)
+            guard let q = local(p), r.contains(q) else { log("released outside the button"); return }
+            if onClose { self.onClose?(id) } else { onHide?(id) }
+        } else if dropped {
+            onDrop?(id, p)
         } else {
             onClick?(id)
         }
@@ -811,7 +850,8 @@ final class Controller: NSObject {
     // 每秒 60 次：鼠标碰到屏幕最顶边（离顶边不到 3 像素）→ 标签为菜单栏让路；菜单栏收回去 → 不再让路
     func checkMenuGesture() {
         let y = toTopLeft(NSEvent.mouseLocation).y
-        if y <= 3, !hiddenForMenu, menuBarAutoHides() {
+        // 鼠标左键按着（多半正拖着标签往顶上放）时不让路：标签一让路就看不见要放到哪个标签上了
+        if y <= 3, !hiddenForMenu, NSEvent.pressedMouseButtons & 1 == 0, menuBarAutoHides() {
             hiddenForMenu = true
             log("tabs make way for menu bar")
             // 只让当前桌面上的让路，而且只变透明、不拿走：别的桌面上的标签栏一直留着，切过去时马上看得到
@@ -1173,16 +1213,31 @@ final class Controller: NSObject {
         }
     }
 
+    var slowApp: (pid: pid_t, until: Date) = (0, .distantPast)   // 回答很慢的程序，和到什么时候之前不再问它
+
+    // 每秒 60 次：刘海那一条里的标签收不到"鼠标移动"的消息（被菜单栏截走），自己看鼠标停在哪个标签上，那个标签才会显示 × 和 –
+    func hoverBand() {
+        let p = NSEvent.mouseLocation
+        let over = bandBar(at: p)
+        for g in groups where g.panel.level == Controller.bandLevel { g.panel.bar.hover(atScreen: g === over ? p : nil) }
+    }
+
     // 每秒 60 次：最前面那个程序正在用的窗口，如果是某个组的 active 窗口，并且位置或大小变了，
     // 标签栏和同组窗口马上跟过去，不等 0.1 秒一次的 tick()
     @objc func fastTick() {
         guard AXIsProcessTrusted() else { return }
         checkMenuGesture()
+        hoverBand()
         if Date() < slidingUntil { return }   // 桌面正在滑动：不跟着挪组
         guard let app = NSWorkspace.shared.frontmostApplication else { return }
+        // 最前面的程序刚才回答得很慢（正在卡）：1 秒内不再问它
+        //   不停地问的话，WindowTabs 自己也跟着卡住，点标签、拖标签都要等很久才有反应
+        if app.processIdentifier == slowApp.pid, Date() < slowApp.until { return }
         var value: CFTypeRef?
-        guard AXUIElementCopyAttributeValue(AXUIElementCreateApplication(app.processIdentifier),
-                                            kAXFocusedWindowAttribute as CFString, &value) == .success,
+        let asked = Date()
+        let answer = AXUIElementCopyAttributeValue(AXUIElementCreateApplication(app.processIdentifier), kAXFocusedWindowAttribute as CFString, &value)
+        if Date().timeIntervalSince(asked) > 0.1 { slowApp = (app.processIdentifier, Date().addingTimeInterval(1)) }
+        guard answer == .success,
               let v = value, CFGetTypeID(v) == AXUIElementGetTypeID() else { return }
         let e = v as! AXUIElement
         var id: CGWindowID = 0
@@ -1352,7 +1407,7 @@ final class Controller: NSObject {
             return
         }
         g.panel.setClear(false)
-        let wantLevel: NSWindow.Level = inBand ? NSWindow.Level(rawValue: Int(CGWindowLevelForKey(.statusWindow)) + 1) : .normal
+        let wantLevel: NSWindow.Level = inBand ? Controller.bandLevel : .normal
         if g.panel.level != wantLevel {
             g.panel.level = wantLevel
             g.lastOrder = nil
@@ -1570,15 +1625,35 @@ final class Controller: NSObject {
         return _AXUIElementGetWindow(x as! AXUIElement, &wid) == .success ? wid : nil
     }
 
+    // 刘海那一条里的标签栏放在哪一层：菜单栏上面一层
+    static let bandLevel = NSWindow.Level(rawValue: Int(CGWindowLevelForKey(.statusWindow)) + 1)
+
+    // 屏幕上的点 p（AppKit 坐标）落在刘海那一条里的哪排标签上：几排标签叠在一起时，取看得见的、最上面那一排
+    //   只管刘海那一条里的：菜单栏下面的标签栏自己收得到点击；收不到，就是被别的窗口盖住了，那一下本来就不是点标签
+    //   例：Alpha 那一组和 Sigma 都贴着屏幕顶，Sigma 在前 → 点 Sigma 标签上的 × → 关的是 Sigma，不是压在下面的 Alpha
+    func bandBar(at p: NSPoint) -> Group? {
+        let hit = groups.filter { $0.panel.shownHere && $0.panel.level == Controller.bandLevel && $0.panel.frame.contains(p) && $0.panel.bar.hasTab(atScreen: p) }
+        if hit.count < 2 { return hit.first }
+        let list = CGWindowListCopyWindowInfo([.optionOnScreenOnly], kCGNullWindowID) as? [[String: Any]] ?? []   // 从前到后
+        for d in list {
+            if let n = d[kCGWindowNumber as String] as? Int, let g = hit.first(where: { $0.panel.windowNumber == n }) { return g }
+        }
+        return hit.first
+    }
+
     // 落点在哪个组上：只认别的组的标签栏（拖到窗口的标题栏上不算）；几个组都符合时取最靠前的
+    //   标签栏被前面的窗口盖住了（用户看不见它）→ 不算
+    //   落点在自己这排标签上，这排有好几个标签，并且压在那个组的标签栏上面 → 不算，这是在调整自己这排的顺序
     func target(for id: CGWindowID, at p: CGPoint) -> Group? {
         var best: (Group, Int)?
         for g in groups where !g.members.contains(id) {
-            guard let a = g.active, let fw = wins[a] else { continue }
-            if g.barRect.insetBy(dx: -8, dy: -8).contains(p) {
-                if best == nil || fw.z < best!.1 { best = (g, fw.z) }
-            }
+            guard g.panel.shownHere, let a = g.active, let fw = wins[a], g.barRect.insetBy(dx: -8, dy: -8).contains(p) else { continue }
+            if g.panel.level != Controller.bandLevel,
+               wins.values.contains(where: { $0.z < fw.z && !g.members.contains($0.id) && $0.frame.contains(p) }) { continue }
+            if best == nil || fw.z < best!.1 { best = (g, fw.z) }
         }
+        if let b = best, let src = groups.first(where: { $0.members.contains(id) }), src.members.count > 1,
+           src.barRect.contains(p), let z = src.active.flatMap({ wins[$0]?.z }), z < b.1 { return nil }
         return best?.0
     }
 
@@ -1680,9 +1755,8 @@ final class Controller: NSObject {
     //   哪一组的窗口越靠前，它的标签栏就越靠上；两排重叠的地方显示前面那组的，没重叠的地方后面那组的照样露出来
     //   例：Qoder 那一组在 Obsidian 那一组前面 → Qoder 的标签压在 Obsidian 的标签上面；点一下 Obsidian 的窗口 → 顺序对调
     func orderBandBars() {
-        let bandLevel = NSWindow.Level(rawValue: Int(CGWindowLevelForKey(.statusWindow)) + 1)
         // 只排当前桌面上的：留在别的桌面上的标签栏一提到最前面，就会被拉到当前桌面来
-        let band = groups.filter { $0.panel.isVisible && $0.panel.isOnActiveSpace && $0.panel.level == bandLevel }
+        let band = groups.filter { $0.panel.isVisible && $0.panel.isOnActiveSpace && $0.panel.level == Controller.bandLevel }
         let backToFront = band.sorted { a, b in
             let za = a.members.compactMap { wins[$0]?.z }.min() ?? Int.max
             let zb = b.members.compactMap { wins[$0]?.z }.min() ?? Int.max
@@ -1757,8 +1831,13 @@ final class Controller: NSObject {
                     self.lastMouseDownWindow = self.wins.values.filter { $0.frame.insetBy(dx: -10, dy: -10).contains(q) }.min(by: { $0.z < $1.z })?.id
                 }
                 if type == .leftMouseUp, clicks >= 2 { self.lastDoubleClick = Date() }
-                // 按在某个标签栏上，但点击送去了别的程序（例如刘海那一条里被菜单栏截走）：WindowTabs 自己处理
-                if type != .leftMouseUp, let g = self.groups.first(where: { $0.panel.shownHere && $0.panel.frame.contains(p) }) {
+                // 有一个标签正按着，松开的消息送去了别的程序：用松手那一刻的位置结束点击或拖动
+                if type == .leftMouseUp, let g = self.groups.first(where: { $0.panel.bar.isPressed }) {
+                    g.panel.bar.externalLeftUp(atScreen: p)
+                    return
+                }
+                // 按在刘海那一条里的标签上，但点击送去了别的程序（被菜单栏截走）：WindowTabs 自己处理
+                if type != .leftMouseUp, let g = self.bandBar(at: p) {
                     log("tab bar click taken over by WindowTabs type=\(type.rawValue)")
                     switch type {
                     case .leftMouseDown: g.panel.bar.externalLeftDown(atScreen: p)
@@ -1771,7 +1850,7 @@ final class Controller: NSObject {
             }
         }
         // 上面的监听只收得到发给别的程序的点击。按在标签栏上、点击却送去了 WindowTabs 自己的别的窗口时，从这里接住：
-        //   按下的地方在某个看得见的标签栏上，并且这一下没有送到这个标签栏？
+        //   按下的地方在刘海那一条里某个看得见的标签上，并且这一下没有送到这排标签？
         //     是 → WindowTabs 自己处理（和直接按在标签上一样），这一下不再往下送
         //     否 → 照常送出
         //   例：刘海那一条里，菜单栏弹出来了，Beta 的标签正好压在 WindowTabs 的菜单栏图标上
@@ -1780,8 +1859,7 @@ final class Controller: NSObject {
             MainActor.assumeIsolated {
                 guard let self else { return event }
                 let p = NSEvent.mouseLocation
-                guard let g = self.groups.first(where: { $0.panel.shownHere && $0.panel.frame.contains(p) }),
-                      event.window !== g.panel else { return event }
+                guard let g = self.bandBar(at: p), event.window !== g.panel else { return event }
                 log("tab bar click taken over from WindowTabs's own window type=\(event.type.rawValue)")
                 switch event.type {
                 case .leftMouseDown: g.panel.bar.externalLeftDown(atScreen: p)
