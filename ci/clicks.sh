@@ -95,7 +95,7 @@ run() {
   open -a Finder; $B/Mouse click 100 620; sleep 1.5
   $B/Mouse flick $(btn Beta 34); sleep 2.5
   check "$MODE busy app: minus on Beta" "$(hid Beta)" "true"
-  $B/WinCtl unhide Beta; sleep 1.5
+  $B/WinCtl unhide Beta; sleep 1.5; front Sigma
   $B/Mouse fastdrag $(tab Sigma) $(tab Beta); sleep 2.5
   check "$MODE busy app: fast drag Sigma" "$(grp Sigma)" "Alpha,Beta,Sigma"
   pkill -9 -f "DummyWin Busy"
