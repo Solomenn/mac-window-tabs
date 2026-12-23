@@ -126,5 +126,6 @@ MODE=band; run; covered
 cp ~/Library/Logs/WindowTabs.log $S/band.log
 defaults delete com.solomenn.windowtabs testNotch; defaults delete com.solomenn.windowtabs testBandIgnoresMouse; defaults delete com.solomenn.windowtabs autoJoin
 lim 15 osascript -e 'tell application "System Events" to tell dock preferences to set autohide menu bar to false'
+defaults write com.apple.finder NSQuitAlwaysKeepsWindows -bool false; killall Finder   # 关掉这里打开的访达窗口，不留给后面的测试
 pkill -f DummyWin
 say "PASS $(grep -c ^PASS $S/result.txt) FAIL $(grep -c ^FAIL $S/result.txt)"
