@@ -439,7 +439,11 @@ final class TabBarView: NSView {
 
     func externalRightDown(atScreen p: NSPoint) {
         guard let q = local(p), let i = index(at: q), let menu = onMenu?(items[i].id) else { return }
-        menu.popUp(positioning: nil, at: q, in: self)
+        // 不在主队列的任务里弹：菜单打开着、以及点了"重命名标签…"弹出输入框时，那个任务一直不结束，主队列就一直堵着，
+        //   输入框收不到输入的字（只有回车有用）。交给运行循环去弹，主队列就空出来了
+        RunLoop.main.perform(inModes: [.common]) { [weak self] in
+            MainActor.assumeIsolated { if let self { menu.popUp(positioning: nil, at: q, in: self) } }
+        }
     }
 
     func externalMiddleDown(atScreen p: NSPoint) {
@@ -479,8 +483,8 @@ final class TabBarView: NSView {
 
     @objc private func track() {
         guard let id = downID else { return }
-        // StripTap 拦下来的那一下，系统没当成"左键按着"，要直接问鼠标本身
-        let held = caught ? CGEventSource.buttonState(.hidSystemState, button: .left) : NSEvent.pressedMouseButtons & 1 != 0
+        // StripTap 拦下来的那一下，系统不知道左键按着，问系统会得到"没按"；所以一直算按着，等 StripTap 送来"松开"
+        let held = caught || NSEvent.pressedMouseButtons & 1 != 0
         if !held {
             // 数次数、不数时间：WindowTabs 自己卡了一下时，"松开"的消息还在排队，两次检查之间它会先被处理
             let r = released ?? (NSEvent.mouseLocation, 0)
@@ -841,6 +845,9 @@ final class StripTap: @unchecked Sendable {
         // 系统把监听关掉了：马上重新打开
         if type == .tapDisabledByTimeout || type == .tapDisabledByUserInput {
             if let p = port { CGEvent.tapEnable(tap: p, enable: true) }
+            // 左键正按着标签：监听关掉的这一会儿可能漏掉"松开"，就当现在松开了
+            if caught.contains(0), !asRight { send(0, false, nil, CGEvent(source: nil)?.location ?? event.location) }
+            caught.removeAll()
             return pass
         }
         let button = event.getIntegerValueField(.mouseEventButtonNumber)
