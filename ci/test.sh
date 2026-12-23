@@ -285,8 +285,8 @@ $B/DummyWin Sigma 150 440 500 300 green &
 sleep 4
 shot 21g-band-two-groups
 say "band overlap, Sigma in front: Sigma bar visible=$(vis Sigma), Theta bar visible=$(vis Theta) (want both True)"
-# 两排重叠的地方（x 330）：Sigma 在前，点下去点到的是 Sigma 的标签
-$B/Mouse click 330 25
+# 两排重叠的地方（x 309，避开标签上的 – 和 ×）：Sigma 在前，点下去点到的是 Sigma 的标签
+$B/Mouse click 309 25
 sleep 2
 say "click overlap while Sigma in front: front window=$($B/WinCtl front x) (want Sigma)"
 # 点 Theta 那一组没被盖住的 Alpha 标签：Theta 那一组到前面，它的标签栏压到 Sigma 上面
@@ -294,7 +294,7 @@ read AX AY < <(python3 ci/state.py tab Alpha)
 $B/Mouse click $AX $AY
 sleep 2
 shot 21h-band-theta-front
-$B/Mouse click 330 25
+$B/Mouse click 309 25
 sleep 2
 say "click overlap after Theta group came to front: front window=$($B/WinCtl front x) (want Theta)"
 pkill -f "DummyWin Sigma"
@@ -669,7 +669,9 @@ $B/DummyWin Edge 100 150 600 400 blue &
 $B/DummyWin Code 300 100 500 350 green &
 $B/DummyWin Chat 500 50 400 300 red &
 sleep 3
+$B/WinCtl raise Code; sleep 1   # 先提到前面：被别的窗口盖住的标签看不见，也拖不到
 read EX EY < <(tab Edge); read CX CY < <(tab Code); drag $CX $CY $EX $EY 100-join-code; sleep 1.5
+$B/WinCtl raise Chat; sleep 1
 read EX EY < <(tab Edge); read CX CY < <(tab Chat); drag $CX $CY $EX $EY 101-join-chat; sleep 1.5
 defaults write com.solomenn.windowtabs autoJoin -bool true
 shot 102-grouped

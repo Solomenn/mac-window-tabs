@@ -836,12 +836,14 @@ final class Controller: NSObject {
         var out: [CGWindowID: Win] = [:]
         var z = 0
         ownBounds = [:]
+        ownZ = [:]
         for d in list {
             if let pid = d[kCGWindowOwnerPID as String] as? Int, pid_t(pid) == myPid,
                let number = d[kCGWindowNumber as String] as? Int,
                let bounds = d[kCGWindowBounds as String] as? [String: Any],
                let rect = CGRect(dictionaryRepresentation: bounds as CFDictionary) {
                 ownBounds[number] = rect
+                ownZ[number] = z
                 continue
             }
             guard (d[kCGWindowLayer as String] as? Int) == 0,
@@ -882,6 +884,7 @@ final class Controller: NSObject {
     //       → WindowTabs 什么都不动 → 动画结束，Edge 回到 x = 0，标签栏一直在原位，跟着桌面一起出现
     var slidingUntil = Date.distantPast
     var ownBounds: [Int: CGRect] = [:]   // 这次 scan() 时系统报的 WindowTabs 自己的窗口（标签栏）位置，按窗口编号
+    var ownZ: [Int: Int] = [:]           // 这次 scan() 时 WindowTabs 自己的每个窗口（标签栏）前面有几个普通窗口，按窗口编号
     var trustLost = false   // 运行中发现辅助功能权限没了（例如开关被关掉、权限被重置）；权限回来后变回 false
     // 辅助功能权限从有变成没有（传 false）、从没有变成有（传 true）时调用；菜单栏图标用它切换成警告样子、再切回来
     var onTrustChange: ((Bool) -> Void)?
@@ -1440,7 +1443,10 @@ final class Controller: NSObject {
         if inBand {
             if !g.panel.isVisible { g.panel.orderFront(nil) }
             if g.panel.frame != r { g.panel.setFrame(r, display: true) }
-        } else if !g.panel.isVisible || g.lastOrder?.0 != front.id || g.lastOrder?.1 != front.z {
+        } else if !g.panel.isVisible || g.lastOrder?.0 != front.id || g.lastOrder?.1 != front.z
+                    || !fromFast && ownZ[g.panel.windowNumber].map({ $0 != front.z }) ?? false {
+            // 最后一个条件：标签栏前面的普通窗口，和自己的窗口前面的普通窗口个数不一样 → 有别的窗口插到了标签栏和它的窗口之间，重新放到自己窗口上面
+            //   例：Nu 和 Nu2 是同一个程序的两个窗口，点 Nu2 → 系统把两个窗口一起提上来，Nu 插在 Nu2 和它的标签栏之间，压住了 Nu2 标签上的 ×
             g.panel.order(.above, relativeTo: Int(front.id))
             g.lastOrder = (front.id, front.z)
         }

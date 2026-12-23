@@ -108,6 +108,13 @@ covered() {
   front Sigma; $B/WinCtl setframe Sigma 300 38 700 500; sleep 1
   $B/Mouse click $at; sleep 1.2
   check "$MODE covered bar: click in Sigma stays in Sigma" "$($B/WinCtl front x)" "Sigma"
+  # 同一个程序的两个窗口 Nu、Nu2：提到 Nu2 时，系统会把 Nu 也提上来 → Nu2 的标签栏不能被 Nu 压住，点 Nu2 标签上的 × 关掉 Nu2
+  pkill -f DummyWin; sleep 1.5
+  open_win Nu 300 436 700 243 green second; sleep 3
+  $B/WinCtl setframe Nu 300 57 700 275; $B/WinCtl setframe Nu2 210 346 400 332; sleep 1
+  $B/WinCtl raise Nu2; sleep 0.8
+  $B/Mouse click $(btn Nu2 16); sleep 2
+  check "$MODE two windows of one app: x on Nu2 closes Nu2 only" "$(count Nu2) $(count Nu) $(alive Nu)" "0 1 yes"
 }
 
 pkill -x WindowTabs; pkill -f DummyWin
