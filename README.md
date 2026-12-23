@@ -62,5 +62,6 @@ open build/WindowTabs.app
 - Info.plist：程序的名字、编号、不在程序坞显示图标
 - ci/build.sh：编译出 build/WindowTabs.app
 - ci/clicks.sh：测标签上的 ×、–、右键菜单、拖标签合并
+- ci/clicks_job.sh：在一直开着的测试机上跑 ci/clicks.sh，再接着跑完整回归
 - ci/test.sh、ci/DummyWin.swift、ci/Mouse.swift、ci/state.py、ci/grant.py：GitHub Actions 在真 Mac 上开测试窗口、模拟鼠标拖标签、截图
 - .github/workflows/build.yml：每次推送到 main，编译、测试、截图推到 ci-shots 分支，再把 WindowTabs.zip 发布到 Releases
