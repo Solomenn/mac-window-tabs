@@ -288,7 +288,7 @@ say "band overlap, Sigma in front: Sigma bar visible=$(vis Sigma), Theta bar vis
 # 两排重叠的地方（x 330）：Sigma 在前，点下去点到的是 Sigma 的标签
 $B/Mouse click 330 25
 sleep 2
-say "click overlap while Sigma in front: active=$(active) (want Sigma)"
+say "click overlap while Sigma in front: front window=$($B/WinCtl front x) (want Sigma)"
 # 点 Theta 那一组没被盖住的 Alpha 标签：Theta 那一组到前面，它的标签栏压到 Sigma 上面
 read AX AY < <(python3 ci/state.py tab Alpha)
 $B/Mouse click $AX $AY
@@ -296,7 +296,7 @@ sleep 2
 shot 21h-band-theta-front
 $B/Mouse click 330 25
 sleep 2
-say "click overlap after Theta group came to front: active=$(active) (want Theta)"
+say "click overlap after Theta group came to front: front window=$($B/WinCtl front x) (want Theta)"
 pkill -f "DummyWin Sigma"
 sleep 1
 defaults delete com.solomenn.windowtabs testBandIgnoresMouse
