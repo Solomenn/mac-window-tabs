@@ -111,7 +111,7 @@ covered() {
 }
 
 pkill -x WindowTabs; pkill -f DummyWin
-osascript -e 'tell application "Finder" to close every window' 2>/dev/null &
+$B/WinCtl closeall com.apple.finder
 defaults write com.solomenn.windowtabs autoJoin -bool false
 defaults delete com.solomenn.windowtabs testNotch 2>/dev/null; defaults delete com.solomenn.windowtabs testBandIgnoresMouse 2>/dev/null
 # 1. 菜单栏一直显示，标签在菜单栏下面
@@ -126,6 +126,6 @@ MODE=band; run; covered
 cp ~/Library/Logs/WindowTabs.log $S/band.log
 defaults delete com.solomenn.windowtabs testNotch; defaults delete com.solomenn.windowtabs testBandIgnoresMouse; defaults delete com.solomenn.windowtabs autoJoin
 lim 15 osascript -e 'tell application "System Events" to tell dock preferences to set autohide menu bar to false'
-defaults write com.apple.finder NSQuitAlwaysKeepsWindows -bool false; killall Finder   # 关掉这里打开的访达窗口，不留给后面的测试
+$B/WinCtl closeall com.apple.finder   # 关掉这里打开的访达窗口，不留给后面的测试
 pkill -f DummyWin
 say "PASS $(grep -c ^PASS $S/result.txt) FAIL $(grep -c ^FAIL $S/result.txt)"

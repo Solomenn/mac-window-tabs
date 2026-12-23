@@ -41,6 +41,15 @@ enum Main {
             var v: CFTypeRef?
             guard AXUIElementCopyAttributeValue(el, kAXWindowsAttribute as CFString, &v) == .success,
                   let list = v as? [AXUIElement] else { continue }
+            // closeall 程序编号：按这个程序每个窗口的红色关闭按钮（例如 closeall com.apple.finder）
+            if cmd == "closeall" {
+                guard app.bundleIdentifier == title else { continue }
+                for w in list {
+                    var b: CFTypeRef?
+                    if AXUIElementCopyAttributeValue(w, kAXCloseButtonAttribute as CFString, &b) == .success, let b { AXUIElementPerformAction(b as! AXUIElement, kAXPressAction as CFString) }
+                }
+                return
+            }
             for w in list where str(w, kAXTitleAttribute) == title {
                 switch cmd {
                 case "minimize":
