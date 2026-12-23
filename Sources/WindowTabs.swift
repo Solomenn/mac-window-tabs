@@ -1244,11 +1244,11 @@ final class Controller: NSObject {
         }
     }
 
-    // 每秒 60 次：刘海那一条里的标签收不到"鼠标移动"的消息（被菜单栏截走），自己看鼠标停在哪个标签上，那个标签才会显示 × 和 –
+    // 每秒 60 次：屏幕最顶上的标签可能收不到"鼠标移动"的消息（被菜单栏截走），自己看鼠标停在哪个标签上，那个标签才会显示 × 和 –
     func hoverBand() {
         let p = NSEvent.mouseLocation
-        let over = bandBar(at: p)
-        for g in groups where g.panel.level == Controller.bandLevel { g.panel.bar.hover(atScreen: g === over ? p : nil) }
+        let over = stripBar(at: p)
+        for g in groups where inMenuBarStrip(g) { g.panel.bar.hover(atScreen: g === over ? p : nil) }
     }
 
     // 每秒 60 次：最前面那个程序正在用的窗口，如果是某个组的 active 窗口，并且位置或大小变了，
@@ -1439,7 +1439,7 @@ final class Controller: NSObject {
             g.lastOrder = nil
         }
         // 测试用：defaults write com.solomenn.windowtabs testBandIgnoresMouse -bool true，模拟刘海那一条里的点击被菜单栏截走
-        g.panel.ignoresMouseEvents = inBand && UserDefaults.standard.bool(forKey: "testBandIgnoresMouse")
+        g.panel.ignoresMouseEvents = (inBand || band.map { rect.minY < $0.bottom } ?? false) && UserDefaults.standard.bool(forKey: "testBandIgnoresMouse")
         if inBand {
             if !g.panel.isVisible { g.panel.orderFront(nil) }
             if g.panel.frame != r { g.panel.setFrame(r, display: true) }
@@ -1657,17 +1657,31 @@ final class Controller: NSObject {
     // 刘海那一条里的标签栏放在哪一层：菜单栏上面一层
     static let bandLevel = NSWindow.Level(rawValue: Int(CGWindowLevelForKey(.statusWindow)) + 1)
 
-    // 屏幕上的点 p（AppKit 坐标）落在刘海那一条里的哪排标签上：几排标签叠在一起时，取看得见的、最上面那一排
-    //   只管刘海那一条里的：菜单栏下面的标签栏自己收得到点击；收不到，就是被别的窗口盖住了，那一下本来就不是点标签
+    // 标签栏是不是在屏幕最顶上、菜单栏的地盘里（顶边离屏幕顶边不到 40 像素）：这里的点击可能被菜单栏截走，标签栏自己收不到
+    func inMenuBarStrip(_ g: Group) -> Bool {
+        guard g.panel.shownHere, let sc = NSScreen.screens.first(where: { $0.frame.intersects(g.panel.frame) }) else { return false }
+        return sc.frame.maxY - g.panel.frame.maxY < 40
+    }
+
+    // 屏幕上的点 p（AppKit 坐标）落在屏幕最顶上的哪排标签上：几排标签叠在一起时，取看得见的、最上面那一排；没有就是 nil
+    //   只管屏幕最顶上的：别处的标签栏自己收得到点击；收不到，就是被别的窗口盖住了，那一下本来就不是点标签
+    //   从前到后看点 p 上的每个窗口：先碰到标签栏 → 就是它；先碰到别的程序的普通窗口（第 0 到 3 层）或展开的菜单（第 101 层）→ 标签被盖住了，不算
     //   例：Alpha 那一组和 Sigma 都贴着屏幕顶，Sigma 在前 → 点 Sigma 标签上的 × → 关的是 Sigma，不是压在下面的 Alpha
-    func bandBar(at p: NSPoint) -> Group? {
-        let hit = groups.filter { $0.panel.shownHere && $0.panel.level == Controller.bandLevel && $0.panel.frame.contains(p) && $0.panel.bar.hasTab(atScreen: p) }
-        if hit.count < 2 { return hit.first }
-        let list = CGWindowListCopyWindowInfo([.optionOnScreenOnly], kCGNullWindowID) as? [[String: Any]] ?? []   // 从前到后
+    func stripBar(at p: NSPoint) -> Group? {
+        let hit = groups.filter { $0.panel.frame.contains(p) && inMenuBarStrip($0) && $0.panel.bar.hasTab(atScreen: p) }
+        if hit.isEmpty { return nil }
+        let q = toTopLeft(p)
+        let list = CGWindowListCopyWindowInfo([.optionOnScreenOnly, .excludeDesktopElements], kCGNullWindowID) as? [[String: Any]] ?? []
         for d in list {
             if let n = d[kCGWindowNumber as String] as? Int, let g = hit.first(where: { $0.panel.windowNumber == n }) { return g }
+            guard let layer = d[kCGWindowLayer as String] as? Int, (0...3).contains(layer) || layer == 101,
+                  let pid = d[kCGWindowOwnerPID as String] as? Int, pid_t(pid) != myPid,
+                  (d[kCGWindowAlpha as String] as? Double ?? 1) > 0,
+                  let b = d[kCGWindowBounds as String] as? [String: Any],
+                  let r = CGRect(dictionaryRepresentation: b as CFDictionary) else { continue }
+            if r.contains(q) { return nil }
         }
-        return hit.first
+        return nil
     }
 
     // 落点在哪个组上：只认别的组的标签栏（拖到窗口的标题栏上不算）；几个组都符合时取最靠前的
@@ -1871,8 +1885,8 @@ final class Controller: NSObject {
                     g.panel.bar.externalLeftUp(atScreen: p)
                     return
                 }
-                // 按在刘海那一条里的标签上，但点击送去了别的程序（被菜单栏截走）：WindowTabs 自己处理
-                if type != .leftMouseUp, let g = self.bandBar(at: p) {
+                // 按在屏幕最顶上的标签上，但点击送去了别的程序（被菜单栏截走）：WindowTabs 自己处理
+                if type != .leftMouseUp, let g = self.stripBar(at: p) {
                     log("tab bar click taken over by WindowTabs type=\(type.rawValue)")
                     switch type {
                     case .leftMouseDown: g.panel.bar.externalLeftDown(atScreen: p)
@@ -1885,7 +1899,7 @@ final class Controller: NSObject {
             }
         }
         // 上面的监听只收得到发给别的程序的点击。按在标签栏上、点击却送去了 WindowTabs 自己的别的窗口时，从这里接住：
-        //   按下的地方在刘海那一条里某个看得见的标签上，并且这一下没有送到这排标签？
+        //   按下的地方在屏幕最顶上某个看得见的标签上，并且这一下没有送到这排标签？
         //     是 → WindowTabs 自己处理（和直接按在标签上一样），这一下不再往下送
         //     否 → 照常送出
         //   例：刘海那一条里，菜单栏弹出来了，Beta 的标签正好压在 WindowTabs 的菜单栏图标上
@@ -1894,7 +1908,7 @@ final class Controller: NSObject {
             MainActor.assumeIsolated {
                 guard let self else { return event }
                 let p = NSEvent.mouseLocation
-                guard let g = self.bandBar(at: p), event.window !== g.panel else { return event }
+                guard let g = self.stripBar(at: p), event.window !== g.panel else { return event }
                 log("tab bar click taken over from WindowTabs's own window type=\(event.type.rawValue)")
                 switch event.type {
                 case .leftMouseDown: g.panel.bar.externalLeftDown(atScreen: p)

@@ -40,6 +40,7 @@ fresh() {  # 关掉上次的窗口，重新打开 WindowTabs；开 Alpha、Beta�
 run() {
   # ---- 两排标签叠在一起，Sigma 在最上面 ----
   fresh
+  say "info $MODE: tab bar layers $($B/Bars layers)"
   screencapture -x $S/$MODE-overlap.png; cp $J $S/$MODE-overlap.json
   $B/Mouse click $(btn Sigma 34); sleep 1.5
   check "$MODE overlap: minus on Sigma hides Sigma" "$(hid Sigma) $(hid Alpha) $(hid Beta)" "true false false"
@@ -130,7 +131,12 @@ defaults write com.solomenn.windowtabs testNotch "452,572,38"
 defaults write com.solomenn.windowtabs testBandIgnoresMouse -bool true
 sleep 3
 MODE=band; run; covered
-cp ~/Library/Logs/WindowTabs.log $S/band.log
+cp ~/Library/Logs/WindowTabs.log $S/band.log; rm -f ~/Library/Logs/WindowTabs.log
+# 3. 有刘海，但系统仍把菜单栏算在屏幕高度里：标签栏放在菜单栏上面一层（第 2 种里放在普通窗口那一层）
+lim 15 osascript -e 'tell application "System Events" to tell dock preferences to set autohide menu bar to false'
+sleep 4
+MODE=above; run; covered
+cp ~/Library/Logs/WindowTabs.log $S/above.log
 defaults delete com.solomenn.windowtabs testNotch; defaults delete com.solomenn.windowtabs testBandIgnoresMouse; defaults delete com.solomenn.windowtabs autoJoin
 lim 15 osascript -e 'tell application "System Events" to tell dock preferences to set autohide menu bar to false'
 $B/WinCtl closeall com.apple.finder   # 关掉这里打开的访达窗口，不留给后面的测试

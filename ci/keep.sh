@@ -41,7 +41,7 @@ while [ "$(date +%s)" -lt "$end" ]; do
     fi
     lastJob=$job; lastBuild=$bld
     rm -f ~/Library/Logs/WindowTabs.log
-    lim 900 bash ci/job.sh > shots/trace.txt 2>&1
+    lim 1500 bash ci/job.sh > shots/trace.txt 2>&1
     cp ~/Library/Logs/WindowTabs.log shots/ 2>/dev/null
     step "done $sha"
   fi

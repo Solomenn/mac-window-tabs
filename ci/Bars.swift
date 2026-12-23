@@ -9,6 +9,11 @@ if CommandLine.arguments.count > 1, CommandLine.arguments[1] == "screen" {
     exit(0)
 }
 let list = CGWindowListCopyWindowInfo([.optionOnScreenOnly], kCGNullWindowID) as? [[String: Any]] ?? []
+// Bars layers → 打印每个标签栏在第几层（0 是普通窗口那一层，26 是菜单栏上面一层）
+if CommandLine.arguments.count > 1, CommandLine.arguments[1] == "layers" {
+    print(list.filter { $0[kCGWindowOwnerName as String] as? String == "WindowTabs" }.map { "\($0[kCGWindowLayer as String] as? Int ?? -1)" }.joined(separator: " "))
+    exit(0)
+}
 var out: [String] = []
 var wins: [String] = []
 for w in list {
