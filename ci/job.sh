@@ -1,18 +1,33 @@
 #!/bin/bash
-# 要跑完整回归时，把这个文件的内容放进 ci/job.sh（一直开着的测试机跑的是 ci/job.sh）
-# 现在测：完整回归 ci/test.sh。它要跑十几分钟，超过 ci/keep.sh 给的 15 分钟上限，所以放到后台跑，跑完自己把结果推到 ci-full 分支
-cd "$(dirname "$0")/.."
-# 先关掉前面的测试留下的访达窗口：留着会盖住测试窗口，点击和拖动都落到访达上
-build/WinCtl closeall com.apple.finder; sleep 2
-bash ci/space.sh   # 先跑切换桌面的测试（3 分多钟），再跑完整回归
-pkill -x WindowTabs; pkill -f DummyWin; sleep 1
-perl -e 'alarm shift; exec @ARGV' 15 osascript -e 'tell application "System Events" to tell dock preferences to set autohide menu bar to false'
-defaults delete com.solomenn.windowtabs 2>/dev/null
-rm -f /tmp/windowtabs-state.json
-sleep 3
-sha=$(git rev-parse --short HEAD)
-nohup bash -c "
-  bash ci/test.sh > /tmp/full-trace.txt 2>&1
-  rm -rf /tmp/full; cp -R shots /tmp/full; rm -rf /tmp/full/.git; cp /tmp/full-trace.txt ~/Library/Logs/WindowTabs.log /tmp/full/
-  cd /tmp/full && git init -q -b ci-full && git add -A && git -c user.name='github-actions[bot]' -c user.email='github-actions[bot]@users.noreply.github.com' commit -qm 'full $sha' && git push -qf https://x-access-token:$GH_TOKEN@github.com/Solomenn/mac-window-tabs ci-full
-" > /dev/null 2>&1 &
+# 一直开着的测试机每次跑这个文件（ci/keep.sh 负责编译、开权限、开好桌面 2）
+# 现在做：Nu 有两个窗口、Nu2 在 Nu 下面一点 → 点 Nu2 标签上的 ×，看这一下点击送去了哪里
+cd "$(dirname "$0")/.."; B=build; S=shots
+pkill -x WindowTabs; pkill -f DummyWin; $B/WinCtl closeall com.apple.finder; sleep 1
+defaults delete com.solomenn.windowtabs savedGroups; defaults write com.solomenn.windowtabs autoJoin -bool false
+open $B/WindowTabs.app; sleep 3
+at() { python3 - "$1" "$2" <<'P'
+import subprocess,sys
+P
+cat > /tmp/at.swift <<'W'
+import Cocoa
+let x = Double(CommandLine.arguments[1])!, y = Double(CommandLine.arguments[2])!
+let l = CGWindowListCopyWindowInfo([.optionOnScreenOnly], kCGNullWindowID) as! [[String: Any]]
+for w in l { let r = CGRect(dictionaryRepresentation: w[kCGWindowBounds as String] as! CFDictionary)!
+ if r.insetBy(dx: -12, dy: -12).contains(CGPoint(x: x, y: y)) { print("   ", w[kCGWindowOwnerName as String] ?? "", w[kCGWindowName as String] ?? "", "layer", w[kCGWindowLayer as String]!, r, "id", w[kCGWindowNumber as String]!) } }
+let h = NSScreen.screens[0].frame.height
+print("    hit window id", NSWindow.windowNumber(at: NSPoint(x: x, y: h - y), belowWindowWithWindowNumber: 0))
+W
+[ -x /tmp/at ] || swiftc /tmp/at.swift -o /tmp/at; /tmp/at $1 $2; }
+{
+for y in 336 330 300; do
+  $B/DummyWin Nu 300 436 700 243 green second & sleep 5
+  $B/WinCtl setframe Nu 300 57 700 275; $B/WinCtl setframe Nu2 210 346 400 332; sleep 1
+  $B/WinCtl raise Nu2; sleep 0.8
+  G=$(python3 -c "import json;[print(int(t['x']+t['w']-16),int(t['y']+t['h']/2)) for g in json.load(open('/tmp/windowtabs-state.json'))['groups'] for t in g['tabs'] if t['title']=='Nu2']")
+  echo "== round $y: click $G, front window $($B/WinCtl front x)"; at $G
+  screencapture -x $S/nu-$y.png
+  $B/Mouse hover $G; sleep 0.5; $B/Mouse click $G; sleep 2
+  echo "   Nu2 tabs after click: $(python3 ci/state.py count Nu2), front $($B/WinCtl front x)"
+  pkill -f DummyWin; sleep 1.5
+done; } > $S/result.txt 2>&1
+cp ~/Library/Logs/WindowTabs.log $S/
