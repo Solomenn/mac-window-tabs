@@ -403,6 +403,15 @@ final class TabBarView: NSView {
     // 屏幕上的点 p 有没有落在某个标签上（刘海那一段空着，不算）
     func hasTab(atScreen p: NSPoint) -> Bool { local(p).flatMap { index(at: $0) } != nil }
 
+    // 每个标签在屏幕上的位置（左上角为原点）
+    func tabFrames() -> [CGRect] {
+        guard let w = window else { return [] }
+        return (0..<items.count).map { i in
+            let r = w.convertToScreen(convert(tabRect(i).insetBy(dx: -1, dy: 0), to: nil))
+            return CGRect(x: r.minX, y: primaryHeight() - r.maxY, width: r.width, height: r.height)
+        }
+    }
+
     // 现在是不是有一个标签正按着
     var isPressed: Bool { downID != nil }
 
@@ -421,7 +430,11 @@ final class TabBarView: NSView {
     //   左键按下 → 和直接按在标签上一样，之后的拖动、松开由 track() 每 0.02 秒查鼠标完成
     //   右键 → 弹出右键菜单；中键 → 关闭这个标签
     //   左键松开 → 用松手那一刻的位置结束点击或拖动
-    func externalLeftDown(atScreen p: NSPoint) { press(atScreen: p) }
+    //   caught 为 true：这一下是 StripTap 拦下来的，系统和别的程序都没收到，所以"松开"也只会从 StripTap 来
+    func externalLeftDown(atScreen p: NSPoint, caught: Bool = false) {
+        press(atScreen: p)
+        self.caught = caught
+    }
     func externalLeftUp(atScreen p: NSPoint) { finish(at: p, exact: true) }
 
     func externalRightDown(atScreen p: NSPoint) {
@@ -437,8 +450,11 @@ final class TabBarView: NSView {
     // × 和 – 能按到的范围：左右和画出来的一样宽，上下是整个标签的高度
     private func pressRect(_ r: NSRect) -> NSRect { NSRect(x: r.minX - 1, y: 0, width: r.width + 2, height: bounds.height) }
 
+    private var caught = false                  // 现在按着的这一下是 StripTap 拦下来的
+
     func press(atScreen p: NSPoint) {
         guard let q = local(p) else { return }
+        caught = false
         ghost?.orderOut(nil)
         ghost = nil
         let i = index(at: q)
@@ -463,7 +479,9 @@ final class TabBarView: NSView {
 
     @objc private func track() {
         guard let id = downID else { return }
-        if NSEvent.pressedMouseButtons & 1 == 0 {
+        // StripTap 拦下来的那一下，系统没当成"左键按着"，要直接问鼠标本身
+        let held = caught ? CGEventSource.buttonState(.hidSystemState, button: .left) : NSEvent.pressedMouseButtons & 1 != 0
+        if !held {
             // 数次数、不数时间：WindowTabs 自己卡了一下时，"松开"的消息还在排队，两次检查之间它会先被处理
             let r = released ?? (NSEvent.mouseLocation, 0)
             released = (r.0, r.1 + 1)
@@ -747,6 +765,115 @@ nonisolated(unsafe) var cmdWTap: CFMachPort?
     }
 }
 
+// MARK: - 拦下按在屏幕最顶上标签上的点击
+
+// 标签栏在屏幕最顶上、菜单栏的地盘里时，点击会被菜单栏截走，或者落到标签下面的桌面上：
+//   只是旁听这一下的话，下面的东西也会收到它。例：右键点标签 → 桌面的右键菜单也弹出来，把标签的右键菜单挤掉
+// 所以在鼠标刚把点击送进系统的地方（.cghidEventTap）拦：
+//   按下的地方在屏幕最顶上某个看得见的标签上？
+//     是 → 这一下不再往下送，交给 WindowTabs 处理；之后的"松开"也拦下来，"拖动"改成普通的"鼠标移动"再送出去（鼠标箭头照常动）
+//     否 → 原样送出去
+//   WindowTabs 自己的菜单正打开着，或者别的程序有菜单展开着 → 一律原样送出去（这一下是用来选菜单项、收起菜单的）
+// 在自己的线程里跑：WindowTabs 的主线程卡一下时，全系统的鼠标点击不会跟着卡
+final class StripTap: @unchecked Sendable {
+    private let lock = NSLock()
+    private var tabs: [(window: Int, rects: [CGRect])] = []   // 屏幕最顶上每个标签栏的窗口编号、它的每个标签在哪（左上角为原点）；fastTick() 每秒更新 60 次
+    private var menuOpen = false                              // WindowTabs 自己有菜单打开着
+    private var port: CFMachPort?
+    private var caught: Set<Int64> = []                       // 哪几个鼠标键按下时被拦下来了（0 左键、1 右键、2 中键），松开时也要拦
+    private var asRight = false                               // 按住 ⌃ 点左键，当成右键
+    // 拦下一次按下或松开后，在主线程上调用：什么键（0 左键、1 右键、2 中键）、按下还是松开、哪个标签栏的窗口编号（松开时是 nil）、位置（左上角为原点）
+    var handler: (@MainActor (Int64, Bool, Int?, CGPoint) -> Void)?
+
+    func setTabs(_ t: [(window: Int, rects: [CGRect])]) { lock.lock(); tabs = t; lock.unlock() }
+    func setMenuOpen(_ on: Bool) { lock.lock(); menuOpen = on; lock.unlock() }
+
+    // 点 q（左上角为原点）上看得见的、最上面的标签栏的窗口编号；numbers 是标签正好在点 q 上的那几个标签栏
+    //   从前到后看点 q 上的每个窗口：先碰到标签栏 → 就是它；先碰到别的程序的普通窗口（第 0 到 3 层）或展开的菜单（第 101 层）→ 标签被盖住了，返回 nil
+    static func topmost(at q: CGPoint, among numbers: [Int]) -> Int? {
+        if numbers.isEmpty { return nil }
+        let me = Int(getpid())
+        let list = CGWindowListCopyWindowInfo([.optionOnScreenOnly, .excludeDesktopElements], kCGNullWindowID) as? [[String: Any]] ?? []
+        for d in list {
+            if let n = d[kCGWindowNumber as String] as? Int, numbers.contains(n) { return n }
+            guard let layer = d[kCGWindowLayer as String] as? Int, (0...3).contains(layer) || layer == 101,
+                  d[kCGWindowOwnerPID as String] as? Int != me,
+                  (d[kCGWindowAlpha as String] as? Double ?? 1) > 0,
+                  let b = d[kCGWindowBounds as String] as? [String: Any],
+                  let r = CGRect(dictionaryRepresentation: b as CFDictionary) else { continue }
+            if r.contains(q) { return nil }
+        }
+        return nil
+    }
+
+    // 别的程序有没有展开着的菜单
+    private static func otherMenuOpen() -> Bool {
+        let me = Int(getpid())
+        let list = CGWindowListCopyWindowInfo([.optionOnScreenOnly, .excludeDesktopElements], kCGNullWindowID) as? [[String: Any]] ?? []
+        return list.contains { $0[kCGWindowLayer as String] as? Int == 101 && $0[kCGWindowOwnerPID as String] as? Int != me }
+    }
+
+    // 有辅助功能权限后调用一次；权限关掉又打开后再调用一次（先拆掉旧的）
+    func start() {
+        if let old = port { CGEvent.tapEnable(tap: old, enable: false); CFMachPortInvalidate(old); port = nil }
+        var mask: CGEventMask = 0
+        for t: CGEventType in [.leftMouseDown, .leftMouseUp, .leftMouseDragged, .rightMouseDown, .rightMouseUp, .otherMouseDown, .otherMouseUp] {
+            mask |= CGEventMask(1) << CGEventMask(t.rawValue)
+        }
+        guard let p = CGEvent.tapCreate(tap: .cghidEventTap, place: .headInsertEventTap, options: .defaultTap, eventsOfInterest: mask,
+                                        callback: { _, type, event, me in
+            Unmanaged<StripTap>.fromOpaque(me!).takeUnretainedValue().handle(type, event)
+        }, userInfo: Unmanaged.passUnretained(self).toOpaque()) else { log("strip tap not created"); return }
+        port = p
+        let source = CFMachPortCreateRunLoopSource(nil, p, 0)
+        let t = Thread {
+            CFRunLoopAddSource(CFRunLoopGetCurrent(), source, .commonModes)
+            CGEvent.tapEnable(tap: p, enable: true)
+            CFRunLoopRun()
+        }
+        t.qualityOfService = .userInteractive
+        t.start()
+        log("strip tap started")
+    }
+
+    private func handle(_ type: CGEventType, _ event: CGEvent) -> Unmanaged<CGEvent>? {
+        let pass = Unmanaged.passUnretained(event)
+        // 系统把监听关掉了：马上重新打开
+        if type == .tapDisabledByTimeout || type == .tapDisabledByUserInput {
+            if let p = port { CGEvent.tapEnable(tap: p, enable: true) }
+            return pass
+        }
+        let button = event.getIntegerValueField(.mouseEventButtonNumber)
+        let q = event.location
+        switch type {
+        case .leftMouseDown, .rightMouseDown, .otherMouseDown:
+            caught.remove(button)
+            guard button <= 2 else { return pass }
+            lock.lock()
+            let hit = menuOpen ? [] : tabs.filter { $0.rects.contains { $0.contains(q) } }.map { $0.window }
+            lock.unlock()
+            guard let w = StripTap.topmost(at: q, among: hit), !StripTap.otherMenuOpen() else { return pass }
+            caught.insert(button)
+            if button == 0 { asRight = event.flags.contains(.maskControl) }
+            send(button == 0 && asRight ? 1 : button, true, w, q)
+            return nil
+        case .leftMouseDragged:
+            if caught.contains(0) { event.type = .mouseMoved }
+            return pass
+        case .leftMouseUp, .rightMouseUp, .otherMouseUp:
+            guard caught.remove(button) != nil else { return pass }
+            send(button == 0 && asRight ? 1 : button, false, nil, q)
+            return nil
+        default:
+            return pass
+        }
+    }
+
+    private func send(_ button: Int64, _ down: Bool, _ window: Int?, _ q: CGPoint) {
+        DispatchQueue.main.async { MainActor.assumeIsolated { self.handler?(button, down, window, q) } }
+    }
+}
+
 // MARK: - 主控制
 
 @MainActor
@@ -868,7 +995,7 @@ final class Controller: NSObject {
     func checkMenuGesture() {
         let y = toTopLeft(NSEvent.mouseLocation).y
         // 鼠标左键按着（多半正拖着标签往顶上放）时不让路：标签一让路就看不见要放到哪个标签上了
-        if y <= 3, !hiddenForMenu, NSEvent.pressedMouseButtons & 1 == 0, menuBarAutoHides() {
+        if y <= 3, !hiddenForMenu, NSEvent.pressedMouseButtons & 1 == 0, !groups.contains(where: { $0.panel.bar.isPressed }), menuBarAutoHides() {
             hiddenForMenu = true
             log("tabs make way for menu bar")
             // 只让当前桌面上的让路，而且只变透明、不拿走：别的桌面上的标签栏一直留着，切过去时马上看得到
@@ -900,6 +1027,7 @@ final class Controller: NSObject {
                 trustLost = true
                 log("accessibility permission lost, hide tab bars")
                 for g in groups { g.panel.orderOut(nil) }
+                stripTap.setTabs([])
                 onTrustChange?(false)
             }
             return
@@ -908,6 +1036,7 @@ final class Controller: NSObject {
             trustLost = false
             log("accessibility permission back, restart cmd-W tap")
             startCmdWTap()
+            stripTap.start()
             onTrustChange?(true)
         }
         // ⌘W 的键盘监听被系统关掉了（系统嫌回调太慢、或者别的原因），而且回调里没来得及重新打开？
@@ -1248,7 +1377,9 @@ final class Controller: NSObject {
     func hoverBand() {
         let p = NSEvent.mouseLocation
         let over = stripBar(at: p)
-        for g in groups where inMenuBarStrip(g) { g.panel.bar.hover(atScreen: g === over ? p : nil) }
+        let strip = groups.filter { inMenuBarStrip($0) }
+        for g in strip { g.panel.bar.hover(atScreen: g === over ? p : nil) }
+        stripTap.setTabs(strip.map { ($0.panel.windowNumber, $0.panel.bar.tabFrames()) })
     }
 
     // 每秒 60 次：最前面那个程序正在用的窗口，如果是某个组的 active 窗口，并且位置或大小变了，
@@ -1665,23 +1796,37 @@ final class Controller: NSObject {
 
     // 屏幕上的点 p（AppKit 坐标）落在屏幕最顶上的哪排标签上：几排标签叠在一起时，取看得见的、最上面那一排；没有就是 nil
     //   只管屏幕最顶上的：别处的标签栏自己收得到点击；收不到，就是被别的窗口盖住了，那一下本来就不是点标签
-    //   从前到后看点 p 上的每个窗口：先碰到标签栏 → 就是它；先碰到别的程序的普通窗口（第 0 到 3 层）或展开的菜单（第 101 层）→ 标签被盖住了，不算
     //   例：Alpha 那一组和 Sigma 都贴着屏幕顶，Sigma 在前 → 点 Sigma 标签上的 × → 关的是 Sigma，不是压在下面的 Alpha
     func stripBar(at p: NSPoint) -> Group? {
         let hit = groups.filter { $0.panel.frame.contains(p) && inMenuBarStrip($0) && $0.panel.bar.hasTab(atScreen: p) }
-        if hit.isEmpty { return nil }
-        let q = toTopLeft(p)
-        let list = CGWindowListCopyWindowInfo([.optionOnScreenOnly, .excludeDesktopElements], kCGNullWindowID) as? [[String: Any]] ?? []
-        for d in list {
-            if let n = d[kCGWindowNumber as String] as? Int, let g = hit.first(where: { $0.panel.windowNumber == n }) { return g }
-            guard let layer = d[kCGWindowLayer as String] as? Int, (0...3).contains(layer) || layer == 101,
-                  let pid = d[kCGWindowOwnerPID as String] as? Int, pid_t(pid) != myPid,
-                  (d[kCGWindowAlpha as String] as? Double ?? 1) > 0,
-                  let b = d[kCGWindowBounds as String] as? [String: Any],
-                  let r = CGRect(dictionaryRepresentation: b as CFDictionary) else { continue }
-            if r.contains(q) { return nil }
+        guard let n = StripTap.topmost(at: toTopLeft(p), among: hit.map { $0.panel.windowNumber }) else { return nil }
+        return hit.first { $0.panel.windowNumber == n }
+    }
+
+    let stripTap = StripTap()
+
+    // 开始拦按在屏幕最顶上标签上的点击；拦下来的每一下交给那个标签栏
+    func startStripTap() {
+        stripTap.handler = { [weak self] button, down, window, q in
+            guard let self else { return }
+            let p = NSPoint(x: q.x, y: primaryHeight() - q.y)
+            if !down {
+                if button == 0 { self.groups.first(where: { $0.panel.bar.isPressed })?.panel.bar.externalLeftUp(atScreen: p) }
+                return
+            }
+            guard let g = self.groups.first(where: { $0.panel.windowNumber == window }) else { return }
+            log("strip tap button=\(button) at \(q)")
+            switch button {
+            case 0: g.panel.bar.externalLeftDown(atScreen: p, caught: true)
+            case 1: g.panel.bar.externalRightDown(atScreen: p)
+            default: g.panel.bar.externalMiddleDown(atScreen: p)
+            }
         }
-        return nil
+        // WindowTabs 自己的菜单（右键菜单、菜单栏图标的菜单）打开着的时候不拦
+        for (name, open) in [(NSMenu.didBeginTrackingNotification, true), (NSMenu.didEndTrackingNotification, false)] {
+            NotificationCenter.default.addObserver(forName: name, object: nil, queue: nil) { [stripTap] _ in stripTap.setMenuOpen(open) }
+        }
+        if AXIsProcessTrusted() { stripTap.start() }   // 没有权限时，等 tick() 发现权限回来了再开始
     }
 
     // 落点在哪个组上：只认别的组的标签栏（拖到窗口的标题栏上不算）；几个组都符合时取最靠前的
@@ -1871,7 +2016,7 @@ final class Controller: NSObject {
             let type = event.type
             let button = event.buttonNumber
             let clicks = event.clickCount
-            let p = NSEvent.mouseLocation
+            let p = event.locationInWindow   // 发给别的程序的消息没有窗口，这里就是按下或松开那一刻在屏幕上的位置
             Task { @MainActor in
                 guard let self else { return }
                 if type == .leftMouseDown || type == .leftMouseUp { self.lastMouseActivity = Date() }
@@ -2483,6 +2628,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         log("start trusted=\(trusted)")
         controller.start()
         controller.startDockWatch()
+        controller.startStripTap()
         registerHotKeys(controller)
         startCmdWTap()
     }
