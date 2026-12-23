@@ -47,6 +47,21 @@ enum Main {
             }
         case "hover":
             post(.mouseMoved)
+        case "flick":       // 很快地点一下：按下 30 毫秒就松开，松开后鼠标马上挪到 200 像素外
+            post(.mouseMoved); usleep(300_000); post(.leftMouseDown); usleep(30_000); post(.leftMouseUp)
+            CGEvent(mouseEventSource: nil, mouseType: .mouseMoved, mouseCursorPosition: CGPoint(x: p.x - 200, y: p.y + 200), mouseButton: .left)?
+                .post(tap: .cghidEventTap)
+        case "fastdrag":    // 很快地拖一下：从 x y 按下，120 毫秒内拖到 a[4] a[5] 松开，松开后鼠标马上挪走
+            let q = CGPoint(x: Double(a[4])!, y: Double(a[5])!)
+            post(.mouseMoved); usleep(300_000); post(.leftMouseDown)
+            for i in 1...6 {
+                let m = CGPoint(x: p.x + (q.x - p.x) * Double(i) / 6, y: p.y + (q.y - p.y) * Double(i) / 6)
+                usleep(18_000)
+                CGEvent(mouseEventSource: nil, mouseType: .leftMouseDragged, mouseCursorPosition: m, mouseButton: .left)?.post(tap: .cghidEventTap)
+            }
+            CGEvent(mouseEventSource: nil, mouseType: .leftMouseUp, mouseCursorPosition: q, mouseButton: .left)?.post(tap: .cghidEventTap)
+            CGEvent(mouseEventSource: nil, mouseType: .mouseMoved, mouseCursorPosition: CGPoint(x: q.x, y: q.y + 250), mouseButton: .left)?
+                .post(tap: .cghidEventTap)
         case "rclick":
             func postR(_ type: CGEventType) {
                 CGEvent(mouseEventSource: nil, mouseType: type, mouseCursorPosition: p, mouseButton: .right)?.post(tap: .cghidEventTap)

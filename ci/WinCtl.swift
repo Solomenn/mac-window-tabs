@@ -13,6 +13,29 @@ enum Main {
             AXUIElementCopyAttributeValue(e, k as CFString, &v)
             return v as? String
         }
+        // menuitem 标题：在 WindowTabs 弹出来的菜单里找到这一项，打印它的中心点 "x y"；没有菜单或找不到时打印 "none"
+        // front：打印屏幕上最靠前的普通窗口的标题
+        if cmd == "menuitem" || cmd == "front" {
+            let list = CGWindowListCopyWindowInfo([.optionOnScreenOnly], kCGNullWindowID) as? [[String: Any]] ?? []
+            for w in list {
+                let layer = w[kCGWindowLayer as String] as? Int ?? 0
+                if cmd == "front" {
+                    if layer == 0, w[kCGWindowOwnerName as String] as? String != "WindowTabs" { print(w[kCGWindowName as String] as? String ?? "?"); return }
+                    continue
+                }
+                guard w[kCGWindowOwnerName as String] as? String == "WindowTabs", layer == 101,
+                      let b = w[kCGWindowBounds as String] as? [String: Any], let r = CGRect(dictionaryRepresentation: b as CFDictionary) else { continue }
+                var ys: [CGFloat] = []
+                for y in stride(from: r.minY + 2, to: r.maxY, by: 3) {
+                    var el: AXUIElement?
+                    if AXUIElementCopyElementAtPosition(AXUIElementCreateSystemWide(), Float(r.midX), Float(y), &el) == .success,
+                       let el, str(el, kAXTitleAttribute) == title { ys.append(y) }
+                }
+                if let lo = ys.first, let hi = ys.last { print(Int(r.midX), Int((lo + hi) / 2)); return }
+            }
+            print("none")
+            return
+        }
         for app in NSWorkspace.shared.runningApplications {
             let el = AXUIElementCreateApplication(app.processIdentifier)
             var v: CFTypeRef?

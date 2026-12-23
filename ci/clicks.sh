@@ -1,0 +1,117 @@
+#!/bin/bash
+# 测试标签上的鼠标操作：点 ×、点 –、右键菜单里的每一项、拖标签合并
+#   重点测两组窗口的标签栏叠在一起时：操作要落在看得见的、最上面那排标签上
+# 每一项打印 PASS 或 FAIL，写进 shots/result.txt
+cd "$(dirname "$0")/.."
+S=shots; B=build; mkdir -p $S; : > $S/result.txt
+say() { echo "$*" | tee -a $S/result.txt; }
+check() { if [ "$2" = "$3" ]; then say "PASS $1: $2"; else say "FAIL $1: got $2, want $3"; screencapture -x "$S/fail-$(echo "$1" | cut -c1-40 | tr ' /' '__').png"; fi; }
+J=/tmp/windowtabs-state.json
+tab() { python3 ci/state.py tab "$1"; }
+count() { python3 ci/state.py count "$1"; }
+# btn 标题 离标签右边多远：× 是 16，– 是 34
+btn() { python3 -c "import json;[print(int(t['x']+t['w']-$2),int(t['y']+t['h']/2)) for g in json.load(open('$J'))['groups'] for t in g['tabs'] if t['title']=='$1']" | head -1; }
+grp() { python3 -c "import json;print(','.join(sorted(t['title'] for g in json.load(open('$J'))['groups'] if any(t['title']=='$1' for t in g['tabs']) for t in g['tabs'])))"; }
+hid() { $B/WinCtl hidden "$1"; }
+alive() { pgrep -f "DummyWin $1 " > /dev/null && echo yes || echo no; }
+lim() { local s=$1; shift; perl -e 'alarm shift; exec @ARGV' "$s" "$@"; }
+drag() { $B/Mouse down $1 $2; for i in 1 2 3 4 5 6; do $B/Mouse move $(( $1 + ($3 - $1) * i / 6 )) $(( $2 + ($4 - $2) * i / 6 )); sleep 0.05; done; $B/Mouse up $3 $4; sleep 1.5; }
+front() { $B/WinCtl raise "$1"; sleep 1.2; }
+menu() {  # menu 标签 菜单项：右键点标签，再点菜单里的这一项
+  $B/Mouse rclick $(tab "$1"); sleep 0.8
+  local at=$(lim 20 $B/WinCtl menuitem "$2")
+  screencapture -x "$S/menu-$MODE-$1-$2.png"
+  if [ "$at" = none ] || [ -z "$at" ]; then say "FAIL $MODE menu on $1: item $2 not found"; $B/Mouse click 60 650; sleep 1; return; fi
+  $B/Mouse click $at; sleep 1.5
+}
+open_win() { $B/DummyWin "$@" > /dev/null 2>&1 & sleep 2.5; }
+fresh() {  # 关掉上次的窗口，重新打开 WindowTabs；开 Alpha、Beta（合成一组），再开 Sigma 盖在上面
+  pkill -f DummyWin; pkill -x WindowTabs; sleep 1.5
+  defaults delete com.solomenn.windowtabs savedGroups 2>/dev/null
+  open $B/WindowTabs.app; sleep 3
+  open_win Alpha 300 440 700 300 red; open_win Beta 300 60 700 250 blue
+  $B/Mouse hover 60 500
+  drag $(tab Beta) $(tab Alpha)
+  check "$MODE setup: Alpha and Beta grouped" "$(grp Alpha)" "Alpha,Beta"
+  open_win Sigma 300 440 700 300 green
+  front Sigma
+}
+
+run() {
+  # ---- 两排标签叠在一起，Sigma 在最上面 ----
+  fresh
+  screencapture -x $S/$MODE-overlap.png; cp $J $S/$MODE-overlap.json
+  $B/Mouse click $(btn Sigma 34); sleep 1.5
+  check "$MODE overlap: minus on Sigma hides Sigma" "$(hid Sigma) $(hid Alpha) $(hid Beta)" "true false false"
+  for w in Alpha Beta Sigma; do $B/WinCtl unhide $w; done; sleep 1; front Sigma
+  $B/Mouse click $(tab Sigma); sleep 1.2
+  check "$MODE overlap: click Sigma keeps Sigma in front" "$($B/WinCtl front x)" "Sigma"
+  menu Sigma 关闭标签
+  check "$MODE overlap: menu close on Sigma" "$(count Sigma) $(count Alpha)" "0 2"
+  pkill -f "DummyWin Sigma"; sleep 1; open_win Sigma 300 440 700 300 green; front Sigma
+  $B/Mouse click $(btn Sigma 16); sleep 2
+  check "$MODE overlap: x on Sigma quits Sigma only" "$(alive Sigma) $(alive Alpha) $(alive Beta)" "no yes yes"
+  pkill -f "DummyWin Sigma"; sleep 1; open_win Sigma 300 440 700 300 green; front Sigma
+  drag $(tab Sigma) $(tab Beta)
+  check "$MODE overlap: drag Sigma onto Beta" "$(grp Sigma)" "Alpha,Beta,Sigma"
+  # ---- 一组三个标签：右键菜单每一项 ----
+  menu Sigma 从组里拆出来
+  check "$MODE menu detach" "$(grp Sigma) $(grp Alpha)" "Sigma Alpha,Beta"
+  front Alpha
+  menu Alpha 固定成图标
+  check "$MODE menu pin" "$(python3 -c "import json;print([int(t['w']) for g in json.load(open('$J'))['groups'] for t in g['tabs'] if t['title']=='Alpha'][0])")" "36"
+  menu Alpha 取消固定
+  check "$MODE menu unpin" "$(python3 -c "import json;print([t['pinned'] for g in json.load(open('$J'))['groups'] for t in g['tabs'] if t['title']=='Alpha'][0])")" "False"
+  defaults delete com.solomenn.windowtabs pinnedApps 2>/dev/null
+  menu Alpha 关闭其他标签
+  check "$MODE menu close others" "$(count Alpha) $(count Beta)" "1 0"
+  # ---- 手很快：点完马上移走、很快地拖 ----
+  fresh
+  $B/Mouse flick $(btn Sigma 34); sleep 1.5
+  check "$MODE fast minus" "$(hid Sigma)" "true"
+  $B/WinCtl unhide Sigma; sleep 1; front Sigma
+  $B/Mouse fastdrag $(tab Sigma) $(tab Beta); sleep 1.5
+  check "$MODE fast drag Sigma onto Beta" "$(grp Sigma)" "Alpha,Beta,Sigma"
+  $B/Mouse flick $(btn Sigma 16); sleep 2
+  check "$MODE fast x" "$(alive Sigma)" "no"
+  # ---- 最前面的程序正在卡 ----
+  fresh
+  open_win Busy 20 60 220 200 gray busy; sleep 2
+  $B/WinCtl raise Beta; sleep 1.5
+  open -a Finder; $B/Mouse click 100 620; sleep 1.5
+  $B/Mouse flick $(btn Beta 34); sleep 2.5
+  check "$MODE busy app: minus on Beta" "$(hid Beta)" "true"
+  $B/WinCtl unhide Beta; sleep 1.5
+  $B/Mouse fastdrag $(tab Sigma) $(tab Beta); sleep 2.5
+  check "$MODE busy app: fast drag Sigma" "$(grp Sigma)" "Alpha,Beta,Sigma"
+  pkill -9 -f "DummyWin Busy"
+}
+
+# 被别的窗口整个盖住的标签栏，点它上面那个窗口的内容时，不能点到它；菜单弹在它上面时也不能
+covered() {
+  fresh
+  open_win Under 420 300 300 200 gray
+  local at=$(tab Under)
+  front Sigma; $B/WinCtl setframe Sigma 300 38 700 500; sleep 1
+  $B/Mouse click $at; sleep 1.2
+  check "$MODE covered bar: click in Sigma stays in Sigma" "$($B/WinCtl front x)" "Sigma"
+}
+
+pkill -x WindowTabs; pkill -f DummyWin
+osascript -e 'tell application "Finder" to close every window' 2>/dev/null &
+defaults write com.solomenn.windowtabs autoJoin -bool false
+defaults delete com.solomenn.windowtabs testNotch 2>/dev/null; defaults delete com.solomenn.windowtabs testBandIgnoresMouse 2>/dev/null
+# 1. 菜单栏一直显示，标签在菜单栏下面
+MODE=plain; run; covered
+cp ~/Library/Logs/WindowTabs.log $S/plain.log; rm -f ~/Library/Logs/WindowTabs.log
+# 2. 和用户的 Mac 一样：菜单栏自动隐藏、有刘海、标签在刘海那一条里，点击被菜单栏截走
+lim 15 osascript -e 'tell application "System Events" to tell dock preferences to set autohide menu bar to true'
+defaults write com.solomenn.windowtabs testNotch "452,572,38"
+defaults write com.solomenn.windowtabs testBandIgnoresMouse -bool true
+sleep 3
+MODE=band; run; covered
+cp ~/Library/Logs/WindowTabs.log $S/band.log
+defaults delete com.solomenn.windowtabs testNotch; defaults delete com.solomenn.windowtabs testBandIgnoresMouse; defaults delete com.solomenn.windowtabs autoJoin
+lim 15 osascript -e 'tell application "System Events" to tell dock preferences to set autohide menu bar to false'
+pkill -f DummyWin
+say "PASS $(grep -c ^PASS $S/result.txt) FAIL $(grep -c ^FAIL $S/result.txt)"

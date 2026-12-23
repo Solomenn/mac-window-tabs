@@ -85,6 +85,12 @@ enum Main {
                 }
             }
         }
+        // 第 7 个参数写 busy 时，窗口打开 2 秒后主线程一直忙：每忙 1 秒才空 0.02 秒（模拟正在卡的程序）
+        if a.count > 7, a[7] == "busy" {
+            DispatchQueue.main.asyncAfter(deadline: .now() + 2) {
+                Timer.scheduledTimer(withTimeInterval: 0.02, repeats: true) { _ in usleep(1_000_000) }
+            }
+        }
         app.activate(ignoringOtherApps: true)
         app.run()
     }
