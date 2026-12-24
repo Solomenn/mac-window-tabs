@@ -66,7 +66,7 @@ open build/WindowTabs.app
 - Sources/WindowTabs.swift：整个程序
 - Info.plist：程序的名字、编号、不在程序坞显示图标
 - ci/build.sh：编译出 build/WindowTabs.app
-- ci/walk.sh、ci/looks.sh：照用户的做法走一遍并截图，看操作顺不顺、样子对不对
+- ci/walk.sh、ci/walk2.sh、ci/looks.sh：照用户的做法走一遍并截图，看操作顺不顺、样子对不对
 - ci/quit.sh：用真实软件（Edge、Chrome、Safari、备忘录等）测点标签上的 × 会不会退出程序
 - ci/clicks.sh：测标签上的 ×、–、右键菜单、拖标签合并
 - ci/slide_job.sh：录一段拖标签换位置的录屏，看滑动顺不顺
