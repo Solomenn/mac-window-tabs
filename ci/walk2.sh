@@ -24,6 +24,25 @@ key() { $B/Mouse key $1 0 0; sleep ${2:-1}; }
 quitall() { pkill -f DummyWin; pkill -9 -x TextEdit; sleep 1.5; }
 three() { win Alpha 300 440 700 300 red; win Beta 60 100 500 250 blue; drag $(tab Beta) $(tab Alpha); win Gam 60 100 500 250 green; drag $(tab Gam) $(tab Alpha); }
 echo one > /tmp/one.txt; echo two > /tmp/two.txt
+defaults write com.apple.TextEdit NSQuitAlwaysKeepsWindows -bool false; defaults write com.apple.TextEdit ApplePersistenceIgnoreState -bool true; rm -rf ~/Library/Saved\ Application\ State/com.apple.TextEdit.savedState ~/Library/Containers/com.apple.TextEdit/Data/Library/Saved\ Application\ State; defaults delete com.solomenn.windowtabs pinnedApps 2>/dev/null
+doc() { $B/Mouse cmd 45 0 0; sleep 3; }
+untitled() { python3 -c "import json;print(([t['title'] for g in json.load(open('$J'))['groups'] for t in g['tabs'] if t['title'].startswith('Untitled')] or ['none'])[0])"; }
+say "== A 没保存的文档在组里：点 ×，取消，之后标签还在不在、程序会不会又来问"
+open -a TextEdit; sleep 4; [ "$(untitled)" = none ] && { key 53 1; doc; }; win Alpha 300 440 700 300 red; drag $(tab Alpha) $(tab "$(untitled)"); $B/Mouse click $(tab "$(untitled)"); sleep 1; $B/Mouse click 600 250; type_in "hello there"; sleep 1; say "$(grps)"
+menu "$(untitled)" 固定成图标; menu "$(untitled)" 取消固定
+$B/Mouse click $(btn "$(untitled)" 16); sleep 2; shot A1; key 53 0.6; shot A2; sleep 2.5; shot A3; say "x then esc: TextEdit $(run TextEdit) $(grps)"; key 53 1.5; shot A4; say "esc again: TextEdit $(run TextEdit) $(grps)"
+U=$(untitled); if [ "$U" != none ]; then $B/WinCtl minimize "$U"; sleep 2; say "minimized: $(grps)"; $B/WinCtl restore "$U"; sleep 2.5; say "restored within 1 minute: $(grps)"; fi
+quitall
+say "== C 两个 200 宽的标签，双击第一个的 ×"
+win Alpha 300 440 700 300 red; win Beta 60 100 500 250 blue; drag $(tab Beta) $(tab Alpha); say "$(grps)"; F=$(python3 -c "import json;print(json.load(open('$J'))['groups'][0]['tabs'][0]['title'])"); $B/WinCtl raise $F; sleep 1; read X Y < <(btn $F 16); $B/Mouse clicks $X $Y $X $Y 250; sleep 3; say "double click x (250 ms): $(grps)"
+quitall
+win Alpha 300 440 700 300 red; win Beta 60 100 500 250 blue; drag $(tab Beta) $(tab Alpha); $B/WinCtl raise $F; sleep 1; read X Y < <(btn $F 16); $B/Mouse clicks $X $Y $X $Y 450; sleep 3; say "double click x (450 ms): $(grps)"
+quitall
+say "== B 有一组时打开“文本编辑”，它先弹出打开文件的对话框"
+win Alpha 300 440 700 300 red; win Beta 60 100 500 250 blue; drag $(tab Beta) $(tab Alpha); say "$(grps)"; open -a TextEdit; sleep 4; shot B1; say "TextEdit opened: $(grps)"; $B/Mouse cmd 31 0 0; sleep 3; shot B2; say "cmd-O: $(grps)"
+quitall
+say "== P 桌面 2 上的一组：回到桌面 1，重开 WindowTabs，再去桌面 2"
+$B/WinCtl closeall com.apple.finder; $B/Mouse ctrl 124 0 0; sleep 3; win Alpha 300 440 700 300 red; win Beta 60 100 500 250 blue; drag $(tab Beta) $(tab Alpha); say "desktop 2: $(grps)"; shot P1; $B/Mouse ctrl 123 0 0; sleep 3; say "desktop 1: $(grps)"; pkill -x WindowTabs; sleep 1; open $B/WindowTabs.app; sleep 3.5; say "restarted: $(grps)"; $B/Mouse ctrl 124 0 0; sleep 3.5; say "back on desktop 2: $(grps)"; shot P2; $B/Mouse ctrl 123 0 0; sleep 2
 say "== A 没保存的文档点 ×，再点取消（esc）"
 open -a TextEdit /tmp/one.txt; sleep 4; $B/WinCtl setframe one.txt 300 38 700 400; sleep 1; $B/Mouse click 600 300; type_in "xx"; $B/Mouse cmd 45 0 0; sleep 2.5; $B/WinCtl setframe one.txt 300 38 700 400; say "$(grps)"
 T=$(python3 -c "import json;print([t['title'] for g in json.load(open('$J'))['groups'] for t in g['tabs'] if t['title']!='one.txt'][0])"); type_in "not saved"; sleep 1; shot A0
