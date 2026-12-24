@@ -1139,7 +1139,7 @@ final class StripTap: @unchecked Sendable {
     private let lock = NSLock()
     private var tabs: [(window: Int, rects: [CGRect])] = []   // 屏幕最顶上每个标签栏的窗口编号、它的每个标签在哪（左上角为原点）；fastTick() 每秒更新 60 次
     private var menuOpen = false                              // WindowTabs 自己有菜单打开着
-    private var edges: [CGRect] = []                          // 鼠标在这些地方时不让它碰到屏幕顶边：每块从屏幕顶边开始、4 像素高（左上角为原点）
+    private var edges: [CGRect] = []                          // 鼠标在这些地方时不让它碰到屏幕顶边：每块从屏幕顶边开始，鼠标停在它的下沿（左上角为原点）
     private var nameBox: CGRect?                              // 改名用的输入框在哪（左上角为原点）；没在改名时是 nil。点在它上面不拦
     private var port: CFMachPort?
     private var caught: Set<Int64> = []                       // 哪几个鼠标键按下时被拦下来了（0 左键、1 右键、2 中键），松开时也要拦
@@ -1213,9 +1213,9 @@ final class StripTap: @unchecked Sendable {
         let q = event.location
         if type == .mouseMoved || type == .leftMouseDragged {
             // 鼠标正要碰到标签上方的屏幕顶边（或者正拖着标签，要碰到任何地方的顶边）？
-            //   是 → 停在离顶边 4 像素的地方。系统看到鼠标碰到顶边，才会把自动隐藏的菜单栏拉下来
+            //   是 → 停在这一块的下沿：标签上方时停在标签上，正拖着标签时停在离顶边 4 像素的地方。系统看到鼠标碰到顶边，才会把自动隐藏的菜单栏拉下来
             //   否 → 不动。没有标签的地方（包括刘海）照常碰得到顶边，菜单栏照常拉下来
-            //   例：标签在 y = 6 到 32，鼠标往上冲到 y = 0 → 停在 y = 4，还在标签附近，菜单栏不出来
+            //   例：标签在 y = 6 到 32，鼠标往上冲到 y = 0 → 停在 y = 9，正好在标签上，菜单栏不出来
             lock.lock()
             let edge = edges.first { q.x >= $0.minX && q.x < $0.maxX && q.y < $0.maxY && q.y > $0.minY - 40 }
             lock.unlock()
@@ -1795,7 +1795,7 @@ final class Controller: NSObject {
     // 鼠标在哪些地方时不让它碰到屏幕顶边（见 StripTap 的 edges）：
     //   菜单栏没有设成自动隐藏，或者用户正在用菜单栏（标签已经让开）→ 没有
     //   正拖着标签 → 每个屏幕的整条顶边
-    //   否则 → 屏幕最顶上每个标签正上方的那一段
+    //   否则 → 屏幕最顶上每个标签正上方的那一段，一直到标签里面 3 像素：鼠标往上推到头，正好停在标签上，直接就能点
     //   顶边上面还接着另一个屏幕时不算顶边：鼠标要能过去
     func edges(_ strip: [Group]) -> [CGRect] {
         guard menuBarAutoHides(), !hiddenForMenu, !menuBarShownNow, !UserDefaults.standard.bool(forKey: "testNoEdge") else { return [] }
@@ -1807,7 +1807,8 @@ final class Controller: NSObject {
         } else {
             for g in strip {
                 guard let sc = screens.first(where: { $0.frame.intersects(g.panel.frame) }) else { continue }
-                out += g.panel.bar.tabFrames().map { CGRect(x: $0.minX, y: h - sc.frame.maxY, width: $0.width + 2, height: 4) }
+                let top = h - sc.frame.maxY
+                out += g.panel.bar.tabFrames().map { CGRect(x: $0.minX, y: top, width: $0.width + 2, height: max(4, $0.minY + 3 - top)) }
             }
         }
         return out.filter(free)

@@ -296,8 +296,8 @@ edge() {  # 用真实软件"文本编辑"：测试窗口 DummyWin 没有菜单�
   $B/WinCtl setframe edge.txt 300 38 700 400; sleep 1.5
   check "$MODE edge: where there is no tab the menu bar still comes down" "$(came up 850)" "1"
   read x y < <(tab edge.txt); open_win Low 20 60 240 200 gray; front Low
-  $B/Mouse hover $x 200; $B/Mouse hover $x 0; sleep 0.4; $B/Mouse click $x 7; sleep 1.2
-  check "$MODE edge: after pushing up, a click near the top edge still hits the tab" "$(sees)" "edge.txt"
+  $B/Mouse hover $x 200; $B/Mouse hover $x 0; sleep 0.4; $B/Mouse here 0 0; sleep 1.2
+  check "$MODE edge: push up all the way and click without moving: hits the tab" "$(sees)" "edge.txt"
   pkill -x TextEdit; pkill -f "DummyWin Low"
 }
 

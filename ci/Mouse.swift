@@ -34,6 +34,12 @@ enum Main {
             post(.leftMouseUp)
         case "click":
             post(.mouseMoved); usleep(150_000); post(.leftMouseDown); usleep(80_000); post(.leftMouseUp)
+        case "here":        // 在鼠标现在停着的地方点一下
+            let c = CGEvent(source: nil)?.location ?? .zero
+            for t in [CGEventType.leftMouseDown, .leftMouseUp] {
+                CGEvent(mouseEventSource: nil, mouseType: t, mouseCursorPosition: c, mouseButton: .left)?.post(tap: .cghidEventTap)
+                usleep(60_000)
+            }
         case "path":        // 不按键，从 x y 平滑移到 a[4] a[5]，0.4 秒，到了以后停 0.8 秒
             let q = CGPoint(x: Double(a[4])!, y: Double(a[5])!)
             for i in 0...48 {
