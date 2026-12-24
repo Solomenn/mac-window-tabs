@@ -248,6 +248,46 @@ ux() {
   $B/Mouse hover 60 650; sleep 0.8; screencapture -x "$S/$MODE-pin-name-gone.png"; menu Nu2 取消固定
 }
 
+# 点标签不乱跳：连着点得很快、手抖、同一个程序的几个窗口
+sees() { $B/WinCtl front x; }
+jump() {
+  fresh; pkill -f "DummyWin Sigma"; sleep 1
+  open_win Gam 300 60 700 250 green; drag $(tab Gam) $(tab Alpha)
+  open_win Nu 300 60 700 243 green second; sleep 3; drag $(tab Nu) $(tab Alpha); drag $(tab Nu2) $(tab Alpha)
+  say "info $MODE jump: group $(row_of Alpha)"
+  local bad="" n=0 pairs="Alpha:Beta Beta:Gam Gam:Alpha Nu:Alpha Alpha:Nu2 Nu2:Nu Nu:Nu2 Beta:Nu Nu2:Gam Gam:Nu"
+  for ms in 100 180 280 400 650; do for p in $pairs; do
+    local a=${p%:*} b=${p#*:}; n=$((n+1))
+    $B/Mouse clicks $(tab $a) $(tab $b) $ms; sleep 1.5
+    local f=$(sees); [ "$f" = "$b" ] || bad="$bad $a-$b@$ms=$f"
+  done; done
+  check "$MODE jump: click two tabs quickly, the second one stays in front ($n pairs)" "${bad:-none}" "none"
+  bad=""; for p in Alpha Gam Nu2 Beta Nu; do for d in 9 -9; do $B/Mouse wiggle $(tab $p) $d; sleep 1.2; f=$(sees); [ "$f" = "$p" ] || bad="$bad $p($d)=$f"; done; done
+  check "$MODE jump: shaky click still switches" "${bad:-none}" "none"
+  local r=$(row_of Alpha) w; for w in Alpha Beta Gam Nu Nu2; do menu $w 固定成图标; done
+  bad=""; for p in Alpha Gam Nu2 Beta Nu; do for d in 9 -9; do $B/Mouse wiggle $(tab $p) $d; sleep 1.2; f=$(sees); [ "$f" = "$p" ] || bad="$bad $p($d)=$f"; done; done
+  check "$MODE jump: shaky click on icons switches, order unchanged" "${bad:-none} $(row_of Alpha)" "none $r"
+  # 点了标签，马上去点别的程序的窗口：标签的窗口不会又跳回来
+  open_win Else 20 60 240 200 gray; bad=""
+  for p in Alpha Nu2 Gam; do $B/Mouse clicks $(tab $p) 120 650 150; sleep 1.5; f=$(sees); [ "$f" = Else ] || bad="$bad $p=$f"; done
+  check "$MODE jump: click a tab, then another window right away" "${bad:-none}" "none"
+  pkill -f "DummyWin Else"
+}
+# 鼠标推到标签上方的屏幕顶边：自动隐藏的菜单栏不拉下来；没有标签的地方照常拉下来（只在菜单栏自动隐藏时测）
+shown_n() { grep -c "menu bar shown=true" ~/Library/Logs/WindowTabs.log; }
+edge() {
+  fresh; $B/Mouse hover 60 500; sleep 1.5
+  local x y n0=$(shown_n); read x y < <(tab Sigma)
+  $B/Mouse path $x 300 $x 0; $B/Mouse path $x 0 $((x+15)) 0; screencapture -x $S/$MODE-edge.png
+  check "$MODE edge: pushing up over a tab keeps the menu bar away" "$(( $(shown_n) - n0 ))" "0"
+  $B/Mouse click $x $y; sleep 1; check "$MODE edge: the tab still works there" "$(sees)" "Sigma"
+  n0=$(shown_n); $B/Mouse glide $x $y $((x+60)) 0 $((x-40)) 0 $x $y; sleep 1
+  check "$MODE edge: dragging a tab along the top edge keeps the menu bar away" "$(( $(shown_n) - n0 ))" "0"
+  $B/Mouse hover 60 500; sleep 1.5; n0=$(shown_n); $B/Mouse path 60 300 60 0; sleep 0.5
+  check "$MODE edge: where there is no tab the menu bar still comes down" "$(( $(shown_n) - n0 ))" "1"
+  $B/Mouse hover 60 500; sleep 2
+}
+
 # 固定成图标只管右键的那一个窗口：Nu 和 Nu2 是同一个程序的两个窗口
 pins() { python3 -c "import json;print(' '.join(sorted(t['title'] for g in json.load(open('$J'))['groups'] for t in g['tabs'] if t['pinned'])) or 'none')"; }
 pinone() {
@@ -285,20 +325,21 @@ pkill -x WindowTabs; pkill -f DummyWin
 $B/WinCtl closeall com.apple.finder
 defaults write com.solomenn.windowtabs autoJoin -bool false
 defaults delete com.solomenn.windowtabs testNotch 2>/dev/null; defaults delete com.solomenn.windowtabs testBandIgnoresMouse 2>/dev/null
+# 只跑几组时：ONLY="jump; edge" bash ci/clicks.sh，只在和用户的 Mac 一样的第 2 种里跑这几组
 # 1. 菜单栏一直显示，标签在菜单栏下面
-MODE=plain; ux; names; pinone; slide; slide pin; row; run; covered
+MODE=plain; [ -n "$ONLY" ] || { ux; names; pinone; slide; slide pin; row; run; covered; }
 cp ~/Library/Logs/WindowTabs.log $S/plain.log; rm -f ~/Library/Logs/WindowTabs.log
 # 2. 和用户的 Mac 一样：菜单栏自动隐藏、有刘海、标签在刘海那一条里，点击被菜单栏截走
 lim 15 osascript -e 'tell application "System Events" to tell dock preferences to set autohide menu bar to true'
 defaults write com.solomenn.windowtabs testNotch "452,572,38"
 defaults write com.solomenn.windowtabs testBandIgnoresMouse -bool true
 sleep 3
-MODE=band; ux; names; pinone; slide; slide pin; row; run; covered
+MODE=band; if [ -n "$ONLY" ]; then eval "$ONLY"; else jump; edge; ux; names; pinone; slide; slide pin; row; run; covered; fi
 cp ~/Library/Logs/WindowTabs.log $S/band.log; rm -f ~/Library/Logs/WindowTabs.log
 # 3. 有刘海，但系统仍把菜单栏算在屏幕高度里：标签栏放在菜单栏上面一层（第 2 种里放在普通窗口那一层）
 lim 15 osascript -e 'tell application "System Events" to tell dock preferences to set autohide menu bar to false'
 sleep 4
-MODE=above; ux; names; pinone; slide; slide pin; row; run; covered
+MODE=above; [ -n "$ONLY" ] || { ux; names; pinone; slide; slide pin; row; run; covered; }
 cp ~/Library/Logs/WindowTabs.log $S/above.log
 defaults delete com.solomenn.windowtabs testNotch; defaults delete com.solomenn.windowtabs testBandIgnoresMouse; defaults delete com.solomenn.windowtabs autoJoin
 lim 15 osascript -e 'tell application "System Events" to tell dock preferences to set autohide menu bar to false'

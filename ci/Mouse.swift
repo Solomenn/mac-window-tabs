@@ -34,6 +34,33 @@ enum Main {
             post(.leftMouseUp)
         case "click":
             post(.mouseMoved); usleep(150_000); post(.leftMouseDown); usleep(80_000); post(.leftMouseUp)
+        case "path":        // 不按键，从 x y 平滑移到 a[4] a[5]，0.4 秒，到了以后停 0.8 秒
+            let q = CGPoint(x: Double(a[4])!, y: Double(a[5])!)
+            for i in 0...48 {
+                let k = Double(i) / 48
+                CGEvent(mouseEventSource: nil, mouseType: .mouseMoved, mouseCursorPosition: CGPoint(x: p.x + (q.x - p.x) * k, y: p.y + (q.y - p.y) * k), mouseButton: .left)?
+                    .post(tap: .cghidEventTap)
+                usleep(8_333)
+            }
+            usleep(800_000)
+        case "clicks":      // 连着点几个地方：clicks x1 y1 x2 y2 … 间隔毫秒（最后一个数）
+            let v = a.dropFirst(2).compactMap { Double($0) }
+            for j in stride(from: 0, to: v.count - 2, by: 2) {
+                let c = CGPoint(x: v[j], y: v[j + 1])
+                for t in [CGEventType.mouseMoved, .leftMouseDown, .leftMouseUp] {
+                    CGEvent(mouseEventSource: nil, mouseType: t, mouseCursorPosition: c, mouseButton: .left)?.post(tap: .cghidEventTap)
+                    usleep(25_000)
+                }
+                usleep(UInt32(max(0, v[v.count - 1] - 75) * 1000))
+            }
+        case "wiggle":      // 点一下，但按下到松开之间手抖着移了 a[4] 像素（0.1 秒）
+            post(.mouseMoved); usleep(200_000); post(.leftMouseDown)
+            let d = Double(a[4])!
+            for i in 1...4 {
+                CGEvent(mouseEventSource: nil, mouseType: .leftMouseDragged, mouseCursorPosition: CGPoint(x: p.x + d * Double(i) / 4, y: p.y), mouseButton: .left)?.post(tap: .cghidEventTap)
+                usleep(25_000)
+            }
+            CGEvent(mouseEventSource: nil, mouseType: .leftMouseUp, mouseCursorPosition: CGPoint(x: p.x + d, y: p.y), mouseButton: .left)?.post(tap: .cghidEventTap)
         case "cmdclick":    // 按住 ⌘ 点一下
             post(.mouseMoved); usleep(150_000)
             for t in [CGEventType.leftMouseDown, .leftMouseUp] {
