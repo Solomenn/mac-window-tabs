@@ -4,6 +4,7 @@
 <dict>
 	<key>CFBundleExecutable</key>
 	<string>WindowTabs</string>
+	<key>CFBundleIconFile</key><string>AppIcon</string>
 	<key>CFBundleIdentifier</key>
 	<string>com.solomenn.windowtabs</string>
 	<key>CFBundleName</key>

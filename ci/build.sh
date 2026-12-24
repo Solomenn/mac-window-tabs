@@ -9,9 +9,10 @@ for ARCH in arm64 x86_64; do
 done
 
 APP=build/WindowTabs.app
-mkdir -p "$APP/Contents/MacOS"
+mkdir -p "$APP/Contents/MacOS" "$APP/Contents/Resources"
 lipo -create -output "$APP/Contents/MacOS/WindowTabs" build/arch-arm64 build/arch-x86_64
 cp Info.plist "$APP/Contents/Info.plist"
+cp AppIcon.icns "$APP/Contents/Resources/AppIcon.icns"   # 图标
 codesign --force --deep -s - --identifier com.solomenn.windowtabs "$APP"
 
 swiftc -O -parse-as-library ci/DummyWin.swift -o build/DummyWin
