@@ -3,6 +3,4 @@
 # 现在做：只测点标签会不会乱跳、菜单栏会不会被拉下来
 cd "$(dirname "$0")/.."
 pkill -f ci/quit.sh; pkill -f ci/clicks; pkill -f ci/full.sh; pkill -f ci/test.sh; pkill -f ci/space.sh; sleep 1; pkill -f DummyWin; pkill -x WindowTabs; pkill -x Tips
-bash ci/edge_try.sh
-# 5
-# 6
+ONLY="edge" bash ci/clicks.sh

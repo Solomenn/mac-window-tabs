@@ -282,18 +282,23 @@ came() {  # came 做什么 参数…：移完鼠标后，菜单栏拉下来过�
 }
 up() { $B/Mouse hover $1 200; sleep 0.2; $B/Mouse hover $1 30; $B/Mouse hover $1 0; sleep 0.3; $B/Mouse hover $(($1+3)) 0; sleep 0.8; }
 top_drag() { $B/Mouse down $1 $2; for d in 10 20 30 40; do $B/Mouse move $(($1+d)) $(($2-d/2)); sleep 0.05; done; $B/Mouse move $(($1+50)) 0; sleep 0.3; $B/Mouse move $(($1+30)) 0; sleep 0.8; $B/Mouse move $1 $2; $B/Mouse up $1 $2; }
-edge() {
-  fresh
-  local x y; read x y < <(tab Sigma)
+edge() {  # 用真实软件"文本编辑"：测试窗口 DummyWin 没有菜单，它在最前面时系统不会拉下菜单栏
+  pkill -f DummyWin; pkill -x WindowTabs; sleep 1.5; defaults delete com.solomenn.windowtabs savedGroups 2>/dev/null
+  open $B/WindowTabs.app; sleep 3; echo hello > /tmp/edge.txt; open -a TextEdit /tmp/edge.txt; sleep 5
+  $B/WinCtl setframe edge.txt 300 38 700 400; sleep 2
+  local x y; read x y < <(tab edge.txt); say "info $MODE edge: tab at $x $y"
   defaults write com.solomenn.windowtabs testNoEdge -bool true; sleep 1
-  say "info $MODE edge, guard off: menu bar came down $(came up $x) over a tab, $(came top_drag $x $y) while dragging, $(came up 850) away from tabs"
-  defaults delete com.solomenn.windowtabs testNoEdge; sleep 1; read x y < <(tab Sigma)
+  local a=$(came up $x) b=$(came top_drag $x $y); $B/WinCtl setframe edge.txt 300 38 700 400; sleep 1.5
+  check "$MODE edge, guard off: menu bar comes down over a tab, while dragging, away from tabs" "$a $b $(came up 850)" "1 1 1"
+  defaults delete com.solomenn.windowtabs testNoEdge; sleep 1; read x y < <(tab edge.txt)
   check "$MODE edge: pushing up over a tab keeps the menu bar away" "$(came up $x)" "0"
-  $B/Mouse hover $x 30; $B/Mouse hover $x 0; sleep 0.3; $B/Mouse click $x $y; sleep 1; check "$MODE edge: the tab still works there" "$(sees)" "Sigma"
   check "$MODE edge: dragging a tab along the top edge keeps the menu bar away" "$(came top_drag $x $y)" "0"
-  read x y < <(tab Sigma)
+  $B/WinCtl setframe edge.txt 300 38 700 400; sleep 1.5
   check "$MODE edge: where there is no tab the menu bar still comes down" "$(came up 850)" "1"
-  check "$MODE edge: afterwards the tab is back and works" "$($B/Mouse click $(tab Sigma); sleep 1; sees)" "Sigma"
+  read x y < <(tab edge.txt); open_win Low 20 60 240 200 gray; front Low
+  $B/Mouse hover $x 200; $B/Mouse hover $x 0; sleep 0.4; $B/Mouse click $x 7; sleep 1.2
+  check "$MODE edge: after pushing up, a click near the top edge still hits the tab" "$(sees)" "edge.txt"
+  pkill -x TextEdit; pkill -f "DummyWin Low"
 }
 
 # 固定成图标只管右键的那一个窗口：Nu 和 Nu2 是同一个程序的两个窗口
