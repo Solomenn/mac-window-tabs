@@ -1,20 +1,14 @@
 #!/bin/bash
-# 一直开着的测试机每次跑这个文件（ci/keep.sh 负责编译、开权限、开好桌面 2）
-# 现在做：录下"标签拖进另一排时旁边的标签让位置"的动画
-cd "$(dirname "$0")/.."; B=build; S=shots; J=/tmp/windowtabs-state.json; mkdir -p $S
-pkill -f ci/clicks; pkill -x WindowTabs; pkill -f DummyWin; $B/WinCtl closeall com.apple.finder; sleep 1
-for k in savedGroups pinnedApps pinnedWindows tabNames testNotch; do defaults delete com.solomenn.windowtabs $k 2>/dev/null; done
-defaults write com.solomenn.windowtabs autoJoin -bool false
-defaults write com.apple.universalaccess reduceMotion -bool false; killall -HUP cfprefsd universalaccessd 2>/dev/null; sleep 2
-open $B/WindowTabs.app; sleep 3
-tab() { python3 ci/state.py tab "$1"; }
-mark() { echo "$(python3 -c 'import time;print(round(time.time()-'$T0',2))') $1" >> $S/marks.txt; }
-$B/DummyWin Alpha 200 420 760 300 red > /dev/null 2>&1 & sleep 2.5
-for t in Beta Gamma; do $B/DummyWin $t 60 60 400 250 blue > /dev/null 2>&1 & sleep 2.5; $B/Mouse glide $(tab $t) $(tab Alpha); sleep 1.5; done
-$B/DummyWin Del 60 100 400 250 green > /dev/null 2>&1 & sleep 2.5
-cp $J $S/before.json
-read x y < <(tab Del); read bx by < <(tab Beta); read gx gy < <(tab Gamma)
-rm -f $S/motion.mov $S/marks.txt; screencapture -v -V 14 -x $S/motion.mov > /dev/null 2>&1 & T0=$(python3 -c 'import time;print(time.time())'); sleep 2.5
-mark glide; $B/Mouse glide $x $y $((bx-20)) $by; mark dropped; sleep 1.5
-cp $J $S/after.json; mark end; sleep 10
-mkdir -p /tmp/mv; cp shots/motion.mov shots/marks.txt shots/before.json shots/after.json /tmp/mv/; ONLY=top bash ci/clicks.sh; cp /tmp/mv/* shots/
+# 要测标签上的鼠标操作时，把这个文件的内容放进 ci/job.sh（一直开着的测试机跑的是 ci/job.sh）
+# 现在做：测标签上的鼠标操作（×、–、右键菜单、拖标签合并），约 15 分钟，放到后台跑，跑完把结果推到 ci-clicks 分支；接着跑完整回归 ci/full.sh，结果推到 ci-full 分支
+cd "$(dirname "$0")/.."
+sha=$(git rev-parse --short HEAD)
+pkill -f ci/quit.sh; pkill -f ci/clicks.sh; pkill -f ci/full.sh; pkill -f ci/test.sh; pkill -f ci/space.sh; sleep 1; pkill -f DummyWin; pkill -x WindowTabs   # 停掉上一次还没跑完的测试
+nohup bash -c "
+  pkill -x Tips; bash ci/dialogs.sh
+  defaults write com.apple.universalaccess reduceMotion -bool false; killall -HUP cfprefsd universalaccessd
+  bash ci/clicks.sh > /tmp/clicks-trace.txt 2>&1
+  rm -rf /tmp/clicks; cp -R shots /tmp/clicks; rm -rf /tmp/clicks/.git; cp /tmp/clicks-trace.txt /tmp/clicks/
+  cd /tmp/clicks && git init -q -b ci-clicks && git add -A && git -c user.name='github-actions[bot]' -c user.email='github-actions[bot]@users.noreply.github.com' commit -qm 'clicks $sha' && git push -qf https://x-access-token:$GH_TOKEN@github.com/Solomenn/mac-window-tabs ci-clicks
+  cd '$PWD' && rm -f shots/result.txt && defaults write com.apple.universalaccess reduceMotion -bool true; killall -HUP cfprefsd universalaccessd; bash ci/full.sh
+" > /dev/null 2>&1 &

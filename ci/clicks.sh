@@ -400,8 +400,8 @@ S
   # 放哪插哪
   local w; at() { python3 -c "import json;[print(int(t['x']+t['w']*$2),int(t['y']+t['h']/2)) for g in json.load(open('$J'))['groups'] for t in g['tabs'] if t['title']=='$1']" | head -1; }
   local r=$(row_of Alpha) a b d; IFS=, read a b d <<< "$r"
-  open_win Del 20 60 240 200 gray; drag $(tab Del) $(at $b 0.15); check "$MODE drop on the left part of the 2nd tab" "$(row_of Alpha)" "$a,Del,$b,$d"
-  check "$MODE dropped tab stays under the mouse" "$(python3 - $($B/Mouse here) <<'P'
+  open_win Del 20 60 240 200 gray; read X Y < <(at $b 0.15); drag $(tab Del) $X $Y; check "$MODE drop on the left part of the 2nd tab" "$(row_of Alpha)" "$a,Del,$b,$d"
+  check "$MODE dropped tab stays under the mouse" "$(python3 - $X <<'P'
 import json,sys
 x=float(sys.argv[1]); t=[t for g in json.load(open('/tmp/windowtabs-state.json'))['groups'] for t in g['tabs'] if t['title']=='Del'][0]
 print(t['x']<=x<=t['x']+t['w'])
