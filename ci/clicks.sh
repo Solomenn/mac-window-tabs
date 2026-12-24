@@ -27,7 +27,7 @@ menu() {  # menu 标签 菜单项：右键点标签，再点菜单里的这一�
 open_win() { $B/DummyWin "$@" > /dev/null 2>&1 & sleep 2.5; }
 fresh() {  # 关掉上次的窗口，重新打开 WindowTabs；开 Alpha、Beta（合成一组），再开 Sigma 盖在上面
   pkill -f DummyWin; pkill -x WindowTabs; sleep 1.5
-  defaults delete com.solomenn.windowtabs savedGroups 2>/dev/null
+  defaults delete com.solomenn.windowtabs savedGroups 2>/dev/null; defaults delete com.solomenn.windowtabs pinnedWindows 2>/dev/null
   open $B/WindowTabs.app; sleep 3
   open_win Alpha 300 440 700 300 red; open_win Beta 300 60 700 250 blue
   $B/Mouse hover 60 500
@@ -120,7 +120,7 @@ covered() {
 
 # 标签固定成图标（一个才 34 像素宽）：拖到图标右边的空白处也能合并；拖到标题栏上、在自己窗口头顶上拖，都不合并
 row() {
-  defaults write com.solomenn.windowtabs pinnedApps -array "$PWD/$B/DummyWin"
+  defaults write com.solomenn.windowtabs testPinAll -bool true; defaults write com.solomenn.windowtabs pinnedApps -array "$PWD/$B/DummyWin"
   fresh
   $B/WinCtl setframe Sigma 20 420 400 250; sleep 1
   local y=$(tab Alpha | cut -d' ' -f2)
@@ -141,7 +141,7 @@ row() {
   $B/WinCtl setframe Sigma 20 420 400 250; sleep 1
   $B/Mouse fastdrag $(tab Sigma) 700 $y; sleep 1.5
   check "$MODE row: fast drop right of the icons joins" "$(grp Sigma)" "Alpha,Beta,Sigma"
-  defaults delete com.solomenn.windowtabs pinnedApps
+  defaults delete com.solomenn.windowtabs pinnedApps; defaults delete com.solomenn.windowtabs testPinAll
 }
 
 # 在一排里拖标签换位置：横着拖不脱离组，往下拉才脱离；$1 为 pin 时标签固定成图标
@@ -149,7 +149,7 @@ ord() { python3 -c "import json;print(','.join(t['title'] for g in json.load(ope
 path() { local a=("$@"); local n=${#a[@]}; $B/Mouse down ${a[0]} ${a[1]}; for ((i=2;i<n;i+=2)); do $B/Mouse move ${a[i]} ${a[i+1]}; sleep 0.12; done; }
 slide() {
   local P="$MODE slide ${1:-wide}"
-  [ "${1:-}" = pin ] && defaults write com.solomenn.windowtabs pinnedApps -array "$PWD/$B/DummyWin"
+  if [ "${1:-}" = pin ]; then defaults write com.solomenn.windowtabs testPinAll -bool true; defaults write com.solomenn.windowtabs pinnedApps -array "$PWD/$B/DummyWin"; fi
   fresh
   drag $(tab Sigma) $(tab Beta)
   check "$P: three tabs" "$(ord Sigma)" "Alpha,Beta,Sigma"
@@ -174,7 +174,40 @@ slide() {
   # 往下拉出 60 点以上松手：脱离组
   drag $(tab Sigma) 200 $((AY + 400))
   check "$P: pull down detaches" "$(grp Sigma) $(grp Alpha)" "Sigma Alpha,Beta"
-  [ "${1:-}" = pin ] && defaults delete com.solomenn.windowtabs pinnedApps
+  if [ "${1:-}" = pin ]; then defaults delete com.solomenn.windowtabs pinnedApps; defaults delete com.solomenn.windowtabs testPinAll; fi
+}
+
+# 固定成图标只管右键的那一个窗口：Nu 和 Nu2 是同一个程序的两个窗口
+pins() { python3 -c "import json;print(' '.join(sorted(t['title'] for g in json.load(open('$J'))['groups'] for t in g['tabs'] if t['pinned'])) or 'none')"; }
+pinone() {
+  pkill -f DummyWin; pkill -x WindowTabs; sleep 1.5
+  for k in savedGroups pinnedWindows pinnedApps testPinAll; do defaults delete com.solomenn.windowtabs $k 2>/dev/null; done
+  open $B/WindowTabs.app; sleep 3
+  open_win Nu 300 436 700 243 green second; sleep 3
+  $B/WinCtl setframe Nu 300 57 700 275; $B/WinCtl setframe Nu2 210 400 400 280; sleep 1
+  front Nu; menu Nu 固定成图标
+  check "$MODE pin one: only Nu is pinned" "$(pins)" "Nu"
+  # 重新打开 WindowTabs：还是只有 Nu
+  pkill -x WindowTabs; sleep 1; open $B/WindowTabs.app; sleep 3.5
+  check "$MODE pin one: after WindowTabs restarts" "$(pins)" "Nu"
+  # 程序退出再打开（Nu2 比 Nu 晚 2 秒左右打开）：第一个窗口 Nu 自动固定，Nu2 不固定
+  pkill -f DummyWin; sleep 2; open_win Nu 300 436 700 243 green second; sleep 3
+  check "$MODE pin one: after the app restarts" "$(count Nu) $(count Nu2) $(pins)" "1 1 Nu"
+  # 只关掉固定着的 Nu，Nu2 还在：Nu2 不会变成图标
+  $B/WinCtl setframe Nu 300 57 700 275; $B/WinCtl setframe Nu2 210 400 400 280; front Nu
+  menu Nu 关闭标签
+  check "$MODE pin one: closing Nu does not pin Nu2" "$(count Nu) $(count Nu2) $(pins)" "0 1 none"
+  # 再固定 Nu2，然后取消：都没有了，程序重开也不再固定
+  front Nu2; menu Nu2 固定成图标
+  check "$MODE pin one: pin Nu2" "$(pins)" "Nu2"
+  menu Nu2 取消固定
+  pkill -f DummyWin; sleep 2; open_win Nu 300 436 700 243 green second; sleep 3
+  check "$MODE pin one: unpinned stays unpinned" "$(pins)" "none"
+  # 旧版本留下的记录（只有 pinnedApps）：更新后只固定最早打开的窗口
+  pkill -x WindowTabs; sleep 1; defaults delete com.solomenn.windowtabs pinnedWindows 2>/dev/null
+  defaults write com.solomenn.windowtabs pinnedApps -array "$PWD/$B/DummyWin"; open $B/WindowTabs.app; sleep 3.5
+  check "$MODE pin one: old record pins the first window" "$(pins)" "Nu"
+  defaults delete com.solomenn.windowtabs pinnedApps; defaults delete com.solomenn.windowtabs pinnedWindows
 }
 
 pkill -x WindowTabs; pkill -f DummyWin
@@ -182,19 +215,19 @@ $B/WinCtl closeall com.apple.finder
 defaults write com.solomenn.windowtabs autoJoin -bool false
 defaults delete com.solomenn.windowtabs testNotch 2>/dev/null; defaults delete com.solomenn.windowtabs testBandIgnoresMouse 2>/dev/null
 # 1. 菜单栏一直显示，标签在菜单栏下面
-MODE=plain; slide; slide pin; row; run; covered
+MODE=plain; pinone; slide; slide pin; row; run; covered
 cp ~/Library/Logs/WindowTabs.log $S/plain.log; rm -f ~/Library/Logs/WindowTabs.log
 # 2. 和用户的 Mac 一样：菜单栏自动隐藏、有刘海、标签在刘海那一条里，点击被菜单栏截走
 lim 15 osascript -e 'tell application "System Events" to tell dock preferences to set autohide menu bar to true'
 defaults write com.solomenn.windowtabs testNotch "452,572,38"
 defaults write com.solomenn.windowtabs testBandIgnoresMouse -bool true
 sleep 3
-MODE=band; slide; slide pin; row; run; covered
+MODE=band; pinone; slide; slide pin; row; run; covered
 cp ~/Library/Logs/WindowTabs.log $S/band.log; rm -f ~/Library/Logs/WindowTabs.log
 # 3. 有刘海，但系统仍把菜单栏算在屏幕高度里：标签栏放在菜单栏上面一层（第 2 种里放在普通窗口那一层）
 lim 15 osascript -e 'tell application "System Events" to tell dock preferences to set autohide menu bar to false'
 sleep 4
-MODE=above; slide; slide pin; row; run; covered
+MODE=above; pinone; slide; slide pin; row; run; covered
 cp ~/Library/Logs/WindowTabs.log $S/above.log
 defaults delete com.solomenn.windowtabs testNotch; defaults delete com.solomenn.windowtabs testBandIgnoresMouse; defaults delete com.solomenn.windowtabs autoJoin
 lim 15 osascript -e 'tell application "System Events" to tell dock preferences to set autohide menu bar to false'

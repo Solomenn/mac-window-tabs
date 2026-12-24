@@ -581,6 +581,7 @@ say "accessory restored: Pho minimized=$($B/WinCtl minimized Pho) (want false), 
 
 # 把 DummyApp 固定成图标（Omi 是 DummyApp 的窗口，在 Theta 那一组里）：Omi 的标签变成 36 像素宽，下一个标签紧挨着它；点 Omi 的标签照样切到 Omi
 #   → 取消固定：Omi 的标签变回和组里其他标签一样宽
+defaults write com.solomenn.windowtabs testPinAll -bool true
 defaults write com.solomenn.windowtabs pinnedApps -array com.solomenn.dummyapp
 sleep 2
 state 28-pinned
@@ -602,6 +603,7 @@ sleep 1.5
 shot 28b-pinned-clicked
 say "click pinned Omi: active=$(python3 -c "import json;print([g['active'] for g in json.load(open('/tmp/windowtabs-state.json'))['groups'] if any(t['title']=='Omi' for t in g['tabs'])])") (want ['Omi']), Omi app hidden=$($B/WinCtl hidden Omi) (want false: no hide button on a pinned tab)"
 defaults write com.solomenn.windowtabs pinnedApps -array
+defaults delete com.solomenn.windowtabs testPinAll
 sleep 2
 shot 28c-unpinned
 say "unpinned: $(pinned_info) (want Omi w same as other tabs, pinned=False)"

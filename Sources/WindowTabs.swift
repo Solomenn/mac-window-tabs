@@ -1284,6 +1284,7 @@ final class Controller: NSObject {
         snapTries = snapTries.filter { wins[$0.key] != nil }
         customNames = customNames.filter { alive.contains($0.key) }
         fullScreen = fullScreen.filter { alive.contains($0.key) }
+        updatePins(alive: alive)
 
         // 组里的窗口上次 tick() 还看得到、这次看不到了，并且是被最小化了（点了黄色按钮），或者它的程序被隐藏了（⌘H、点程序坞图标隐藏）？
         //   是 → 从组里拿出来，标签从标签栏上消失；记下它原来在哪一组、排第几个
@@ -1311,6 +1312,9 @@ final class Controller: NSObject {
             if wins[id] == nil {
                 log("closed \(title(id)), tab leaves group")
                 for g in groups { g.members.removeAll { $0 == id } }
+                // 程序可能还在后台留着这个窗口，当它已经没了：下次打开的主窗口才会接着固定
+                pinnedWins[id] = nil
+                pinSeen[id] = nil
                 closing[id] = nil
             } else if Date().timeIntervalSince(at) > 60 { closing[id] = nil }
         }
@@ -2405,9 +2409,15 @@ final class Controller: NSObject {
         log("noTabDerived = \(list)")
     }
 
-    // 固定成图标的程序：按程序记（bundle 编号；没有编号的程序用可执行文件的路径），退出 WindowTabs、程序重开后都还记得
-    //   这些程序的标签只显示图标、宽 TabBarView.pinnedWidth，不显示 × 和 –，在组里的位置不变
-    //   在标签上点右键，选"固定成图标"加进来，选"取消固定"去掉
+    // 固定成图标：只固定右键选的那一个窗口，同一个程序的别的窗口（例如它弹出来的看图窗口、新开的窗口）照样是普通标签
+    //   标签只显示图标、宽 TabBarView.pinnedWidth，不显示 × 和 –，在组里的位置不变
+    //   记两样东西，退出 WindowTabs 后都还在：
+    //     pinnedWins：哪些窗口固定了（窗口编号 → 它的程序）。窗口还在，就一直固定着
+    //     pinnedApps：哪些程序有窗口被固定过（bundle 编号；没有编号的程序用可执行文件的路径）
+    //   窗口没了以后，这个程序再打开窗口时？
+    //     固定过的窗口都没了，并且这个程序没有别的窗口 → 新出现的这个就是它的主窗口，自动固定
+    //     否则 → 不固定
+    //   例：固定微信的主窗口 → 在微信里点开一张图，看图窗口是普通标签 → 退出微信再打开，微信的主窗口又是图标
     var pinnedApps: [String] {
         get { UserDefaults.standard.stringArray(forKey: "pinnedApps") ?? [] }
         set { UserDefaults.standard.set(newValue, forKey: "pinnedApps") }
@@ -2419,19 +2429,58 @@ final class Controller: NSObject {
         return NSRunningApplication(processIdentifier: pid)?.executableURL?.path ?? ""
     }
 
+    lazy var pinnedWins: [CGWindowID: String] = {
+        var r: [CGWindowID: String] = [:]
+        for (id, k) in UserDefaults.standard.dictionary(forKey: "pinnedWindows") as? [String: String] ?? [:] { if let n = UInt32(id) { r[n] = k } }
+        return r
+    }() {
+        didSet {
+            if pinnedWins == oldValue { return }
+            UserDefaults.standard.set(Dictionary(uniqueKeysWithValues: pinnedWins.map { (String($0.key), $0.value) }), forKey: "pinnedWindows")
+        }
+    }
+    var pinSeen: [CGWindowID: String] = [:]     // 见过的窗口和它的程序；窗口没了就去掉
+
     func isPinned(_ id: CGWindowID) -> Bool {
-        guard let w = wins[id] ?? lastSeen[id] else { return false }
-        let k = pinKey(w.pid)
-        return !k.isEmpty && pinnedApps.contains(k)
+        // 测试用：defaults write com.solomenn.windowtabs testPinAll -bool true，pinnedApps 里的程序的每个窗口都固定
+        if UserDefaults.standard.bool(forKey: "testPinAll"), let w = wins[id] ?? lastSeen[id] { return pinnedApps.contains(pinKey(w.pid)) }
+        return pinnedWins[id] != nil
+    }
+
+    // 每次 tick() 都看一遍：忘掉已经没了的窗口；有新窗口出现时，看它是不是固定过的程序重新打开的主窗口
+    //   alive 是系统里还存在的所有窗口，包括藏起来的、别的桌面上的
+    func updatePins(alive: Set<CGWindowID>) {
+        pinSeen = pinSeen.filter { alive.contains($0.key) }
+        if pinnedWins.contains(where: { !alive.contains($0.key) }) { pinnedWins = pinnedWins.filter { alive.contains($0.key) } }
+        let new = wins.keys.filter { pinSeen[$0] == nil }.sorted()   // 编号小的窗口先打开，同一个程序一次出现几个时取最先打开的
+        if new.isEmpty { return }
+        let apps = pinnedApps
+        for id in new {
+            let k = pinKey(wins[id]!.pid)
+            // 重启电脑后窗口编号会重新用：这个编号记着的是别的程序 → 不是同一个窗口，不算固定
+            if let old = pinnedWins[id], old != k { pinnedWins[id] = nil }
+            if apps.contains(k), !pinnedWins.values.contains(k), !pinSeen.values.contains(k) {
+                pinnedWins[id] = k
+                log("pin first window of \(k)")
+            }
+            pinSeen[id] = k
+        }
     }
 
     func togglePinned(_ id: CGWindowID) {
         guard let w = wins[id] ?? lastSeen[id] else { return }
         let k = pinKey(w.pid)
-        guard !k.isEmpty else { return }
         var list = pinnedApps
-        if let i = list.firstIndex(of: k) { list.remove(at: i) } else { list.append(k) }
+        if pinnedWins[id] != nil {
+            pinnedWins[id] = nil
+            // 这个程序没有别的固定着的窗口了 → 以后重新打开也不再自动固定
+            if !pinnedWins.values.contains(k) { list.removeAll { $0 == k } }
+        } else {
+            pinnedWins[id] = k
+            if !k.isEmpty, !list.contains(k) { list.append(k) }
+        }
         pinnedApps = list
+        log("pinned \(title(id)) = \(pinnedWins[id] != nil)")
         log("pinnedApps = \(list)")
         tick()
     }
@@ -2490,6 +2539,7 @@ final class Controller: NSObject {
             guard wins[m] == nil, let old = lastSeen[m], old.pid == w.pid else { return false }
             if keepsTab(old) { return false }
             log("drop leftover tab \(title(m))")
+            if pinnedWins[m] != nil { pinnedWins[id] = pinnedWins[m]; pinnedWins[m] = nil }   // 旧窗口固定着 → 换成新窗口固定
             return true
         }
         g.members.append(id)
