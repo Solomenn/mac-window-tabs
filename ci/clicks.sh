@@ -401,6 +401,12 @@ S
   local w; at() { python3 -c "import json;[print(int(t['x']+t['w']*$2),int(t['y']+t['h']/2)) for g in json.load(open('$J'))['groups'] for t in g['tabs'] if t['title']=='$1']" | head -1; }
   local r=$(row_of Alpha) a b d; IFS=, read a b d <<< "$r"
   open_win Del 20 60 240 200 gray; drag $(tab Del) $(at $b 0.15); check "$MODE drop on the left part of the 2nd tab" "$(row_of Alpha)" "$a,Del,$b,$d"
+  check "$MODE dropped tab stays under the mouse" "$(python3 - $($B/Mouse here) <<'P'
+import json,sys
+x=float(sys.argv[1]); t=[t for g in json.load(open('/tmp/windowtabs-state.json'))['groups'] for t in g['tabs'] if t['title']=='Del'][0]
+print(t['x']<=x<=t['x']+t['w'])
+P
+)" True
   menu Del 从组里拆出来; $B/WinCtl setframe Del 20 420 300 250; sleep 1; drag $(tab Del) $(at $a 0.1); check "$MODE drop on the left part of the 1st tab" "$(row_of Alpha)" "Del,$a,$b,$d"
   menu Del 从组里拆出来; $B/WinCtl setframe Del 20 420 300 250; sleep 1; drag $(tab Del) $(at $d 0.8); check "$MODE drop on the right part of the last tab" "$(row_of Alpha)" "$a,$b,$d,Del"
   menu Del 从组里拆出来; $B/WinCtl setframe Del 20 420 300 250; sleep 1; read x y < <(tab Del); read X Y < <(at $b 0.2)

@@ -253,56 +253,46 @@ final class TabBarView: NSView {
     private var ghostOffset = NSPoint.zero                    // 半透明标签刚出现时离鼠标该在的位置差多少，很快缩到 0
 
     // 别的组的标签正拖在这一排上：要插到第几个标签前面（等于标签个数时是最后）；没有时是 nil。那里空出一块地方，旁边的标签滑开
+    //   空位和其他标签的宽度都按"拖来的标签已经放进来"算（见 Controller 里的 placeRow），所以松手时标签不用再挪
     private(set) var hole: Int?
-    func openHole(_ k: Int?) {
-        if hole == k { return }
+    private(set) var holePinned = false          // 拖来的标签是不是固定成图标的（空位只要 36 宽）
+    func openHole(_ k: Int?, pinned: Bool = false) -> Bool {
+        if hole == k { return false }
         hole = k
+        holePinned = pinned
         recolorOnly = false
         startSlide()
+        return true
     }
 
     // 鼠标在屏幕上的点 p 时，拖来的标签该插到第几个标签前面：在一个标签的左边四成 → 插到它前面，其余 → 插到它后面
     func holeIndex(atScreen p: NSPoint) -> Int {
         guard let x = local(p)?.x else { return items.count }
-        return items.indices.filter { tabX($0) + width($0) * 0.4 <= x }.count
+        let at = layout(items)
+        return items.filter { t in at[t.id].map { $0.x + $0.w * 0.4 <= x } ?? false }.count
     }
 
-    // 空出来的地方在哪、多宽；其他标签让出地方以后各在哪
-    //   刘海把一排分成左右两段，只有空位所在的那一段让：这一段的标签都变窄一点，总宽不变，不会伸到刘海里
-    //   标签本来就很窄（只剩图标）→ 不再变窄，右边的往右挪 36
-    private func holed(_ list: [TabItem]) -> (tabs: [CGWindowID: (x: CGFloat, w: CGFloat)], hole: (x: CGFloat, w: CGFloat))? {
-        guard let k = hole, !list.isEmpty else { return nil }
-        var r = plain(list)
-        let cut = gapAfter ?? 0
-        let part = cut > 0 && k <= cut ? 0..<min(cut, list.count) : min(cut, list.count)..<list.count
-        guard let first = part.first, let x0 = r[list[first].id]?.x else { return nil }
-        let total = part.reduce(CGFloat(0)) { $0 + (r[list[$1].id]?.w ?? 0) }
-        let narrow = total / CGFloat(part.count) < 60
-        let scale = narrow ? 1 : CGFloat(part.count) / CGFloat(part.count + 1)
-        let gap = narrow ? 36 : total / CGFloat(part.count + 1)
-        var x = x0, at = x0
-        for i in part {
-            if i == k { at = x; x += gap }
-            let w = (r[list[i].id]?.w ?? 0) * scale
-            r[list[i].id] = (x, w)
-            x += w
-        }
-        if k >= part.upperBound { at = x }
-        return (r, (at, gap))
-    }
-    private func layout(_ list: [TabItem]) -> [CGWindowID: (x: CGFloat, w: CGFloat)] { dragging ? plain(list) : holed(list)?.tabs ?? plain(list) }
+    private func layout(_ list: [TabItem]) -> [CGWindowID: (x: CGFloat, w: CGFloat)] { place(list).tabs }
 
     // 按 list 的顺序从左排到右，每个标签该在哪、多宽
-    private func plain(_ list: [TabItem]) -> [CGWindowID: (x: CGFloat, w: CGFloat)] {
+    //   有空位时，空位也占一格：例：3 个标签、空位在第 1 个标签后面 → 第 1 个标签、空位、第 2 个标签、第 3 个标签
+    private func place(_ list: [TabItem]) -> (tabs: [CGWindowID: (x: CGFloat, w: CGFloat)], hole: (x: CGFloat, w: CGFloat)?) {
         var r: [CGWindowID: (x: CGFloat, w: CGFloat)] = [:]
-        var x: CGFloat = 0
-        for (i, t) in list.enumerated() {
-            if i == gapAfter { x += gapWidth }
-            let w = t.pinned ? TabBarView.pinnedWidth : tabWidth
-            r[t.id] = (x, w)
-            x += w
+        var free: (x: CGFloat, w: CGFloat)?
+        var x: CGFloat = 0, n = 0
+        func add(_ pinned: Bool) -> (x: CGFloat, w: CGFloat) {
+            if n == gapAfter { x += gapWidth }
+            n += 1
+            let w = pinned ? TabBarView.pinnedWidth : tabWidth
+            defer { x += w }
+            return (x, w)
         }
-        return r
+        for (i, t) in list.enumerated() {
+            if i == hole { free = add(holePinned) }
+            r[t.id] = add(t.pinned)
+        }
+        if let k = hole, k >= list.count { free = add(holePinned) }
+        return (r, free)
     }
 
     // 现在看上去的顺序：没在拖 → 就是 items；拖着的标签留在这一排里 → 它在第 slotNow 个；已经拉出去 → 没有它，后面的标签补上空位
@@ -385,7 +375,7 @@ final class TabBarView: NSView {
 
     // 动画播着的时候，标签可能还画在这一排右边以外的地方：标签栏要有多宽才画得下
     var extent: CGFloat {
-        if slide == nil, hole == nil { return 0 }
+        if slide == nil { return 0 }
         return (shown.values.map { $0.x + $0.w } + leaving.map { $0.x + $0.w }).max() ?? 0
     }
 
@@ -396,7 +386,7 @@ final class TabBarView: NSView {
     //   拖进来的标签 → 出现在给它空出来的那块地方
     private func changed(_ oldIDs: [CGWindowID]?) {
         if hole != nil, let new = items.first(where: { shown[$0.id] == nil }) {
-            if !TabBarView.still, let h = holed(items.filter { $0.id != new.id })?.hole { shown[new.id] = h }
+            if !TabBarView.still, let h = place(items.filter { $0.id != new.id }).hole { shown[new.id] = h }
             hole = nil
         }
         let want = layout(order())
@@ -2177,7 +2167,9 @@ final class Controller: NSObject {
             return
         }
 
-        let pins = g.members.map { isPinned($0) }
+        var pins = g.members.map { isPinned($0) }
+        // 别的组的标签正拖在这一排上 → 按它已经放进来算宽度；已经放进来了 → 不重复算
+        if let k = g.panel.bar.hole, g.members == g.panel.bar.items.map({ $0.id }) { pins.insert(g.panel.bar.holePinned, at: min(k, pins.count)) }
         let y = f.minY - tabHeight
         let (startX, tabW, gapAfter, gapWidth) = placeRow(pins: pins, from: f.minX + 6, to: f.maxX - 6, y: y, band: band,
             screenRight: (NSScreen.screens.first { $0.frame.contains(NSPoint(x: f.midX, y: primaryHeight() - f.midY)) }?.frame.maxX).map { $0 - 4 } ?? f.maxX - 6)
@@ -2544,7 +2536,12 @@ final class Controller: NSObject {
     }
 
     // 收起蓝色
-    func closeHoles(except keep: Group? = nil) { for g in groups where g !== keep { g.panel.bar.openHole(nil) } }
+    // 收起给拖来的标签留的空位；keep 这个组的留着
+    func closeHoles(except keep: Group? = nil) {
+        var any = false
+        for g in groups where g !== keep { if g.panel.bar.openHole(nil) { any = true } }
+        if any { tick() }
+    }
     func unlight() {
         if highlightAt == nil { return }
         highlightAt = nil
@@ -2565,7 +2562,7 @@ final class Controller: NSObject {
         }
         // 这一排里给拖来的标签空出地方：松手就插在那里
         closeHoles(except: g)
-        g.panel.bar.openHole(g.panel.bar.holeIndex(atScreen: point))
+        if g.panel.bar.openHole(g.panel.bar.holeIndex(atScreen: point), pinned: isPinned(id)) { tick() }
         // 蓝色淡入；从一个窗口移到另一个窗口时，蓝色滑过去
         let r = toAppKit(fw.frame.union(g.barRect))
         if highlightAt == r { return }

@@ -17,3 +17,4 @@ read x y < <(tab Del); read bx by < <(tab Beta); read gx gy < <(tab Gamma)
 rm -f $S/motion.mov $S/marks.txt; screencapture -v -V 14 -x $S/motion.mov > /dev/null 2>&1 & T0=$(python3 -c 'import time;print(time.time())'); sleep 2.5
 mark glide; $B/Mouse glide $x $y $((bx-20)) $by; mark dropped; sleep 1.5
 cp $J $S/after.json; mark end; sleep 10
+mkdir -p /tmp/mv; cp shots/motion.mov shots/marks.txt shots/before.json shots/after.json /tmp/mv/; ONLY=top bash ci/clicks.sh; cp /tmp/mv/* shots/
