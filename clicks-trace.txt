@@ -1,0 +1,406 @@
+PASS plain setup: Alpha and Beta grouped: Alpha,Beta
+PASS plain esc: pulled out, esc, release: Alpha,Beta 306 57 688 303
+PASS plain esc: moved in the row, esc, release: Alpha,Beta
+PASS plain esc: over another group, esc, release: Sigma
+PASS plain esc: dragging still works afterwards: Alpha,Beta
+PASS plain menu rename: esc keeps the name: 2 0 Beta
+PASS plain menu close others quits Alpha: no yes
+ci/clicks.sh: line 222:  9423 Terminated: 15          $B/DummyWin "$@" > /dev/null 2>&1
+ci/clicks.sh: line 222:  9761 Terminated: 15          $B/DummyWin "$@" > /dev/null 2>&1
+PASS plain minus: only Nu2 is put away: 0 1 false
+PASS plain minus: Nu2 comes back: 1 1
+ci/clicks.sh: line 29: 10939 Terminated: 15          $B/DummyWin "$@" > /dev/null 2>&1
+PASS plain setup: Alpha and Beta grouped: Alpha,Beta
+PASS plain name: cmd-click Alpha, type, return: 2 0 2
+PASS plain name: front window unchanged: Beta
+PASS plain name: esc keeps the name: 2 0
+PASS plain name: cmd-click on x of Beta, click elsewhere: 2 yes
+PASS plain name: click inside the box, select all, type: 2 0
+PASS plain name: click another tab while typing: 2 Alpha
+PASS plain name: after WindowTabs restarts: 2 2
+PASS plain name: empty restores Beta: 2 0
+PASS plain name: plain click still switches: Beta
+ci/clicks.sh: line 428: 11787 Terminated: 15          $B/DummyWin "$@" > /dev/null 2>&1
+ci/clicks.sh: line 428: 12087 Terminated: 15          $B/DummyWin "$@" > /dev/null 2>&1
+ci/clicks.sh: line 428: 12134 Terminated: 15          $B/DummyWin "$@" > /dev/null 2>&1
+PASS plain pin one: only Nu is pinned: Nu
+PASS plain pin one: after WindowTabs restarts: Nu
+ci/clicks.sh: line 428: 13622 Terminated: 15          $B/DummyWin "$@" > /dev/null 2>&1
+PASS plain pin one: after the app restarts: 1 1 Nu
+PASS plain pin one: closing Nu does not pin Nu2: 0 1 none
+PASS plain pin one: pin Nu2: Nu2
+ci/clicks.sh: line 428: 14380 Terminated: 15          $B/DummyWin "$@" > /dev/null 2>&1
+PASS plain pin one: unpinned stays unpinned: none
+PASS plain pin one: old record pins the first window: Nu
+ci/clicks.sh: line 29: 14933 Terminated: 15          $B/DummyWin "$@" > /dev/null 2>&1
+PASS plain setup: Alpha and Beta grouped: Alpha,Beta
+PASS plain slide wide: three tabs: Alpha,Beta,Sigma
+PASS plain slide wide: drag first tab past the end: Beta,Sigma,Alpha
+PASS plain slide wide: fast drag back to front: Alpha,Beta,Sigma
+PASS plain slide wide: pull out and back in: Beta,Sigma,Alpha
+PASS plain slide wide: shaky click switches to Beta: Beta Beta,Sigma,Alpha
+PASS plain slide wide: pull down detaches: Sigma Alpha,Beta
+ci/clicks.sh: line 29: 15484 Terminated: 15          $B/DummyWin "$@" > /dev/null 2>&1
+ci/clicks.sh: line 29: 15502 Terminated: 15          $B/DummyWin "$@" > /dev/null 2>&1
+ci/clicks.sh: line 29: 15845 Terminated: 15          $B/DummyWin "$@" > /dev/null 2>&1
+PASS plain setup: Alpha and Beta grouped: Alpha,Beta
+PASS plain slide pin: three tabs: Alpha,Beta,Sigma
+PASS plain slide pin: drag first tab past the end: Beta,Sigma,Alpha
+PASS plain slide pin: fast drag back to front: Alpha,Beta,Sigma
+PASS plain slide pin: pull out and back in: Beta,Sigma,Alpha
+PASS plain slide pin: shaky click switches to Beta: Beta Beta,Sigma,Alpha
+PASS plain slide pin: pull down detaches: Sigma Alpha,Beta
+ci/clicks.sh: line 29: 16750 Terminated: 15          $B/DummyWin "$@" > /dev/null 2>&1
+ci/clicks.sh: line 29: 16756 Terminated: 15          $B/DummyWin "$@" > /dev/null 2>&1
+ci/clicks.sh: line 29: 17105 Terminated: 15          $B/DummyWin "$@" > /dev/null 2>&1
+PASS plain setup: Alpha and Beta grouped: Alpha,Beta
+PASS plain row: drop right of the icons joins: Alpha,Beta,Sigma
+PASS plain row: drag Sigma out: Sigma
+PASS plain row: drop on title bar does not join: Sigma
+PASS plain row: drag along own row does not join: Sigma
+PASS plain row: fast drop right of the icons joins: Alpha,Beta,Sigma
+ci/clicks.sh: line 29: 17933 Terminated: 15          $B/DummyWin "$@" > /dev/null 2>&1
+ci/clicks.sh: line 29: 18109 Terminated: 15          $B/DummyWin "$@" > /dev/null 2>&1
+ci/clicks.sh: line 29: 18291 Terminated: 15          $B/DummyWin "$@" > /dev/null 2>&1
+PASS plain setup: Alpha and Beta grouped: Alpha,Beta
+info plain: tab bar layers 0 0
+PASS plain overlap: minus on Sigma hides Sigma: true false false
+PASS plain overlap: click Sigma keeps Sigma in front: Sigma
+PASS plain overlap: menu close on Sigma quits it too: 0 2 no
+PASS plain overlap: x on Sigma quits Sigma only: no yes yes
+PASS plain overlap: drag Sigma onto Beta: Alpha,Beta,Sigma
+PASS plain menu detach: Sigma Alpha,Beta
+PASS plain menu pin: 36
+PASS plain menu unpin: False
+PASS plain menu close others: 1 0
+ci/clicks.sh: line 29: 19479 Terminated: 15          $B/DummyWin "$@" > /dev/null 2>&1
+ci/clicks.sh: line 29: 20531 Terminated: 15          $B/DummyWin "$@" > /dev/null 2>&1
+PASS plain setup: Alpha and Beta grouped: Alpha,Beta
+PASS plain menu close right: 1 0 1
+PASS plain menu rename: 1 0
+PASS plain menu restore name: 0 1
+PASS plain menu close group: 0 1
+ci/clicks.sh: line 29: 21429 Terminated: 15          $B/DummyWin "$@" > /dev/null 2>&1
+PASS plain setup: Alpha and Beta grouped: Alpha,Beta
+PASS plain fast minus: true
+PASS plain fast drag Sigma onto Beta: Alpha,Beta,Sigma
+PASS plain fast x: no
+ci/clicks.sh: line 29: 22562 Terminated: 15          $B/DummyWin "$@" > /dev/null 2>&1
+ci/clicks.sh: line 29: 22621 Terminated: 15          $B/DummyWin "$@" > /dev/null 2>&1
+PASS plain setup: Alpha and Beta grouped: Alpha,Beta
+PASS plain busy app: minus on Beta: true
+PASS plain busy app: fast drag Sigma: Alpha,Beta,Sigma
+ci/clicks.sh: line 29: 24064 Killed: 9               $B/DummyWin "$@" > /dev/null 2>&1
+ci/clicks.sh: line 29: 23619 Terminated: 15          $B/DummyWin "$@" > /dev/null 2>&1
+ci/clicks.sh: line 29: 23712 Terminated: 15          $B/DummyWin "$@" > /dev/null 2>&1
+ci/clicks.sh: line 29: 23801 Terminated: 15          $B/DummyWin "$@" > /dev/null 2>&1
+PASS plain setup: Alpha and Beta grouped: Alpha,Beta
+PASS plain covered bar: click in Sigma stays in Sigma: Sigma
+ci/clicks.sh: line 106: 24775 Terminated: 15          $B/DummyWin "$@" > /dev/null 2>&1
+ci/clicks.sh: line 106: 24780 Terminated: 15          $B/DummyWin "$@" > /dev/null 2>&1
+ci/clicks.sh: line 106: 25118 Terminated: 15          $B/DummyWin "$@" > /dev/null 2>&1
+ci/clicks.sh: line 106: 25139 Terminated: 15          $B/DummyWin "$@" > /dev/null 2>&1
+PASS plain two windows of one app: x on Nu2 closes Nu2 only: 0 1 yes
+ci/clicks.sh: line 29: 25473 Terminated: 15          $B/DummyWin "$@" > /dev/null 2>&1
+PASS band setup: Alpha and Beta grouped: Alpha,Beta
+ci/clicks.sh: line 402: 26300 Terminated: 15          $B/DummyWin "$@" > /dev/null 2>&1
+PASS band panel on top: it gets the click, the hidden tab does not: 1 Alpha
+PASS band panel on top: right-click opens no tab menu: none
+ci/clicks.sh: line 402: 26679 Terminated: 15          /tmp/panel solid > /tmp/panel.txt
+PASS band collapsed panel (see-through): the tab gets the click: 0 Beta
+ci/clicks.sh: line 402: 27015 Terminated: 15          /tmp/panel clear > /tmp/panel.txt
+PASS band click-through overlay: the tab gets the click: Gam
+ci/clicks.sh: line 402: 27043 Terminated: 15          /tmp/panel through > /tmp/panel.txt
+PASS band drop on the left part of the 2nd tab: Alpha,Del,Gam,Beta
+PASS band dropped tab stays under the mouse: True
+PASS band drop on the left part of the 1st tab: Del,Alpha,Gam,Beta
+PASS band drop on the right part of the last tab: Alpha,Gam,Beta,Del
+PASS band drag over the row and away again: nothing changes: Alpha,Gam,Beta Del
+PASS band hovering near the right end does not flicker: 1 Alpha Beta Del Gam
+ci/clicks.sh: line 402: 26092 Terminated: 15          $B/DummyWin "$@" > /dev/null 2>&1
+ci/clicks.sh: line 402: 26254 Terminated: 15          $B/DummyWin "$@" > /dev/null 2>&1
+ci/clicks.sh: line 402: 26619 Terminated: 15          $B/DummyWin "$@" > /dev/null 2>&1
+ci/clicks.sh: line 402: 27372 Terminated: 15          $B/DummyWin "$@" > /dev/null 2>&1
+PASS band detach from a big group stays on screen: 1 1
+ci/clicks.sh: line 402: 28709 Terminated: 15          $B/DummyWin "$@" > /dev/null 2>&1
+ci/clicks.sh: line 402: 28714 Terminated: 15          $B/DummyWin "$@" > /dev/null 2>&1
+PASS band setup: Alpha and Beta grouped: Alpha,Beta
+ci/clicks.sh: line 307: 29455 Terminated: 15          $B/DummyWin "$@" > /dev/null 2>&1
+PASS band restart: only Alpha is on screen: Alpha
+PASS band restart: the minimized and the hidden one are back in the group: Alpha,Gam,Beta
+PASS band stuck app: Gam stays in front after Beta wakes up: Gam
+PASS band stuck app: clicking Beta again works: Beta
+ci/clicks.sh: line 307: 29404 Terminated: 15          $B/DummyWin "$@" > /dev/null 2>&1
+ci/clicks.sh: line 307: 29410 Terminated: 15          $B/DummyWin "$@" > /dev/null 2>&1
+ci/clicks.sh: line 307: 29779 Terminated: 15          $B/DummyWin "$@" > /dev/null 2>&1
+PASS band double click x closes one tab only: 1
+PASS band the next x click works as usual: 0
+PASS band open dialog has no tab: 0 1
+PASS band 14 tabs all on screen: 14 14
+PASS band 14 tabs: the first is reachable: T1
+PASS band 14 tabs: the 13th is reachable: T13
+ci/clicks.sh: line 307: 31690 Terminated: 15          $B/DummyWin "$@" > /dev/null 2>&1
+ci/clicks.sh: line 307: 31695 Terminated: 15          $B/DummyWin "$@" > /dev/null 2>&1
+ci/clicks.sh: line 307: 32038 Terminated: 15          $B/DummyWin "$@" > /dev/null 2>&1
+ci/clicks.sh: line 307: 32053 Terminated: 15          $B/DummyWin "$@" > /dev/null 2>&1
+ci/clicks.sh: line 307: 32057 Terminated: 15          $B/DummyWin "$@" > /dev/null 2>&1
+ci/clicks.sh: line 307: 32075 Terminated: 15          $B/DummyWin "$@" > /dev/null 2>&1
+ci/clicks.sh: line 307: 32379 Terminated: 15          $B/DummyWin "$@" > /dev/null 2>&1
+ci/clicks.sh: line 307: 32398 Terminated: 15          $B/DummyWin "$@" > /dev/null 2>&1
+ci/clicks.sh: line 307: 32402 Terminated: 15          $B/DummyWin "$@" > /dev/null 2>&1
+ci/clicks.sh: line 307: 32420 Terminated: 15          $B/DummyWin "$@" > /dev/null 2>&1
+ci/clicks.sh: line 307: 32520 Terminated: 15          $B/DummyWin "$@" > /dev/null 2>&1
+ci/clicks.sh: line 307: 32744 Terminated: 15          $B/DummyWin "$@" > /dev/null 2>&1
+ci/clicks.sh: line 307: 32748 Terminated: 15          $B/DummyWin "$@" > /dev/null 2>&1
+ci/clicks.sh: line 307: 32766 Terminated: 15          $B/DummyWin "$@" > /dev/null 2>&1
+PASS band restart: the group on desktop 2 is still a group: Alpha,Beta
+ci/clicks.sh: line 29: 33220 Terminated: 15          $B/DummyWin "$@" > /dev/null 2>&1
+ci/clicks.sh: line 29: 33533 Terminated: 15          $B/DummyWin "$@" > /dev/null 2>&1
+PASS band setup: Alpha and Beta grouped: Alpha,Beta
+ci/clicks.sh: line 355: 34246 Terminated: 15          $B/DummyWin "$@" > /dev/null 2>&1
+ci/clicks.sh: line 355: 34265 Terminated: 15          $B/DummyWin "$@" > /dev/null 2>&1
+ci/clicks.sh: line 355: 34604 Terminated: 15          $B/DummyWin "$@" > /dev/null 2>&1
+PASS band kids of Nu: pin the main window, only it is pinned: Nu
+PASS band kids of Nu: cmd-click renames a derived window only: 1 0 1
+PASS band kids of Nu: after WindowTabs restarts: 1 Nu
+PASS band kids of Nu: pin a derived window too: KidA Nu
+PASS band kids of Nu: unpin the main window, the derived one stays pinned: KidA
+PASS band kids of Nu: original name is back: 0 1 none
+ci/clicks.sh: line 355: 34629 Terminated: 15          $B/DummyWin "$@" > /dev/null 2>&1
+PASS band kids of doc1.txt: pin the main window, only it is pinned: doc1.txt
+PASS band kids of doc1.txt: cmd-click renames a derived window only: 1 0 1
+PASS band kids of doc1.txt: right-click rename another one: 1 1 0
+PASS band kids of doc1.txt: after WindowTabs restarts: 1 doc1.txt
+PASS band kids of doc1.txt: pin a derived window too: KidA doc1.txt
+PASS band kids of doc1.txt: unpin the main window, the derived one stays pinned: KidA
+PASS band kids of doc1.txt: original name is back: 0 1 none
+PASS band kids: rename a derived window inside a group: 2 0
+PASS band kids: a window opened later is not pinned: doc1.txt 1
+PASS band setup: Alpha and Beta grouped: Alpha,Beta
+ci/clicks.sh: line 254: 38309 Terminated: 15          $B/DummyWin "$@" > /dev/null 2>&1
+info band jump: group Alpha,Nu2,Nu,Gam,Beta
+PASS band jump: click two tabs quickly, the second one stays in front (50 pairs): none
+PASS band jump: shaky click still switches: none
+PASS band jump: shaky click on icons switches, order unchanged: none Alpha,Nu2,Nu,Gam,Beta
+PASS band jump: click a tab, then another window right away: none
+ci/clicks.sh: line 286: 45705 Terminated: 15          $B/DummyWin "$@" > /dev/null 2>&1
+ci/clicks.sh: line 286: 38102 Terminated: 15          $B/DummyWin "$@" > /dev/null 2>&1
+ci/clicks.sh: line 286: 38106 Terminated: 15          $B/DummyWin "$@" > /dev/null 2>&1
+ci/clicks.sh: line 286: 38473 Terminated: 15          $B/DummyWin "$@" > /dev/null 2>&1
+ci/clicks.sh: line 286: 38518 Terminated: 15          $B/DummyWin "$@" > /dev/null 2>&1
+info band edge: tab at 324 25
+PASS band edge, guard off: menu bar comes down over a tab, while dragging, away from tabs: 1 1 1
+PASS band edge: pushing up over a tab keeps the menu bar away: 0
+PASS band edge: dragging a tab along the top edge keeps the menu bar away: 0
+PASS band edge: where there is no tab the menu bar still comes down: 1
+PASS band edge: push up all the way and click without moving: hits the tab: edge.txt
+ci/clicks.sh: line 29: 47954 Terminated: 15          $B/DummyWin "$@" > /dev/null 2>&1
+PASS band setup: Alpha and Beta grouped: Alpha,Beta
+PASS band esc: pulled out, esc, release: Alpha,Beta 305 38 690 292
+PASS band esc: moved in the row, esc, release: Alpha,Beta
+PASS band esc: over another group, esc, release: Sigma
+PASS band esc: dragging still works afterwards: Alpha,Beta
+PASS band menu rename: esc keeps the name: 2 0 Beta
+PASS band menu close others quits Alpha: no yes
+ci/clicks.sh: line 222: 48332 Terminated: 15          $B/DummyWin "$@" > /dev/null 2>&1
+ci/clicks.sh: line 222: 48668 Terminated: 15          $B/DummyWin "$@" > /dev/null 2>&1
+PASS band minus: only Nu2 is put away: 0 1 false
+PASS band minus: Nu2 comes back: 1 1
+ci/clicks.sh: line 29: 49919 Terminated: 15          $B/DummyWin "$@" > /dev/null 2>&1
+PASS band setup: Alpha and Beta grouped: Alpha,Beta
+PASS band name: cmd-click Alpha, type, return: 2 0 2
+PASS band name: front window unchanged: Beta
+PASS band name: esc keeps the name: 2 0
+PASS band name: cmd-click on x of Beta, click elsewhere: 2 yes
+PASS band name: click inside the box, select all, type: 2 0
+PASS band name: click another tab while typing: 2 Alpha
+PASS band name: after WindowTabs restarts: 2 2
+PASS band name: empty restores Beta: 2 0
+PASS band name: plain click still switches: Beta
+ci/clicks.sh: line 428: 50976 Terminated: 15          $B/DummyWin "$@" > /dev/null 2>&1
+ci/clicks.sh: line 428: 50980 Terminated: 15          $B/DummyWin "$@" > /dev/null 2>&1
+ci/clicks.sh: line 428: 51026 Terminated: 15          $B/DummyWin "$@" > /dev/null 2>&1
+PASS band pin one: only Nu is pinned: Nu
+PASS band pin one: after WindowTabs restarts: Nu
+ci/clicks.sh: line 428: 52596 Terminated: 15          $B/DummyWin "$@" > /dev/null 2>&1
+PASS band pin one: after the app restarts: 1 1 Nu
+PASS band pin one: closing Nu does not pin Nu2: 0 1 none
+PASS band pin one: pin Nu2: Nu2
+ci/clicks.sh: line 428: 53296 Terminated: 15          $B/DummyWin "$@" > /dev/null 2>&1
+PASS band pin one: unpinned stays unpinned: none
+PASS band pin one: old record pins the first window: Nu
+ci/clicks.sh: line 29: 54020 Terminated: 15          $B/DummyWin "$@" > /dev/null 2>&1
+PASS band setup: Alpha and Beta grouped: Alpha,Beta
+PASS band slide wide: three tabs: Alpha,Beta,Sigma
+PASS band slide wide: drag first tab past the end: Beta,Sigma,Alpha
+PASS band slide wide: fast drag back to front: Alpha,Beta,Sigma
+PASS band slide wide: pull out and back in: Beta,Sigma,Alpha
+PASS band slide wide: shaky click switches to Beta: Beta Beta,Sigma,Alpha
+PASS band slide wide: pull down detaches: Sigma Alpha,Beta
+ci/clicks.sh: line 29: 54400 Terminated: 15          $B/DummyWin "$@" > /dev/null 2>&1
+ci/clicks.sh: line 29: 54432 Terminated: 15          $B/DummyWin "$@" > /dev/null 2>&1
+ci/clicks.sh: line 29: 54825 Terminated: 15          $B/DummyWin "$@" > /dev/null 2>&1
+PASS band setup: Alpha and Beta grouped: Alpha,Beta
+PASS band slide pin: three tabs: Alpha,Beta,Sigma
+PASS band slide pin: drag first tab past the end: Beta,Sigma,Alpha
+PASS band slide pin: fast drag back to front: Alpha,Beta,Sigma
+PASS band slide pin: pull out and back in: Beta,Sigma,Alpha
+PASS band slide pin: shaky click switches to Beta: Beta Beta,Sigma,Alpha
+PASS band slide pin: pull down detaches: Sigma Alpha,Beta
+ci/clicks.sh: line 29: 55647 Terminated: 15          $B/DummyWin "$@" > /dev/null 2>&1
+ci/clicks.sh: line 29: 56008 Terminated: 15          $B/DummyWin "$@" > /dev/null 2>&1
+ci/clicks.sh: line 29: 55843 Terminated: 15          $B/DummyWin "$@" > /dev/null 2>&1
+PASS band setup: Alpha and Beta grouped: Alpha,Beta
+PASS band row: drop right of the icons joins: Alpha,Beta,Sigma
+PASS band row: drag Sigma out: Sigma
+PASS band row: drop on title bar does not join: Sigma
+PASS band row: drag along own row does not join: Sigma
+PASS band row: fast drop right of the icons joins: Alpha,Beta,Sigma
+ci/clicks.sh: line 29: 56829 Terminated: 15          $B/DummyWin "$@" > /dev/null 2>&1
+ci/clicks.sh: line 29: 57199 Terminated: 15          $B/DummyWin "$@" > /dev/null 2>&1
+ci/clicks.sh: line 29: 57253 Terminated: 15          $B/DummyWin "$@" > /dev/null 2>&1
+PASS band setup: Alpha and Beta grouped: Alpha,Beta
+info band: tab bar layers 0 0
+PASS band overlap: minus on Sigma hides Sigma: true false false
+PASS band overlap: click Sigma keeps Sigma in front: Sigma
+PASS band overlap: menu close on Sigma quits it too: 0 2 no
+PASS band overlap: x on Sigma quits Sigma only: no yes yes
+PASS band overlap: drag Sigma onto Beta: Alpha,Beta,Sigma
+PASS band menu detach: Sigma Alpha,Beta
+PASS band menu pin: 36
+PASS band menu unpin: False
+PASS band menu close others: 1 0
+ci/clicks.sh: line 29: 58378 Terminated: 15          $B/DummyWin "$@" > /dev/null 2>&1
+ci/clicks.sh: line 29: 59490 Terminated: 15          $B/DummyWin "$@" > /dev/null 2>&1
+PASS band setup: Alpha and Beta grouped: Alpha,Beta
+PASS band menu close right: 1 0 1
+PASS band menu rename: 1 0
+PASS band menu restore name: 0 1
+PASS band menu close group: 0 1
+ci/clicks.sh: line 29: 60351 Terminated: 15          $B/DummyWin "$@" > /dev/null 2>&1
+PASS band setup: Alpha and Beta grouped: Alpha,Beta
+PASS band fast minus: true
+PASS band fast drag Sigma onto Beta: Alpha,Beta,Sigma
+PASS band fast x: no
+ci/clicks.sh: line 29: 61480 Terminated: 15          $B/DummyWin "$@" > /dev/null 2>&1
+ci/clicks.sh: line 29: 61784 Terminated: 15          $B/DummyWin "$@" > /dev/null 2>&1
+PASS band setup: Alpha and Beta grouped: Alpha,Beta
+PASS band busy app: minus on Beta: true
+PASS band busy app: fast drag Sigma: Alpha,Beta,Sigma
+ci/clicks.sh: line 29: 62974 Killed: 9               $B/DummyWin "$@" > /dev/null 2>&1
+ci/clicks.sh: line 29: 62609 Terminated: 15          $B/DummyWin "$@" > /dev/null 2>&1
+ci/clicks.sh: line 29: 62615 Terminated: 15          $B/DummyWin "$@" > /dev/null 2>&1
+ci/clicks.sh: line 29: 62791 Terminated: 15          $B/DummyWin "$@" > /dev/null 2>&1
+PASS band setup: Alpha and Beta grouped: Alpha,Beta
+PASS band covered bar: click in Sigma stays in Sigma: Sigma
+ci/clicks.sh: line 106: 63685 Terminated: 15          $B/DummyWin "$@" > /dev/null 2>&1
+ci/clicks.sh: line 106: 63698 Terminated: 15          $B/DummyWin "$@" > /dev/null 2>&1
+ci/clicks.sh: line 106: 64037 Terminated: 15          $B/DummyWin "$@" > /dev/null 2>&1
+ci/clicks.sh: line 106: 64059 Terminated: 15          $B/DummyWin "$@" > /dev/null 2>&1
+PASS band two windows of one app: x on Nu2 closes Nu2 only: 0 1 yes
+ci/clicks.sh: line 29: 64464 Terminated: 15          $B/DummyWin "$@" > /dev/null 2>&1
+PASS above setup: Alpha and Beta grouped: Alpha,Beta
+PASS above esc: pulled out, esc, release: Alpha,Beta 307 38 686 322
+PASS above esc: moved in the row, esc, release: Alpha,Beta
+PASS above esc: over another group, esc, release: Sigma
+PASS above esc: dragging still works afterwards: Alpha,Beta
+PASS above menu rename: esc keeps the name: 2 0 Beta
+PASS above menu close others quits Alpha: no yes
+ci/clicks.sh: line 222: 65162 Terminated: 15          $B/DummyWin "$@" > /dev/null 2>&1
+ci/clicks.sh: line 222: 65208 Terminated: 15          $B/DummyWin "$@" > /dev/null 2>&1
+PASS above minus: only Nu2 is put away: 0 1 false
+PASS above minus: Nu2 comes back: 1 1
+ci/clicks.sh: line 29: 66385 Terminated: 15          $B/DummyWin "$@" > /dev/null 2>&1
+PASS above setup: Alpha and Beta grouped: Alpha,Beta
+PASS above name: cmd-click Alpha, type, return: 2 0 2
+PASS above name: front window unchanged: Beta
+PASS above name: esc keeps the name: 2 0
+PASS above name: cmd-click on x of Beta, click elsewhere: 2 yes
+PASS above name: click inside the box, select all, type: 2 0
+PASS above name: click another tab while typing: 2 Alpha
+PASS above name: after WindowTabs restarts: 2 2
+PASS above name: empty restores Beta: 2 0
+PASS above name: plain click still switches: Beta
+ci/clicks.sh: line 428: 67517 Terminated: 15          $B/DummyWin "$@" > /dev/null 2>&1
+ci/clicks.sh: line 428: 67535 Terminated: 15          $B/DummyWin "$@" > /dev/null 2>&1
+ci/clicks.sh: line 428: 67878 Terminated: 15          $B/DummyWin "$@" > /dev/null 2>&1
+PASS above pin one: only Nu is pinned: Nu
+PASS above pin one: after WindowTabs restarts: Nu
+ci/clicks.sh: line 428: 69136 Terminated: 15          $B/DummyWin "$@" > /dev/null 2>&1
+PASS above pin one: after the app restarts: 1 1 Nu
+PASS above pin one: closing Nu does not pin Nu2: 0 1 none
+PASS above pin one: pin Nu2: Nu2
+ci/clicks.sh: line 428: 69822 Terminated: 15          $B/DummyWin "$@" > /dev/null 2>&1
+PASS above pin one: unpinned stays unpinned: none
+PASS above pin one: old record pins the first window: Nu
+ci/clicks.sh: line 29: 70545 Terminated: 15          $B/DummyWin "$@" > /dev/null 2>&1
+PASS above setup: Alpha and Beta grouped: Alpha,Beta
+PASS above slide wide: three tabs: Alpha,Beta,Sigma
+PASS above slide wide: drag first tab past the end: Beta,Sigma,Alpha
+PASS above slide wide: fast drag back to front: Alpha,Beta,Sigma
+PASS above slide wide: pull out and back in: Beta,Sigma,Alpha
+PASS above slide wide: shaky click switches to Beta: Beta Beta,Sigma,Alpha
+PASS above slide wide: pull down detaches: Sigma Alpha,Beta
+ci/clicks.sh: line 29: 70927 Terminated: 15          $B/DummyWin "$@" > /dev/null 2>&1
+ci/clicks.sh: line 29: 70994 Terminated: 15          $B/DummyWin "$@" > /dev/null 2>&1
+ci/clicks.sh: line 29: 71347 Terminated: 15          $B/DummyWin "$@" > /dev/null 2>&1
+PASS above setup: Alpha and Beta grouped: Alpha,Beta
+PASS above slide pin: three tabs: Alpha,Beta,Sigma
+PASS above slide pin: drag first tab past the end: Beta,Sigma,Alpha
+PASS above slide pin: fast drag back to front: Alpha,Beta,Sigma
+PASS above slide pin: pull out and back in: Beta,Sigma,Alpha
+PASS above slide pin: shaky click switches to Beta: Beta Beta,Sigma,Alpha
+PASS above slide pin: pull down detaches: Sigma Alpha,Beta
+ci/clicks.sh: line 29: 72163 Terminated: 15          $B/DummyWin "$@" > /dev/null 2>&1
+ci/clicks.sh: line 29: 72473 Terminated: 15          $B/DummyWin "$@" > /dev/null 2>&1
+ci/clicks.sh: line 29: 72519 Terminated: 15          $B/DummyWin "$@" > /dev/null 2>&1
+PASS above setup: Alpha and Beta grouped: Alpha,Beta
+PASS above row: drop right of the icons joins: Alpha,Beta,Sigma
+PASS above row: drag Sigma out: Sigma
+PASS above row: drop on title bar does not join: Sigma
+PASS above row: drag along own row does not join: Sigma
+PASS above row: fast drop right of the icons joins: Alpha,Beta,Sigma
+ci/clicks.sh: line 29: 73528 Terminated: 15          $B/DummyWin "$@" > /dev/null 2>&1
+ci/clicks.sh: line 29: 73630 Terminated: 15          $B/DummyWin "$@" > /dev/null 2>&1
+ci/clicks.sh: line 29: 73755 Terminated: 15          $B/DummyWin "$@" > /dev/null 2>&1
+PASS above setup: Alpha and Beta grouped: Alpha,Beta
+info above: tab bar layers 26 26
+PASS above overlap: minus on Sigma hides Sigma: true false false
+PASS above overlap: click Sigma keeps Sigma in front: Sigma
+PASS above overlap: menu close on Sigma quits it too: 0 2 no
+PASS above overlap: x on Sigma quits Sigma only: no yes yes
+PASS above overlap: drag Sigma onto Beta: Alpha,Beta,Sigma
+PASS above menu detach: Sigma Alpha,Beta
+PASS above menu pin: 36
+PASS above menu unpin: False
+PASS above menu close others: 1 0
+ci/clicks.sh: line 29: 74875 Terminated: 15          $B/DummyWin "$@" > /dev/null 2>&1
+ci/clicks.sh: line 29: 75982 Terminated: 15          $B/DummyWin "$@" > /dev/null 2>&1
+PASS above setup: Alpha and Beta grouped: Alpha,Beta
+PASS above menu close right: 1 0 1
+PASS above menu rename: 1 0
+PASS above menu restore name: 0 1
+PASS above menu close group: 0 1
+ci/clicks.sh: line 29: 76840 Terminated: 15          $B/DummyWin "$@" > /dev/null 2>&1
+PASS above setup: Alpha and Beta grouped: Alpha,Beta
+PASS above fast minus: true
+PASS above fast drag Sigma onto Beta: Alpha,Beta,Sigma
+PASS above fast x: no
+ci/clicks.sh: line 29: 78262 Terminated: 15          $B/DummyWin "$@" > /dev/null 2>&1
+ci/clicks.sh: line 29: 78266 Terminated: 15          $B/DummyWin "$@" > /dev/null 2>&1
+PASS above setup: Alpha and Beta grouped: Alpha,Beta
+PASS above busy app: minus on Beta: true
+PASS above busy app: fast drag Sigma: Alpha,Beta,Sigma
+ci/clicks.sh: line 29: 79471 Killed: 9               $B/DummyWin "$@" > /dev/null 2>&1
+ci/clicks.sh: line 29: 79102 Terminated: 15          $B/DummyWin "$@" > /dev/null 2>&1
+ci/clicks.sh: line 29: 79106 Terminated: 15          $B/DummyWin "$@" > /dev/null 2>&1
+ci/clicks.sh: line 29: 79450 Terminated: 15          $B/DummyWin "$@" > /dev/null 2>&1
+PASS above setup: Alpha and Beta grouped: Alpha,Beta
+PASS above covered bar: click in Sigma stays in Sigma: Sigma
+ci/clicks.sh: line 106: 80183 Terminated: 15          $B/DummyWin "$@" > /dev/null 2>&1
+ci/clicks.sh: line 106: 80201 Terminated: 15          $B/DummyWin "$@" > /dev/null 2>&1
+ci/clicks.sh: line 106: 80542 Terminated: 15          $B/DummyWin "$@" > /dev/null 2>&1
+ci/clicks.sh: line 106: 80563 Terminated: 15          $B/DummyWin "$@" > /dev/null 2>&1
+PASS above two windows of one app: x on Nu2 closes Nu2 only: 0 1 yes
+PASS 263 FAIL 0
+ci/clicks.sh: line 7: 80973 Terminated: 15          $B/DummyWin "$@" > /dev/null 2>&1
