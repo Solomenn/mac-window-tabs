@@ -571,6 +571,8 @@ final class TabBarView: NSView {
     // 现在是不是有一个标签正按着
     var isPressed: Bool { downID != nil }
 
+    var hovering: Bool { hoverIndex != nil }   // 鼠标停在这排标签上
+
     // 鼠标在屏幕上的点 p：更新鼠标停在哪个标签、哪个按钮上；p 是 nil 表示鼠标不在这排标签上
     private var tip: NSPanel?          // 固定成图标的标签下面显示名字的小窗口；没显示时是 nil
     private var tipTimer: Timer?
@@ -1753,6 +1755,8 @@ final class Controller: NSObject {
         let over = stripBar(at: p)
         let strip = groups.filter { inMenuBarStrip($0) }
         for g in strip { g.panel.bar.hover(atScreen: g === over ? p : nil) }
+        // 其他标签栏：鼠标已经不在上面了，却没收到系统的"鼠标离开"（例如刚拖完标签）→ 收起 × 和 –
+        for g in groups where g.panel.bar.hovering && !g.panel.frame.contains(p) && !strip.contains(where: { $0 === g }) { g.panel.bar.hover(atScreen: nil) }
         stripTap.setTabs(strip.map { ($0.panel.windowNumber, $0.panel.bar.tabFrames()) })
     }
 
