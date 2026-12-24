@@ -3,6 +3,7 @@
 # 现在做：测标签上的鼠标操作（×、–、右键菜单、拖标签合并），约 15 分钟，放到后台跑，跑完把结果推到 ci-clicks 分支；接着跑完整回归 ci/full.sh，结果推到 ci-full 分支
 cd "$(dirname "$0")/.."
 sha=$(git rev-parse --short HEAD)
+pkill -f ci/clicks.sh; pkill -f ci/full.sh; pkill -f ci/test.sh; pkill -f ci/space.sh; sleep 1; pkill -f DummyWin; pkill -x WindowTabs   # 停掉上一次还没跑完的测试
 nohup bash -c "
   bash ci/clicks.sh > /tmp/clicks-trace.txt 2>&1
   rm -rf /tmp/clicks; cp -R shots /tmp/clicks; rm -rf /tmp/clicks/.git; cp /tmp/clicks-trace.txt /tmp/clicks/

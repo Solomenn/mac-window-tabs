@@ -118,24 +118,50 @@ covered() {
   check "$MODE two windows of one app: x on Nu2 closes Nu2 only" "$(count Nu2) $(count Nu) $(alive Nu)" "0 1 yes"
 }
 
+# 标签固定成图标（一个才 34 像素宽）：拖到图标右边的空白处也能合并；拖到标题栏上、在自己窗口头顶上拖，都不合并
+row() {
+  defaults write com.solomenn.windowtabs pinnedApps -array "$PWD/$B/DummyWin"
+  fresh
+  $B/WinCtl setframe Sigma 20 420 400 250; sleep 1
+  local y=$(tab Alpha | cut -d' ' -f2)
+  drag $(tab Sigma) 960 $y
+  check "$MODE row: drop right of the icons joins" "$(grp Sigma)" "Alpha,Beta,Sigma"
+  $B/Mouse hover 60 700
+  drag $(tab Sigma) 500 600
+  check "$MODE row: drag Sigma out" "$(grp Sigma)" "Sigma"
+  $B/WinCtl setframe Sigma 20 420 400 250; sleep 1
+  read SX SY < <(tab Sigma)
+  $B/Mouse down $SX $SY; for x in 200 400 600 800 960; do $B/Mouse move $x $y; sleep 0.1; done; sleep 0.4
+  screencapture -x $S/$MODE-row-ghost.png
+  $B/Mouse move 960 $((y + 30)); sleep 0.2; $B/Mouse up 960 $((y + 30)); sleep 1.5
+  check "$MODE row: drop on title bar does not join" "$(grp Sigma)" "Sigma"
+  $B/WinCtl setframe Sigma 340 $((y + 13)) 600 250; front Sigma
+  drag $(tab Sigma) 800 $(tab Sigma | cut -d' ' -f2)
+  check "$MODE row: drag along own row does not join" "$(grp Sigma)" "Sigma"
+  $B/WinCtl setframe Sigma 20 420 400 250; sleep 1
+  $B/Mouse fastdrag $(tab Sigma) 700 $y; sleep 1.5
+  check "$MODE row: fast drop right of the icons joins" "$(grp Sigma)" "Alpha,Beta,Sigma"
+  defaults delete com.solomenn.windowtabs pinnedApps
+}
+
 pkill -x WindowTabs; pkill -f DummyWin
 $B/WinCtl closeall com.apple.finder
 defaults write com.solomenn.windowtabs autoJoin -bool false
 defaults delete com.solomenn.windowtabs testNotch 2>/dev/null; defaults delete com.solomenn.windowtabs testBandIgnoresMouse 2>/dev/null
 # 1. 菜单栏一直显示，标签在菜单栏下面
-MODE=plain; run; covered
+MODE=plain; row; run; covered
 cp ~/Library/Logs/WindowTabs.log $S/plain.log; rm -f ~/Library/Logs/WindowTabs.log
 # 2. 和用户的 Mac 一样：菜单栏自动隐藏、有刘海、标签在刘海那一条里，点击被菜单栏截走
 lim 15 osascript -e 'tell application "System Events" to tell dock preferences to set autohide menu bar to true'
 defaults write com.solomenn.windowtabs testNotch "452,572,38"
 defaults write com.solomenn.windowtabs testBandIgnoresMouse -bool true
 sleep 3
-MODE=band; run; covered
+MODE=band; row; run; covered
 cp ~/Library/Logs/WindowTabs.log $S/band.log; rm -f ~/Library/Logs/WindowTabs.log
 # 3. 有刘海，但系统仍把菜单栏算在屏幕高度里：标签栏放在菜单栏上面一层（第 2 种里放在普通窗口那一层）
 lim 15 osascript -e 'tell application "System Events" to tell dock preferences to set autohide menu bar to false'
 sleep 4
-MODE=above; run; covered
+MODE=above; row; run; covered
 cp ~/Library/Logs/WindowTabs.log $S/above.log
 defaults delete com.solomenn.windowtabs testNotch; defaults delete com.solomenn.windowtabs testBandIgnoresMouse; defaults delete com.solomenn.windowtabs autoJoin
 lim 15 osascript -e 'tell application "System Events" to tell dock preferences to set autohide menu bar to false'

@@ -454,6 +454,8 @@ final class TabBarView: NSView {
     // × 和 – 能按到的范围：左右和画出来的一样宽，上下是整个标签的高度
     private func pressRect(_ r: NSRect) -> NSRect { NSRect(x: r.minX - 1, y: 0, width: r.width + 2, height: bounds.height) }
 
+    private var grabX: CGFloat = 0              // 按下的地方离这个标签的左边多远；拖动时半透明标签和鼠标一直保持这个距离
+
     private var caught = false                  // 现在按着的这一下是 StripTap 拦下来的
 
     func press(atScreen p: NSPoint) {
@@ -466,6 +468,7 @@ final class TabBarView: NSView {
         downOnClose = i.map { showsClose($0) && pressRect(closeRect($0)).contains(q) } ?? false
         downOnHide = !downOnClose && (i.map { showsHide($0) && pressRect(hideRect($0)).contains(q) } ?? false)
         downPoint = p
+        grabX = i.map { q.x - tabRect($0).minX } ?? 0
         dragging = false
         released = nil
         log("mouseDown index=\(i.map(String.init) ?? "nil") on=\(downOnClose ? "x" : downOnHide ? "minus" : "tab")")
@@ -498,7 +501,7 @@ final class TabBarView: NSView {
             dragging = true
             showGhost(item)
         }
-        ghost?.setFrameOrigin(NSPoint(x: now.x - 30, y: now.y - bounds.height / 2))
+        ghost?.setFrameOrigin(NSPoint(x: now.x - grabX, y: now.y - bounds.height / 2))
         if dragging { onDragMove?(id, now) }
     }
 
@@ -533,12 +536,12 @@ final class TabBarView: NSView {
     // 拖动时跟着鼠标走的半透明标签
     private func showGhost(_ item: TabItem) {
         let w = item.pinned ? TabBarView.pinnedWidth : tabWidth
-        let panel = NSPanel(contentRect: NSRect(x: 0, y: 0, width: w, height: bounds.height),
-                            styleMask: [.borderless, .nonactivatingPanel], backing: .buffered, defer: false)
+        let panel = GhostPanel(contentRect: NSRect(x: 0, y: 0, width: w, height: bounds.height),
+                               styleMask: [.borderless, .nonactivatingPanel], backing: .buffered, defer: false)
         panel.isOpaque = false
         panel.backgroundColor = .clear
         panel.hasShadow = true
-        panel.level = .floating
+        panel.level = NSWindow.Level(rawValue: Controller.bandLevel.rawValue + 1)   // 比刘海那一条里的标签栏高一层，拖到那里时不会被挡住
         panel.ignoresMouseEvents = true
         panel.alphaValue = 0.85
         let view = TabBarView(frame: NSRect(x: 0, y: 0, width: w, height: bounds.height))
@@ -1836,20 +1839,36 @@ final class Controller: NSObject {
         if AXIsProcessTrusted() { stripTap.start() }   // 没有权限时，等 tick() 发现权限回来了再开始
     }
 
-    // 落点在哪个组上：只认别的组的标签栏（拖到窗口的标题栏上不算）；几个组都符合时取最靠前的
-    //   标签栏被前面的窗口盖住了（用户看不见它）→ 不算
+    // 这个组的标签那一整排：上下和标签栏一样高，左右和窗口 fw 一样宽，包括标签右边的空白
+    func tabRow(_ g: Group, _ fw: Win) -> CGRect {
+        let l = min(g.barRect.minX, fw.frame.minX), r = max(g.barRect.maxX, fw.frame.maxX)
+        return CGRect(x: l, y: g.barRect.minY, width: r - l, height: g.barRect.height)
+    }
+
+    // 落点在哪个组上（拖到窗口的标题栏上不算）。分两步找，每一步里几个组都符合时取最靠前的：
+    //   第 1 步：落点在某个组的标签栏上（四周放宽 8 像素）
+    //   第 2 步：第 1 步没找到 → 落点在某个组的标签那一整排上，包括标签右边的空白
+    //     例：组里 3 个标签都固定成图标，一共才 106 像素宽 → 在图标右边的空白处松手，也算放进这个组
+    //     自己这一排压在那个组前面，并且落点在自己这一排上 → 不算，这是在自己窗口头顶上拖
+    //   两步都一样：标签栏的这个地方被前面的窗口盖住了（用户看不见）→ 不算
     //   落点在自己这排标签上，这排有好几个标签，并且压在那个组的标签栏上面 → 不算，这是在调整自己这排的顺序
     func target(for id: CGWindowID, at p: CGPoint) -> Group? {
-        var best: (Group, Int)?
+        let src = groups.first { $0.members.contains(id) }
+        let front = src?.active.flatMap { wins[$0] }   // 自己这一组最前面的窗口
+        var onBar: (Group, Int)?, onRow: (Group, Int)?
         for g in groups where !g.members.contains(id) {
-            guard g.panel.shownHere, let a = g.active, let fw = wins[a], g.barRect.insetBy(dx: -8, dy: -8).contains(p) else { continue }
-            if g.panel.level != Controller.bandLevel,
-               wins.values.contains(where: { $0.z < fw.z && !g.members.contains($0.id) && $0.frame.contains(p) }) { continue }
-            if best == nil || fw.z < best!.1 { best = (g, fw.z) }
+            guard g.panel.shownHere, let a = g.active, let fw = wins[a] else { continue }
+            let covered = wins.values.contains { $0.z < fw.z && !g.members.contains($0.id) && $0.frame.contains(p) }
+            if g.barRect.insetBy(dx: -8, dy: -8).contains(p) {
+                if covered, g.panel.level != Controller.bandLevel { continue }
+                if onBar == nil || fw.z < onBar!.1 { onBar = (g, fw.z) }
+            } else if !covered, tabRow(g, fw).insetBy(dx: 0, dy: -8).contains(p) {
+                if let src, let front, front.z < fw.z, tabRow(src, front).insetBy(dx: 0, dy: -8).contains(p) { continue }
+                if onRow == nil || fw.z < onRow!.1 { onRow = (g, fw.z) }
+            }
         }
-        if let b = best, let src = groups.first(where: { $0.members.contains(id) }), src.members.count > 1,
-           src.barRect.contains(p), let z = src.active.flatMap({ wins[$0]?.z }), z < b.1 { return nil }
-        return best?.0
+        if let b = onBar, let src, let front, src.members.count > 1, src.barRect.contains(p), front.z < b.1 { return nil }
+        return (onBar ?? onRow)?.0
     }
 
     // 拖着标签移动时：经过哪个组，就给那个组的窗口和标签栏罩上蓝色；没经过任何组就收起蓝色
@@ -2654,4 +2673,9 @@ enum Main {
         app.delegate = d
         app.run()
     }
+}
+
+// 拖动时跟着鼠标走的半透明标签：系统默认会把窗口挡在菜单栏下面，拖到屏幕最顶上时标签就对不准鼠标；原样保留程序给的位置
+final class GhostPanel: NSPanel {
+    override func constrainFrameRect(_ frameRect: NSRect, to screen: NSScreen?) -> NSRect { frameRect }
 }
