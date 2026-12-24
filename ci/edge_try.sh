@@ -10,16 +10,13 @@ defaults write com.solomenn.windowtabs testNotch "452,572,38"; defaults write co
 say "set: $(lim 15 osascript -e 'tell application "System Events" to tell dock preferences to set autohide menu bar to true' 2>&1) $(defaults read -g _HIHideMenuBar 2>&1)"
 sleep 3; $B/DummyWin Alpha 300 440 700 300 red > /dev/null 2>&1 & sleep 3; open $B/WindowTabs.app; sleep 4
 go() { local a=$(n); shift; "$@"; sleep 1; screencapture -x "$S/try-$T.png"; local b=$(n); $B/Mouse hover 60 500; sleep 2; say "$T: $((b-a))"; }
-T=a; go x $B/Mouse hover 850 0
-T=b; go x eval '$B/Mouse hover 850 600; $B/Mouse hover 850 0; sleep 0.8'
-T=c; go x eval 'for i in 1 2 3 4 5; do $B/Mouse hover $((850+i)) 0; done'
-T=d; go x $B/Mouse path 850 300 850 0
-T=e; go x $B/Mouse path 850 300 850 -5
-if [ "$1" = restart ]; then :; fi
-killall SystemUIServer ControlCenter Dock; sleep 8
-T=f; go x $B/Mouse hover 850 0
-T=g; go x $B/Mouse path 850 300 850 0
-T=h; go x eval '$B/Mouse hover 850 200; sleep 0.2; $B/Mouse hover 850 30; $B/Mouse hover 850 0; sleep 0.3; $B/Mouse hover 853 0; sleep 0.8'
-read X Y < <(python3 ci/state.py tab Alpha); T=i; go x $B/Mouse hover $X 0
+pic() { screencapture -x "$S/try-$1.png"; }
+pkill -x WindowTabs; sleep 1
+$B/Mouse hover 850 600; sleep 1; $B/Mouse hover 850 0; sleep 0.8; pic 1
+$B/Mouse hover 850 600; sleep 2; autohide() { lim 15 osascript -e "tell application \"System Events\" to tell dock preferences to set autohide menu bar to $1" 2>&1; }
+autohide false; defaults delete -g _HIHideMenuBar; killall SystemUIServer ControlCenter Dock; sleep 8
+autohide true; $B/Mouse hover 850 600; sleep 5; $B/Mouse hover 850 0; sleep 0.8; pic 2
+$B/Mouse hover 850 600; sleep 2
+open $B/WindowTabs.app; sleep 5; $B/Mouse hover 850 0; sleep 0.8; pic 3; $B/Mouse hover 850 600; sleep 2
 grep "menu bar\|make way" ~/Library/Logs/WindowTabs.log >> $R
 defaults delete com.solomenn.windowtabs testNoEdge

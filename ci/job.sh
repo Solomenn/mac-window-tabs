@@ -4,3 +4,4 @@
 cd "$(dirname "$0")/.."
 pkill -f ci/quit.sh; pkill -f ci/clicks; pkill -f ci/full.sh; pkill -f ci/test.sh; pkill -f ci/space.sh; sleep 1; pkill -f DummyWin; pkill -x WindowTabs; pkill -x Tips
 bash ci/edge_try.sh
+# 5
