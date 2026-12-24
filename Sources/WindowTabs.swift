@@ -2625,7 +2625,7 @@ final class Controller: NSObject {
     //      否 → 只关窗口，程序继续运行
     func closeTab(_ id: CGWindowID) {
         guard let w = wins[id] else { return }
-        // 这个程序除了这个窗口还有没有别的普通窗口（包括最小化的）：有 → 只关这个窗口，程序继续运行
+        // 这个程序还有没有别的标签（包括最小化的窗口）：有 → 只关这个窗口，程序继续运行
         let others = otherStandardWindows(pid: w.pid, except: id)
         close([id])
         if others > 0 { log("close only, \(others) other windows left"); return }
@@ -2695,7 +2695,13 @@ final class Controller: NSObject {
         focus(g.members[target])
     }
 
-    // 程序 pid 除了 except 这个窗口以外，还有几个普通窗口（包括最小化的）
+    // 点 × 之后要不要退出程序：看进程 pid 除了窗口 except 以外还有几个窗口
+    //   一个窗口怎样才算？
+    //     它有自己的标签（在某个组里；或者最小化了、标签暂时拿掉了）→ 算
+    //     WindowTabs 还没见过它（例如它在别的桌面上，或者一直最小化着），并且它看得见：不是全透明，长宽都有 100 → 算
+    //     其他 → 不算：不挂标签的衍生窗口、程序藏在后台的窗口
+    //   例：Edge 开着两个窗口、两个标签 → 点其中一个的 × → 只关这一个
+    //       微信在"衍生窗口不挂标签的程序"名单里，开着主窗口和看图窗口，只有一个标签 → 点 × → 微信退出
     func otherStandardWindows(pid: pid_t, except: CGWindowID) -> Int {
         var value: CFTypeRef?
         guard AXUIElementCopyAttributeValue(AXUIElementCreateApplication(pid), kAXWindowsAttribute as CFString, &value) == .success,
@@ -2703,9 +2709,20 @@ final class Controller: NSObject {
         var n = 0
         for e in list where axString(e, kAXSubroleAttribute) == kAXStandardWindowSubrole {
             var id: CGWindowID = 0
-            if _AXUIElementGetWindow(e, &id) == .success, id != except { n += 1 }
+            guard _AXUIElementGetWindow(e, &id) == .success, id != except else { continue }
+            let tab = awayFrom[id] != nil || groups.contains { $0.members.contains(id) }
+            let counts = tab || lastSeen[id] == nil && wins[id] == nil && looksReal(id)
+            log("other window \(axString(e, kAXTitleAttribute) ?? "") tab=\(tab) counts=\(counts)")
+            if counts { n += 1 }
         }
         return n
+    }
+
+    // 窗口看得见：不是全透明，长宽都有 100
+    func looksReal(_ id: CGWindowID) -> Bool {
+        guard let d = (CGWindowListCopyWindowInfo([.optionIncludingWindow], id) as? [[String: Any]])?.first,
+              let b = d[kCGWindowBounds as String] as? [String: Any], let r = CGRect(dictionaryRepresentation: b as CFDictionary) else { return false }
+        return (d[kCGWindowAlpha as String] as? Double ?? 1) > 0 && r.width >= 100 && r.height >= 100
     }
 
     // 右键标签弹出的菜单

@@ -38,7 +38,25 @@ one() {  # one 软件名 进程名 [打开什么]
 }
 echo hello > /tmp/a.txt
 echo "<html><title>hello</title>hi" > /tmp/a.html
-for round in 1 2; do
+for a in "Google Chrome" "Microsoft Edge" Firefox "Visual Studio Code"; do sudo xattr -dr com.apple.quarantine "/Applications/$a.app" 2>/dev/null; done
+# 一个软件两个窗口（DummyApp 开 Kim，3 秒后再开 Kim2）
+two() {
+  open -n $B/DummyApp.app --args Kim 300 300 500 300 green second; sleep 7
+  $B/WinCtl setframe Kim 60 420 480 260; $B/WinCtl setframe Kim2 480 120 480 260; sleep 1.5; $B/WinCtl raise Kim; sleep 1
+  local x=$(python3 -c "import json;[print(int(t['x']+t['w']-16),int(t['y']+t['h']/2)) for g in json.load(open('$J'))['groups'] for t in g['tabs'] if t['title']=='Kim']" | head -1)
+  say "$1: tabs $(ids)"
+  $B/Mouse hover $x; sleep 0.4; $B/Mouse click $x; sleep 4
+  say "$1: after x on Kim -> $(run DummyApp) (want $2), Kim2 tabs=$(python3 ci/state.py count Kim2)"
+}
+two "two tabs" RUNNING
+x=$(python3 -c "import json;[print(int(t['x']+t['w']-16),int(t['y']+t['h']/2)) for g in json.load(open('$J'))['groups'] for t in g['tabs'] if t['title']=='Kim2']" | head -1)
+$B/WinCtl raise Kim2; sleep 1; $B/Mouse hover $x; $B/Mouse click $x; sleep 4
+say "two tabs: after x on Kim2 -> $(run DummyApp) (want QUIT)"
+pkill -x DummyApp; sleep 1
+defaults write com.solomenn.windowtabs noTabDerived -array com.solomenn.dummyapp; sleep 1
+two "derived window without tab" QUIT
+defaults delete com.solomenn.windowtabs noTabDerived; pkill -x DummyApp; sleep 1
+for round in 1; do
 say "== round $round"
 one TextEdit TextEdit /tmp/a.txt
 one Calculator Calculator
@@ -48,9 +66,9 @@ one Reminders Reminders
 one Stickies Stickies
 one Dictionary Dictionary
 one Safari Safari /tmp/a.html
-one "Google Chrome" "Google Chrome" /tmp/a.html
+for q in 1 2; do one "Google Chrome" "Google Chrome" /tmp/a.html
 one "Microsoft Edge" "Microsoft Edge" /tmp/a.html
-one Firefox firefox /tmp/a.html
+one Firefox firefox /tmp/a.html; done
 one "Visual Studio Code" "Electron"
 one Terminal Terminal
 done
