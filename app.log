@@ -1,0 +1,1150 @@
+2026-12-24 15:40:26 +0000 menu bar shown=true
+2026-12-24 15:40:28 +0000 screen frame=(0.0, 0.0, 1024.0, 768.0) visible=(0.0, 58.0, 1024.0, 710.0) safeTop=0.0 left=nil right=nil _HIHideMenuBar=Optional(0) menuBarOnScreen=Optional(true) autoHide=true
+2026-12-24 15:40:32 +0000 start trusted=true
+2026-12-24 15:40:32 +0000 strip tap started
+2026-12-24 15:40:32 +0000 cmd-W tap started
+2026-12-24 15:40:32 +0000 screen frame=(0.0, 0.0, 1024.0, 768.0) visible=(0.0, 60.0, 1024.0, 677.0) safeTop=0.0 left=nil right=nil _HIHideMenuBar=Optional(0) menuBarOnScreen=Optional(true) autoHide=false
+2026-12-24 15:40:35 +0000 new window Alpha stays alone: appHadWindows=false allowed=true autoJoin=false resizable=true currentGroupTabs=0 currentGroupOnThisDesktop=false justSwitchedDesktop=false
+2026-12-24 15:40:35 +0000 make room Alpha (307.0, 34.0, 686.0, 326.0) -> (307.0, 38.0, 686.0, 322.0)
+2026-12-24 15:40:36 +0000 screen frame=(0.0, 0.0, 1024.0, 768.0) visible=(0.0, 58.0, 1024.0, 679.0) safeTop=0.0 left=nil right=nil _HIHideMenuBar=Optional(0) menuBarOnScreen=Optional(true) autoHide=false
+2026-12-24 15:40:37 +0000 new window Beta stays alone: appHadWindows=false allowed=true autoJoin=false resizable=true currentGroupTabs=1 currentGroupOnThisDesktop=true justSwitchedDesktop=false
+2026-12-24 15:40:38 +0000 screen frame=(0.0, 0.0, 1024.0, 768.0) visible=(0.0, 57.0, 1024.0, 680.0) safeTop=0.0 left=nil right=nil _HIHideMenuBar=Optional(0) menuBarOnScreen=Optional(true) autoHide=false
+2026-12-24 15:40:40 +0000 mouseDown index=0 on=tab
+2026-12-24 15:40:42 +0000 finish dragging=true exact=true
+2026-12-24 15:40:42 +0000 join Beta -> Alpha
+2026-12-24 15:40:44 +0000 new window Sigma stays alone: appHadWindows=false allowed=true autoJoin=false resizable=true currentGroupTabs=2 currentGroupOnThisDesktop=true justSwitchedDesktop=false
+2026-12-24 15:40:44 +0000 make room Sigma (305.0, 33.0, 690.0, 328.0) -> (305.0, 38.0, 690.0, 323.0)
+2026-12-24 15:40:44 +0000 screen frame=(0.0, 0.0, 1024.0, 768.0) visible=(0.0, 56.0, 1024.0, 681.0) safeTop=0.0 left=nil right=nil _HIHideMenuBar=Optional(0) menuBarOnScreen=Optional(true) autoHide=false
+2026-12-24 15:40:49 +0000 strip tap button=0 at (872.0, 25.0)
+2026-12-24 15:40:49 +0000 mouseDown index=1 on=tab
+2026-12-24 15:40:49 +0000 pulled out of row
+2026-12-24 15:40:51 +0000 drag cancelled by esc
+2026-12-24 15:40:54 +0000 strip tap button=0 at (672.0, 25.0)
+2026-12-24 15:40:54 +0000 mouseDown index=0 on=tab
+2026-12-24 15:40:55 +0000 drag cancelled by esc
+2026-12-24 15:40:58 +0000 strip tap button=0 at (672.0, 25.0)
+2026-12-24 15:40:58 +0000 mouseDown index=0 on=tab
+2026-12-24 15:41:00 +0000 drag cancelled by esc
+2026-12-24 15:41:02 +0000 strip tap button=0 at (872.0, 25.0)
+2026-12-24 15:41:02 +0000 mouseDown index=1 on=tab
+2026-12-24 15:41:04 +0000 finish dragging=true exact=true
+2026-12-24 15:41:04 +0000 reorder ["Beta", "Alpha"]
+2026-12-24 15:41:07 +0000 strip tap button=1 at (872.0, 25.0)
+2026-12-24 15:41:09 +0000 rename in place Alpha
+2026-12-24 15:41:13 +0000 strip tap button=1 at (672.0, 25.0)
+2026-12-24 15:41:15 +0000 close Alpha
+2026-12-24 15:41:15 +0000 align Alpha (308.0, 38.0, 684.0, 322.0) -> (307.0, 38.0, 686.0, 322.0)
+2026-12-24 15:41:15 +0000 align Alpha (313.0, 41.0, 674.0, 316.0) -> (307.0, 38.0, 686.0, 322.0)
+2026-12-24 15:41:15 +0000 align Alpha (314.0, 41.0, 672.0, 316.0) -> (307.0, 38.0, 686.0, 322.0)
+2026-12-24 15:41:16 +0000 closed Alpha, tab leaves group
+2026-12-24 15:41:16 +0000 quit DummyWin
+2026-12-24 15:41:18 +0000 screen frame=(0.0, 0.0, 1024.0, 768.0) visible=(0.0, 57.0, 1024.0, 680.0) safeTop=0.0 left=nil right=nil _HIHideMenuBar=Optional(0) menuBarOnScreen=Optional(true) autoHide=false
+2026-12-24 15:41:19 +0000 new window Nu stays alone: appHadWindows=false allowed=true autoJoin=false resizable=true currentGroupTabs=0 currentGroupOnThisDesktop=false justSwitchedDesktop=false
+2026-12-24 15:41:19 +0000 snap up Nu (307.0, 59.0, 686.0, 271.0) -> (307.0, 38.0, 686.0, 292.0)
+2026-12-24 15:41:20 +0000 screen frame=(0.0, 0.0, 1024.0, 768.0) visible=(0.0, 58.0, 1024.0, 679.0) safeTop=0.0 left=nil right=nil _HIHideMenuBar=Optional(0) menuBarOnScreen=Optional(true) autoHide=false
+2026-12-24 15:41:22 +0000 new window Nu2 stays alone: appHadWindows=true allowed=true autoJoin=false resizable=true currentGroupTabs=1 currentGroupOnThisDesktop=true justSwitchedDesktop=false
+2026-12-24 15:41:25 +0000 snap up Nu (300.0, 57.0, 700.0, 275.0) -> (300.0, 38.0, 700.0, 294.0)
+2026-12-24 15:41:28 +0000 mouseDown index=0 on=minus
+2026-12-24 15:41:28 +0000 finish dragging=false exact=true
+2026-12-24 15:41:28 +0000 other window Nu tab=true counts=true
+2026-12-24 15:41:28 +0000 minimize only Nu2
+2026-12-24 15:41:29 +0000 minimized Nu2, tab leaves group
+2026-12-24 15:41:30 +0000 screen frame=(0.0, 0.0, 1024.0, 768.0) visible=(0.0, 57.0, 1024.0, 680.0) safeTop=0.0 left=nil right=nil _HIHideMenuBar=Optional(0) menuBarOnScreen=Optional(true) autoHide=false
+2026-12-24 15:41:31 +0000 back Nu2, its group is gone, stays alone
+2026-12-24 15:41:32 +0000 screen frame=(0.0, 0.0, 1024.0, 768.0) visible=(0.0, 58.0, 1024.0, 679.0) safeTop=0.0 left=nil right=nil _HIHideMenuBar=Optional(0) menuBarOnScreen=Optional(true) autoHide=false
+2026-12-24 15:41:35 +0000 pinned Nu2 = true
+2026-12-24 15:41:35 +0000 pinnedApps = ["/Users/runner/work/mac-window-tabs/mac-window-tabs/build/DummyWin"]
+2026-12-24 15:41:42 +0000 pinned Nu2 = false
+2026-12-24 15:41:42 +0000 pinnedApps = []
+2026-12-24 15:41:46 +0000 start trusted=true
+2026-12-24 15:41:46 +0000 strip tap started
+2026-12-24 15:41:46 +0000 cmd-W tap started
+2026-12-24 15:41:46 +0000 screen frame=(0.0, 0.0, 1024.0, 768.0) visible=(0.0, 60.0, 1024.0, 677.0) safeTop=0.0 left=nil right=nil _HIHideMenuBar=Optional(0) menuBarOnScreen=Optional(true) autoHide=false
+2026-12-24 15:41:49 +0000 new window Alpha stays alone: appHadWindows=false allowed=true autoJoin=false resizable=true currentGroupTabs=0 currentGroupOnThisDesktop=false justSwitchedDesktop=false
+2026-12-24 15:41:49 +0000 make room Alpha (307.0, 34.0, 686.0, 326.0) -> (307.0, 38.0, 686.0, 322.0)
+2026-12-24 15:41:50 +0000 screen frame=(0.0, 0.0, 1024.0, 768.0) visible=(0.0, 58.0, 1024.0, 679.0) safeTop=0.0 left=nil right=nil _HIHideMenuBar=Optional(0) menuBarOnScreen=Optional(true) autoHide=false
+2026-12-24 15:41:51 +0000 new window Beta stays alone: appHadWindows=false allowed=true autoJoin=false resizable=true currentGroupTabs=1 currentGroupOnThisDesktop=true justSwitchedDesktop=false
+2026-12-24 15:41:52 +0000 screen frame=(0.0, 0.0, 1024.0, 768.0) visible=(0.0, 57.0, 1024.0, 680.0) safeTop=0.0 left=nil right=nil _HIHideMenuBar=Optional(0) menuBarOnScreen=Optional(true) autoHide=false
+2026-12-24 15:41:54 +0000 mouseDown index=0 on=tab
+2026-12-24 15:41:55 +0000 finish dragging=true exact=true
+2026-12-24 15:41:55 +0000 join Beta -> Alpha
+2026-12-24 15:41:57 +0000 new window Sigma stays alone: appHadWindows=false allowed=true autoJoin=false resizable=true currentGroupTabs=2 currentGroupOnThisDesktop=true justSwitchedDesktop=false
+2026-12-24 15:41:57 +0000 make room Sigma (307.0, 34.0, 686.0, 326.0) -> (307.0, 38.0, 686.0, 322.0)
+2026-12-24 15:41:58 +0000 screen frame=(0.0, 0.0, 1024.0, 768.0) visible=(0.0, 56.0, 1024.0, 681.0) safeTop=0.0 left=nil right=nil _HIHideMenuBar=Optional(0) menuBarOnScreen=Optional(true) autoHide=false
+2026-12-24 15:42:03 +0000 strip tap button=0 at (672.0, 25.0)
+2026-12-24 15:42:03 +0000 mouseDown index=0 on=tab
+2026-12-24 15:42:03 +0000 finish dragging=false exact=true
+2026-12-24 15:42:03 +0000 rename in place Alpha
+2026-12-24 15:42:05 +0000 rename -> One
+2026-12-24 15:42:07 +0000 strip tap button=0 at (672.0, 25.0)
+2026-12-24 15:42:07 +0000 mouseDown index=0 on=tab
+2026-12-24 15:42:07 +0000 finish dragging=false exact=true
+2026-12-24 15:42:07 +0000 rename in place One
+2026-12-24 15:42:11 +0000 strip tap button=0 at (956.0, 25.0)
+2026-12-24 15:42:11 +0000 mouseDown index=1 on=tab
+2026-12-24 15:42:11 +0000 finish dragging=false exact=true
+2026-12-24 15:42:11 +0000 rename in place Beta
+2026-12-24 15:42:12 +0000 rename -> Two
+2026-12-24 15:42:16 +0000 strip tap button=0 at (872.0, 25.0)
+2026-12-24 15:42:16 +0000 mouseDown index=1 on=tab
+2026-12-24 15:42:16 +0000 finish dragging=false exact=true
+2026-12-24 15:42:16 +0000 rename in place Two
+2026-12-24 15:42:19 +0000 rename -> Three
+2026-12-24 15:42:21 +0000 strip tap button=0 at (872.0, 25.0)
+2026-12-24 15:42:21 +0000 mouseDown index=1 on=tab
+2026-12-24 15:42:21 +0000 finish dragging=false exact=true
+2026-12-24 15:42:21 +0000 rename in place Three
+2026-12-24 15:42:23 +0000 strip tap button=0 at (672.0, 25.0)
+2026-12-24 15:42:23 +0000 rename -> Four
+2026-12-24 15:42:23 +0000 mouseDown index=0 on=tab
+2026-12-24 15:42:23 +0000 finish dragging=false exact=true
+2026-12-24 15:42:23 +0000 click One
+2026-12-24 15:42:24 +0000 click One result: frontmost=true
+2026-12-24 15:42:26 +0000 start trusted=true
+2026-12-24 15:42:26 +0000 strip tap started
+2026-12-24 15:42:26 +0000 cmd-W tap started
+2026-12-24 15:42:26 +0000 screen frame=(0.0, 0.0, 1024.0, 768.0) visible=(0.0, 56.0, 1024.0, 681.0) safeTop=0.0 left=nil right=nil _HIHideMenuBar=Optional(0) menuBarOnScreen=Optional(true) autoHide=false
+2026-12-24 15:42:27 +0000 restored group ["One", "Four"], 0 not on screen now
+2026-12-24 15:42:30 +0000 strip tap button=0 at (872.0, 25.0)
+2026-12-24 15:42:30 +0000 mouseDown index=1 on=tab
+2026-12-24 15:42:30 +0000 finish dragging=false exact=true
+2026-12-24 15:42:30 +0000 rename in place Four
+2026-12-24 15:42:32 +0000 rename -> 
+2026-12-24 15:42:34 +0000 strip tap button=0 at (872.0, 25.0)
+2026-12-24 15:42:34 +0000 mouseDown index=1 on=tab
+2026-12-24 15:42:34 +0000 finish dragging=false exact=true
+2026-12-24 15:42:34 +0000 click Beta
+2026-12-24 15:42:34 +0000 click Beta result: frontmost=true
+2026-12-24 15:42:37 +0000 start trusted=true
+2026-12-24 15:42:37 +0000 strip tap started
+2026-12-24 15:42:37 +0000 cmd-W tap started
+2026-12-24 15:42:37 +0000 screen frame=(0.0, 0.0, 1024.0, 768.0) visible=(0.0, 60.0, 1024.0, 677.0) safeTop=0.0 left=nil right=nil _HIHideMenuBar=Optional(0) menuBarOnScreen=Optional(true) autoHide=false
+2026-12-24 15:42:41 +0000 new window Nu stays alone: appHadWindows=false allowed=true autoJoin=false resizable=true currentGroupTabs=0 currentGroupOnThisDesktop=false justSwitchedDesktop=false
+2026-12-24 15:42:41 +0000 snap up Nu (307.0, 59.0, 686.0, 271.0) -> (307.0, 38.0, 686.0, 292.0)
+2026-12-24 15:42:41 +0000 screen frame=(0.0, 0.0, 1024.0, 768.0) visible=(0.0, 58.0, 1024.0, 679.0) safeTop=0.0 left=nil right=nil _HIHideMenuBar=Optional(0) menuBarOnScreen=Optional(true) autoHide=false
+2026-12-24 15:42:44 +0000 new window Nu2 stays alone: appHadWindows=true allowed=true autoJoin=false resizable=true currentGroupTabs=1 currentGroupOnThisDesktop=true justSwitchedDesktop=false
+2026-12-24 15:42:46 +0000 snap up Nu (300.0, 57.0, 700.0, 275.0) -> (300.0, 38.0, 700.0, 294.0)
+2026-12-24 15:42:49 +0000 strip tap button=1 at (672.0, 25.0)
+2026-12-24 15:42:51 +0000 pinned Nu = true
+2026-12-24 15:42:51 +0000 pinnedApps = ["/Users/runner/work/mac-window-tabs/mac-window-tabs/build/DummyWin"]
+2026-12-24 15:42:53 +0000 start trusted=true
+2026-12-24 15:42:53 +0000 strip tap started
+2026-12-24 15:42:53 +0000 cmd-W tap started
+2026-12-24 15:42:53 +0000 screen frame=(0.0, 0.0, 1024.0, 768.0) visible=(0.0, 58.0, 1024.0, 679.0) safeTop=0.0 left=nil right=nil _HIHideMenuBar=Optional(0) menuBarOnScreen=Optional(true) autoHide=false
+2026-12-24 15:42:59 +0000 pin first window of /Users/runner/work/mac-window-tabs/mac-window-tabs/build/DummyWin
+2026-12-24 15:42:59 +0000 new window Nu stays alone: appHadWindows=false allowed=true autoJoin=false resizable=true currentGroupTabs=0 currentGroupOnThisDesktop=false justSwitchedDesktop=false
+2026-12-24 15:42:59 +0000 snap up Nu (307.0, 59.0, 686.0, 271.0) -> (307.0, 38.0, 686.0, 292.0)
+2026-12-24 15:43:02 +0000 new window Nu2 stays alone: appHadWindows=true allowed=true autoJoin=false resizable=true currentGroupTabs=1 currentGroupOnThisDesktop=true justSwitchedDesktop=false
+2026-12-24 15:43:05 +0000 snap up Nu (300.0, 57.0, 700.0, 275.0) -> (300.0, 38.0, 700.0, 294.0)
+2026-12-24 15:43:07 +0000 strip tap button=1 at (324.0, 25.0)
+2026-12-24 15:43:09 +0000 other window Nu2 tab=true counts=true
+2026-12-24 15:43:09 +0000 close only, 1 other windows left
+2026-12-24 15:43:09 +0000 close Nu
+2026-12-24 15:43:09 +0000 snap up Nu (306.0, 40.0, 688.0, 290.0) -> (306.0, 38.0, 688.0, 292.0)
+2026-12-24 15:43:09 +0000 snap up Nu (307.0, 41.0, 686.0, 288.0) -> (307.0, 38.0, 686.0, 291.0)
+2026-12-24 15:43:09 +0000 closed Nu, tab leaves group
+2026-12-24 15:43:14 +0000 pinned Nu2 = true
+2026-12-24 15:43:14 +0000 pinnedApps = ["/Users/runner/work/mac-window-tabs/mac-window-tabs/build/DummyWin"]
+2026-12-24 15:43:17 +0000 pinned Nu2 = false
+2026-12-24 15:43:17 +0000 pinnedApps = []
+2026-12-24 15:43:20 +0000 screen frame=(0.0, 0.0, 1024.0, 768.0) visible=(0.0, 60.0, 1024.0, 677.0) safeTop=0.0 left=nil right=nil _HIHideMenuBar=Optional(0) menuBarOnScreen=Optional(true) autoHide=false
+2026-12-24 15:43:21 +0000 new window Nu stays alone: appHadWindows=false allowed=true autoJoin=false resizable=true currentGroupTabs=0 currentGroupOnThisDesktop=false justSwitchedDesktop=false
+2026-12-24 15:43:21 +0000 snap up Nu (307.0, 59.0, 686.0, 271.0) -> (307.0, 38.0, 686.0, 292.0)
+2026-12-24 15:43:22 +0000 screen frame=(0.0, 0.0, 1024.0, 768.0) visible=(0.0, 58.0, 1024.0, 679.0) safeTop=0.0 left=nil right=nil _HIHideMenuBar=Optional(0) menuBarOnScreen=Optional(true) autoHide=false
+2026-12-24 15:43:24 +0000 new window Nu2 stays alone: appHadWindows=true allowed=true autoJoin=false resizable=true currentGroupTabs=1 currentGroupOnThisDesktop=true justSwitchedDesktop=false
+2026-12-24 15:43:28 +0000 start trusted=true
+2026-12-24 15:43:28 +0000 strip tap started
+2026-12-24 15:43:28 +0000 cmd-W tap started
+2026-12-24 15:43:28 +0000 screen frame=(0.0, 0.0, 1024.0, 768.0) visible=(0.0, 58.0, 1024.0, 679.0) safeTop=0.0 left=nil right=nil _HIHideMenuBar=Optional(0) menuBarOnScreen=Optional(true) autoHide=false
+2026-12-24 15:43:28 +0000 pin first window of /Users/runner/work/mac-window-tabs/mac-window-tabs/build/DummyWin
+2026-12-24 15:43:33 +0000 start trusted=true
+2026-12-24 15:43:33 +0000 strip tap started
+2026-12-24 15:43:33 +0000 cmd-W tap started
+2026-12-24 15:43:33 +0000 screen frame=(0.0, 0.0, 1024.0, 768.0) visible=(0.0, 60.0, 1024.0, 677.0) safeTop=0.0 left=nil right=nil _HIHideMenuBar=Optional(0) menuBarOnScreen=Optional(true) autoHide=false
+2026-12-24 15:43:36 +0000 new window Alpha stays alone: appHadWindows=false allowed=true autoJoin=false resizable=true currentGroupTabs=0 currentGroupOnThisDesktop=false justSwitchedDesktop=false
+2026-12-24 15:43:36 +0000 make room Alpha (307.0, 34.0, 686.0, 326.0) -> (307.0, 38.0, 686.0, 322.0)
+2026-12-24 15:43:36 +0000 make room Alpha (304.0, 33.0, 692.0, 328.0) -> (304.0, 38.0, 692.0, 323.0)
+2026-12-24 15:43:37 +0000 screen frame=(0.0, 0.0, 1024.0, 768.0) visible=(0.0, 58.0, 1024.0, 679.0) safeTop=0.0 left=nil right=nil _HIHideMenuBar=Optional(0) menuBarOnScreen=Optional(true) autoHide=false
+2026-12-24 15:43:39 +0000 new window Beta stays alone: appHadWindows=false allowed=true autoJoin=false resizable=true currentGroupTabs=1 currentGroupOnThisDesktop=true justSwitchedDesktop=false
+2026-12-24 15:43:39 +0000 screen frame=(0.0, 0.0, 1024.0, 768.0) visible=(0.0, 57.0, 1024.0, 680.0) safeTop=0.0 left=nil right=nil _HIHideMenuBar=Optional(0) menuBarOnScreen=Optional(true) autoHide=false
+2026-12-24 15:43:41 +0000 mouseDown index=0 on=tab
+2026-12-24 15:43:43 +0000 finish dragging=true exact=true
+2026-12-24 15:43:43 +0000 join Beta -> Alpha
+2026-12-24 15:43:45 +0000 new window Sigma stays alone: appHadWindows=false allowed=true autoJoin=false resizable=true currentGroupTabs=2 currentGroupOnThisDesktop=true justSwitchedDesktop=false
+2026-12-24 15:43:45 +0000 make room Sigma (305.0, 33.0, 690.0, 328.0) -> (305.0, 38.0, 690.0, 323.0)
+2026-12-24 15:43:45 +0000 screen frame=(0.0, 0.0, 1024.0, 768.0) visible=(0.0, 56.0, 1024.0, 681.0) safeTop=0.0 left=nil right=nil _HIHideMenuBar=Optional(0) menuBarOnScreen=Optional(true) autoHide=false
+2026-12-24 15:43:49 +0000 strip tap button=0 at (672.0, 25.0)
+2026-12-24 15:43:49 +0000 mouseDown index=0 on=tab
+2026-12-24 15:43:50 +0000 finish dragging=true exact=true
+2026-12-24 15:43:50 +0000 join Sigma -> Beta
+2026-12-24 15:43:52 +0000 strip tap button=0 at (381.0, 25.0)
+2026-12-24 15:43:52 +0000 mouseDown index=0 on=tab
+2026-12-24 15:43:54 +0000 finish dragging=true exact=true
+2026-12-24 15:43:54 +0000 reorder ["Beta", "Sigma", "Alpha"]
+2026-12-24 15:43:56 +0000 strip tap button=0 at (785.0, 25.0)
+2026-12-24 15:43:56 +0000 mouseDown index=2 on=tab
+2026-12-24 15:43:56 +0000 finish dragging=true exact=true
+2026-12-24 15:43:56 +0000 reorder ["Alpha", "Beta", "Sigma"]
+2026-12-24 15:43:58 +0000 strip tap button=0 at (381.0, 25.0)
+2026-12-24 15:43:58 +0000 mouseDown index=0 on=tab
+2026-12-24 15:43:58 +0000 pulled out of row
+2026-12-24 15:43:59 +0000 back in row
+2026-12-24 15:44:00 +0000 finish dragging=true exact=true
+2026-12-24 15:44:00 +0000 reorder ["Beta", "Sigma", "Alpha"]
+2026-12-24 15:44:01 +0000 strip tap button=0 at (381.0, 25.0)
+2026-12-24 15:44:01 +0000 mouseDown index=0 on=tab
+2026-12-24 15:44:02 +0000 finish dragging=false exact=true
+2026-12-24 15:44:02 +0000 click Beta
+2026-12-24 15:44:02 +0000 click Beta result: frontmost=true
+2026-12-24 15:44:03 +0000 strip tap button=0 at (643.0, 25.0)
+2026-12-24 15:44:03 +0000 mouseDown index=1 on=tab
+2026-12-24 15:44:03 +0000 pulled out of row
+2026-12-24 15:44:05 +0000 finish dragging=true exact=true
+2026-12-24 15:44:05 +0000 detach Sigma drop=(200.0, 425.0)
+2026-12-24 15:44:08 +0000 start trusted=true
+2026-12-24 15:44:08 +0000 strip tap started
+2026-12-24 15:44:08 +0000 cmd-W tap started
+2026-12-24 15:44:08 +0000 screen frame=(0.0, 0.0, 1024.0, 768.0) visible=(0.0, 60.0, 1024.0, 677.0) safeTop=0.0 left=nil right=nil _HIHideMenuBar=Optional(0) menuBarOnScreen=Optional(true) autoHide=false
+2026-12-24 15:44:12 +0000 pin first window of /Users/runner/work/mac-window-tabs/mac-window-tabs/build/DummyWin
+2026-12-24 15:44:12 +0000 new window Alpha stays alone: appHadWindows=false allowed=true autoJoin=false resizable=true currentGroupTabs=0 currentGroupOnThisDesktop=false justSwitchedDesktop=false
+2026-12-24 15:44:12 +0000 make room Alpha (307.0, 34.0, 686.0, 326.0) -> (307.0, 38.0, 686.0, 322.0)
+2026-12-24 15:44:12 +0000 snap up Alpha (310.0, 40.0, 694.0, 328.0) -> (310.0, 38.0, 694.0, 330.0)
+2026-12-24 15:44:12 +0000 screen frame=(0.0, 0.0, 1024.0, 768.0) visible=(0.0, 58.0, 1024.0, 679.0) safeTop=0.0 left=nil right=nil _HIHideMenuBar=Optional(0) menuBarOnScreen=Optional(true) autoHide=false
+2026-12-24 15:44:14 +0000 new window Beta stays alone: appHadWindows=false allowed=true autoJoin=false resizable=true currentGroupTabs=1 currentGroupOnThisDesktop=true justSwitchedDesktop=false
+2026-12-24 15:44:14 +0000 screen frame=(0.0, 0.0, 1024.0, 768.0) visible=(0.0, 57.0, 1024.0, 680.0) safeTop=0.0 left=nil right=nil _HIHideMenuBar=Optional(0) menuBarOnScreen=Optional(true) autoHide=false
+2026-12-24 15:44:17 +0000 mouseDown index=0 on=tab
+2026-12-24 15:44:19 +0000 finish dragging=true exact=true
+2026-12-24 15:44:19 +0000 join Beta -> Alpha
+2026-12-24 15:44:21 +0000 new window Sigma stays alone: appHadWindows=false allowed=true autoJoin=false resizable=true currentGroupTabs=2 currentGroupOnThisDesktop=true justSwitchedDesktop=false
+2026-12-24 15:44:21 +0000 make room Sigma (307.0, 34.0, 686.0, 326.0) -> (307.0, 38.0, 686.0, 322.0)
+2026-12-24 15:44:23 +0000 screen frame=(0.0, 0.0, 1024.0, 768.0) visible=(0.0, 56.0, 1024.0, 681.0) safeTop=0.0 left=nil right=nil _HIHideMenuBar=Optional(0) menuBarOnScreen=Optional(true) autoHide=false
+2026-12-24 15:44:24 +0000 strip tap button=0 at (331.0, 25.0)
+2026-12-24 15:44:24 +0000 mouseDown index=0 on=tab
+2026-12-24 15:44:26 +0000 finish dragging=true exact=true
+2026-12-24 15:44:26 +0000 join Sigma -> Beta
+2026-12-24 15:44:28 +0000 strip tap button=0 at (334.0, 25.0)
+2026-12-24 15:44:28 +0000 mouseDown index=0 on=tab
+2026-12-24 15:44:30 +0000 finish dragging=true exact=true
+2026-12-24 15:44:30 +0000 reorder ["Beta", "Sigma", "Alpha"]
+2026-12-24 15:44:32 +0000 strip tap button=0 at (406.0, 25.0)
+2026-12-24 15:44:32 +0000 mouseDown index=2 on=tab
+2026-12-24 15:44:33 +0000 finish dragging=true exact=true
+2026-12-24 15:44:33 +0000 reorder ["Alpha", "Beta", "Sigma"]
+2026-12-24 15:44:34 +0000 strip tap button=0 at (334.0, 25.0)
+2026-12-24 15:44:34 +0000 mouseDown index=0 on=tab
+2026-12-24 15:44:34 +0000 pulled out of row
+2026-12-24 15:44:35 +0000 back in row
+2026-12-24 15:44:36 +0000 finish dragging=true exact=true
+2026-12-24 15:44:36 +0000 reorder ["Beta", "Sigma", "Alpha"]
+2026-12-24 15:44:38 +0000 strip tap button=0 at (334.0, 25.0)
+2026-12-24 15:44:38 +0000 mouseDown index=0 on=tab
+2026-12-24 15:44:38 +0000 finish dragging=true exact=true
+2026-12-24 15:44:38 +0000 click Beta
+2026-12-24 15:44:38 +0000 click Beta result: frontmost=true
+2026-12-24 15:44:40 +0000 strip tap button=0 at (370.0, 25.0)
+2026-12-24 15:44:40 +0000 mouseDown index=1 on=tab
+2026-12-24 15:44:40 +0000 pulled out of row
+2026-12-24 15:44:41 +0000 finish dragging=true exact=true
+2026-12-24 15:44:41 +0000 detach Sigma drop=(200.0, 425.0)
+2026-12-24 15:44:45 +0000 start trusted=true
+2026-12-24 15:44:45 +0000 strip tap started
+2026-12-24 15:44:45 +0000 cmd-W tap started
+2026-12-24 15:44:45 +0000 screen frame=(0.0, 0.0, 1024.0, 768.0) visible=(0.0, 60.0, 1024.0, 677.0) safeTop=0.0 left=nil right=nil _HIHideMenuBar=Optional(0) menuBarOnScreen=Optional(true) autoHide=false
+2026-12-24 15:44:48 +0000 pin first window of /Users/runner/work/mac-window-tabs/mac-window-tabs/build/DummyWin
+2026-12-24 15:44:48 +0000 new window Alpha stays alone: appHadWindows=false allowed=true autoJoin=false resizable=true currentGroupTabs=0 currentGroupOnThisDesktop=false justSwitchedDesktop=false
+2026-12-24 15:44:48 +0000 make room Alpha (307.0, 34.0, 686.0, 326.0) -> (307.0, 38.0, 686.0, 322.0)
+2026-12-24 15:44:49 +0000 screen frame=(0.0, 0.0, 1024.0, 768.0) visible=(0.0, 58.0, 1024.0, 679.0) safeTop=0.0 left=nil right=nil _HIHideMenuBar=Optional(0) menuBarOnScreen=Optional(true) autoHide=false
+2026-12-24 15:44:50 +0000 new window Beta stays alone: appHadWindows=false allowed=true autoJoin=false resizable=true currentGroupTabs=1 currentGroupOnThisDesktop=true justSwitchedDesktop=false
+2026-12-24 15:44:51 +0000 screen frame=(0.0, 0.0, 1024.0, 768.0) visible=(0.0, 57.0, 1024.0, 680.0) safeTop=0.0 left=nil right=nil _HIHideMenuBar=Optional(0) menuBarOnScreen=Optional(true) autoHide=false
+2026-12-24 15:44:53 +0000 mouseDown index=0 on=tab
+2026-12-24 15:44:54 +0000 finish dragging=true exact=true
+2026-12-24 15:44:54 +0000 join Beta -> Alpha
+2026-12-24 15:44:56 +0000 new window Sigma stays alone: appHadWindows=false allowed=true autoJoin=false resizable=true currentGroupTabs=2 currentGroupOnThisDesktop=true justSwitchedDesktop=false
+2026-12-24 15:44:56 +0000 make room Sigma (307.0, 34.0, 686.0, 326.0) -> (307.0, 38.0, 686.0, 322.0)
+2026-12-24 15:44:57 +0000 screen frame=(0.0, 0.0, 1024.0, 768.0) visible=(0.0, 56.0, 1024.0, 681.0) safeTop=0.0 left=nil right=nil _HIHideMenuBar=Optional(0) menuBarOnScreen=Optional(true) autoHide=false
+2026-12-24 15:45:02 +0000 mouseDown index=0 on=tab
+2026-12-24 15:45:03 +0000 finish dragging=true exact=true
+2026-12-24 15:45:03 +0000 join Sigma -> Beta
+2026-12-24 15:45:05 +0000 strip tap button=0 at (403.0, 25.0)
+2026-12-24 15:45:05 +0000 mouseDown index=2 on=tab
+2026-12-24 15:45:05 +0000 pulled out of row
+2026-12-24 15:45:07 +0000 finish dragging=true exact=true
+2026-12-24 15:45:07 +0000 detach Sigma drop=(500.0, 600.0)
+2026-12-24 15:45:10 +0000 mouseDown index=0 on=tab
+2026-12-24 15:45:12 +0000 finish dragging=true exact=true
+2026-12-24 15:45:12 +0000 move Sigma drop=(960.0, 55.0)
+2026-12-24 15:45:12 +0000 Sigma pushed off screen (930.0, 68.0, 400.0, 250.0), leave group alone
+2026-12-24 15:45:16 +0000 strip tap button=0 at (364.0, 25.0)
+2026-12-24 15:45:16 +0000 mouseDown index=0 on=tab
+2026-12-24 15:45:17 +0000 finish dragging=true exact=true
+2026-12-24 15:45:17 +0000 move Sigma drop=(800.0, 25.0)
+2026-12-24 15:45:20 +0000 mouseDown index=0 on=tab
+2026-12-24 15:45:21 +0000 finish dragging=true exact=true
+2026-12-24 15:45:21 +0000 join Sigma -> Beta
+2026-12-24 15:45:24 +0000 start trusted=true
+2026-12-24 15:45:24 +0000 strip tap started
+2026-12-24 15:45:24 +0000 cmd-W tap started
+2026-12-24 15:45:24 +0000 screen frame=(0.0, 0.0, 1024.0, 768.0) visible=(0.0, 60.0, 1024.0, 677.0) safeTop=0.0 left=nil right=nil _HIHideMenuBar=Optional(0) menuBarOnScreen=Optional(true) autoHide=false
+2026-12-24 15:45:28 +0000 new window Alpha stays alone: appHadWindows=false allowed=true autoJoin=false resizable=true currentGroupTabs=0 currentGroupOnThisDesktop=false justSwitchedDesktop=false
+2026-12-24 15:45:28 +0000 make room Alpha (303.0, 32.0, 694.0, 330.0) -> (303.0, 38.0, 694.0, 324.0)
+2026-12-24 15:45:28 +0000 screen frame=(0.0, 0.0, 1024.0, 768.0) visible=(0.0, 58.0, 1024.0, 679.0) safeTop=0.0 left=nil right=nil _HIHideMenuBar=Optional(0) menuBarOnScreen=Optional(true) autoHide=false
+2026-12-24 15:45:30 +0000 new window Beta stays alone: appHadWindows=false allowed=true autoJoin=false resizable=true currentGroupTabs=1 currentGroupOnThisDesktop=true justSwitchedDesktop=false
+2026-12-24 15:45:30 +0000 screen frame=(0.0, 0.0, 1024.0, 768.0) visible=(0.0, 57.0, 1024.0, 680.0) safeTop=0.0 left=nil right=nil _HIHideMenuBar=Optional(0) menuBarOnScreen=Optional(true) autoHide=false
+2026-12-24 15:45:33 +0000 mouseDown index=0 on=tab
+2026-12-24 15:45:34 +0000 finish dragging=true exact=true
+2026-12-24 15:45:34 +0000 join Beta -> Alpha
+2026-12-24 15:45:36 +0000 new window Sigma stays alone: appHadWindows=false allowed=true autoJoin=false resizable=true currentGroupTabs=2 currentGroupOnThisDesktop=true justSwitchedDesktop=false
+2026-12-24 15:45:36 +0000 make room Sigma (305.0, 33.0, 690.0, 328.0) -> (305.0, 38.0, 690.0, 323.0)
+2026-12-24 15:45:36 +0000 screen frame=(0.0, 0.0, 1024.0, 768.0) visible=(0.0, 56.0, 1024.0, 681.0) safeTop=0.0 left=nil right=nil _HIHideMenuBar=Optional(0) menuBarOnScreen=Optional(true) autoHide=false
+2026-12-24 15:45:40 +0000 strip tap button=0 at (738.0, 25.0)
+2026-12-24 15:45:40 +0000 mouseDown index=0 on=minus
+2026-12-24 15:45:40 +0000 finish dragging=false exact=true
+2026-12-24 15:45:40 +0000 cmd-W hide DummyWin pid=75235
+2026-12-24 15:45:41 +0000 hidden Sigma, tab leaves group
+2026-12-24 15:45:43 +0000 back Sigma, its group is gone, stays alone
+2026-12-24 15:45:46 +0000 strip tap button=0 at (672.0, 25.0)
+2026-12-24 15:45:46 +0000 mouseDown index=0 on=tab
+2026-12-24 15:45:46 +0000 finish dragging=false exact=true
+2026-12-24 15:45:46 +0000 click Sigma
+2026-12-24 15:45:46 +0000 click Sigma result: frontmost=true
+2026-12-24 15:45:48 +0000 strip tap button=1 at (672.0, 25.0)
+2026-12-24 15:45:50 +0000 close Sigma
+2026-12-24 15:45:50 +0000 snap up Sigma (312.0, 41.0, 676.0, 317.0) -> (312.0, 38.0, 676.0, 320.0)
+2026-12-24 15:45:50 +0000 snap up Sigma (312.0, 41.0, 676.0, 317.0) -> (312.0, 38.0, 676.0, 320.0)
+2026-12-24 15:45:50 +0000 quit DummyWin
+2026-12-24 15:45:50 +0000 closed Sigma, tab leaves group
+2026-12-24 15:45:53 +0000 screen frame=(0.0, 0.0, 1024.0, 768.0) visible=(0.0, 57.0, 1024.0, 680.0) safeTop=0.0 left=nil right=nil _HIHideMenuBar=Optional(0) menuBarOnScreen=Optional(true) autoHide=false
+2026-12-24 15:45:53 +0000 new window Sigma stays alone: appHadWindows=false allowed=true autoJoin=false resizable=true currentGroupTabs=2 currentGroupOnThisDesktop=true justSwitchedDesktop=false
+2026-12-24 15:45:53 +0000 make room Sigma (306.0, 34.0, 688.0, 326.0) -> (306.0, 38.0, 688.0, 322.0)
+2026-12-24 15:45:55 +0000 screen frame=(0.0, 0.0, 1024.0, 768.0) visible=(0.0, 56.0, 1024.0, 681.0) safeTop=0.0 left=nil right=nil _HIHideMenuBar=Optional(0) menuBarOnScreen=Optional(true) autoHide=false
+2026-12-24 15:45:56 +0000 strip tap button=0 at (756.0, 25.0)
+2026-12-24 15:45:56 +0000 mouseDown index=0 on=x
+2026-12-24 15:45:57 +0000 finish dragging=false exact=true
+2026-12-24 15:45:57 +0000 close Sigma
+2026-12-24 15:45:57 +0000 snap up Sigma (313.0, 41.0, 674.0, 316.0) -> (313.0, 38.0, 674.0, 319.0)
+2026-12-24 15:45:57 +0000 snap up Sigma (313.0, 41.0, 674.0, 316.0) -> (313.0, 38.0, 674.0, 319.0)
+2026-12-24 15:45:57 +0000 quit DummyWin
+2026-12-24 15:45:57 +0000 closed Sigma, tab leaves group
+2026-12-24 15:45:59 +0000 screen frame=(0.0, 0.0, 1024.0, 768.0) visible=(0.0, 57.0, 1024.0, 680.0) safeTop=0.0 left=nil right=nil _HIHideMenuBar=Optional(0) menuBarOnScreen=Optional(true) autoHide=false
+2026-12-24 15:46:00 +0000 new window Sigma stays alone: appHadWindows=false allowed=true autoJoin=false resizable=true currentGroupTabs=2 currentGroupOnThisDesktop=true justSwitchedDesktop=false
+2026-12-24 15:46:00 +0000 make room Sigma (307.0, 34.0, 686.0, 326.0) -> (307.0, 38.0, 686.0, 322.0)
+2026-12-24 15:46:01 +0000 screen frame=(0.0, 0.0, 1024.0, 768.0) visible=(0.0, 56.0, 1024.0, 681.0) safeTop=0.0 left=nil right=nil _HIHideMenuBar=Optional(0) menuBarOnScreen=Optional(true) autoHide=false
+2026-12-24 15:46:04 +0000 strip tap button=0 at (672.0, 25.0)
+2026-12-24 15:46:04 +0000 mouseDown index=0 on=tab
+2026-12-24 15:46:06 +0000 finish dragging=true exact=true
+2026-12-24 15:46:06 +0000 join Sigma -> Beta
+2026-12-24 15:46:08 +0000 strip tap button=1 at (786.0, 25.0)
+2026-12-24 15:46:10 +0000 detach by menu Sigma
+2026-12-24 15:46:11 +0000 came to front Alpha
+2026-12-24 15:46:13 +0000 strip tap button=1 at (672.0, 25.0)
+2026-12-24 15:46:15 +0000 pinned Alpha = true
+2026-12-24 15:46:15 +0000 pinnedApps = ["/Users/runner/work/mac-window-tabs/mac-window-tabs/build/DummyWin"]
+2026-12-24 15:46:16 +0000 strip tap button=1 at (327.0, 25.0)
+2026-12-24 15:46:18 +0000 pinned Alpha = false
+2026-12-24 15:46:18 +0000 pinnedApps = []
+2026-12-24 15:46:20 +0000 strip tap button=1 at (672.0, 25.0)
+2026-12-24 15:46:22 +0000 close Beta
+2026-12-24 15:46:22 +0000 align Beta (306.0, 39.0, 688.0, 322.0) -> (303.0, 38.0, 694.0, 324.0)
+2026-12-24 15:46:22 +0000 align Beta (310.0, 41.0, 680.0, 318.0) -> (303.0, 38.0, 694.0, 324.0)
+2026-12-24 15:46:22 +0000 quit DummyWin
+2026-12-24 15:46:22 +0000 closed Beta, tab leaves group
+2026-12-24 15:46:23 +0000 screen frame=(0.0, 0.0, 1024.0, 768.0) visible=(0.0, 57.0, 1024.0, 680.0) safeTop=0.0 left=nil right=nil _HIHideMenuBar=Optional(0) menuBarOnScreen=Optional(true) autoHide=false
+2026-12-24 15:46:25 +0000 start trusted=true
+2026-12-24 15:46:25 +0000 strip tap started
+2026-12-24 15:46:25 +0000 cmd-W tap started
+2026-12-24 15:46:25 +0000 screen frame=(0.0, 0.0, 1024.0, 768.0) visible=(0.0, 60.0, 1024.0, 677.0) safeTop=0.0 left=nil right=nil _HIHideMenuBar=Optional(0) menuBarOnScreen=Optional(true) autoHide=false
+2026-12-24 15:46:28 +0000 new window Alpha stays alone: appHadWindows=false allowed=true autoJoin=false resizable=true currentGroupTabs=0 currentGroupOnThisDesktop=false justSwitchedDesktop=false
+2026-12-24 15:46:28 +0000 make room Alpha (307.0, 34.0, 686.0, 326.0) -> (307.0, 38.0, 686.0, 322.0)
+2026-12-24 15:46:28 +0000 snap up Alpha (310.0, 40.0, 680.0, 318.0) -> (310.0, 38.0, 680.0, 320.0)
+2026-12-24 15:46:29 +0000 screen frame=(0.0, 0.0, 1024.0, 768.0) visible=(0.0, 58.0, 1024.0, 679.0) safeTop=0.0 left=nil right=nil _HIHideMenuBar=Optional(0) menuBarOnScreen=Optional(true) autoHide=false
+2026-12-24 15:46:31 +0000 new window Beta stays alone: appHadWindows=false allowed=true autoJoin=false resizable=true currentGroupTabs=1 currentGroupOnThisDesktop=true justSwitchedDesktop=false
+2026-12-24 15:46:31 +0000 screen frame=(0.0, 0.0, 1024.0, 768.0) visible=(0.0, 57.0, 1024.0, 680.0) safeTop=0.0 left=nil right=nil _HIHideMenuBar=Optional(0) menuBarOnScreen=Optional(true) autoHide=false
+2026-12-24 15:46:33 +0000 mouseDown index=0 on=tab
+2026-12-24 15:46:35 +0000 finish dragging=true exact=true
+2026-12-24 15:46:35 +0000 join Beta -> Alpha
+2026-12-24 15:46:37 +0000 new window Sigma stays alone: appHadWindows=false allowed=true autoJoin=false resizable=true currentGroupTabs=2 currentGroupOnThisDesktop=true justSwitchedDesktop=false
+2026-12-24 15:46:37 +0000 make room Sigma (307.0, 34.0, 686.0, 326.0) -> (307.0, 38.0, 686.0, 322.0)
+2026-12-24 15:46:37 +0000 screen frame=(0.0, 0.0, 1024.0, 768.0) visible=(0.0, 56.0, 1024.0, 681.0) safeTop=0.0 left=nil right=nil _HIHideMenuBar=Optional(0) menuBarOnScreen=Optional(true) autoHide=false
+2026-12-24 15:46:41 +0000 came to front Alpha
+2026-12-24 15:46:42 +0000 strip tap button=1 at (672.0, 25.0)
+2026-12-24 15:46:44 +0000 close Beta
+2026-12-24 15:46:44 +0000 align Beta (313.0, 39.0, 674.0, 318.0) -> (310.0, 38.0, 680.0, 320.0)
+2026-12-24 15:46:44 +0000 align Beta (317.0, 41.0, 666.0, 314.0) -> (310.0, 38.0, 680.0, 320.0)
+2026-12-24 15:46:44 +0000 closed Beta, tab leaves group
+2026-12-24 15:46:44 +0000 quit DummyWin
+2026-12-24 15:46:45 +0000 screen frame=(0.0, 0.0, 1024.0, 768.0) visible=(0.0, 57.0, 1024.0, 680.0) safeTop=0.0 left=nil right=nil _HIHideMenuBar=Optional(0) menuBarOnScreen=Optional(true) autoHide=false
+2026-12-24 15:46:47 +0000 strip tap button=1 at (672.0, 25.0)
+2026-12-24 15:46:49 +0000 rename in place Sigma
+2026-12-24 15:46:51 +0000 rename -> Renamed
+2026-12-24 15:46:54 +0000 strip tap button=1 at (672.0, 25.0)
+2026-12-24 15:46:57 +0000 strip tap button=1 at (672.0, 25.0)
+2026-12-24 15:46:59 +0000 close Sigma
+2026-12-24 15:46:59 +0000 snap up Sigma (314.0, 41.0, 672.0, 316.0) -> (314.0, 38.0, 672.0, 319.0)
+2026-12-24 15:47:00 +0000 snap up Sigma (314.0, 41.0, 672.0, 316.0) -> (314.0, 38.0, 672.0, 319.0)
+2026-12-24 15:47:00 +0000 closed Sigma, tab leaves group
+2026-12-24 15:47:00 +0000 quit DummyWin
+2026-12-24 15:47:03 +0000 start trusted=true
+2026-12-24 15:47:03 +0000 strip tap started
+2026-12-24 15:47:03 +0000 cmd-W tap started
+2026-12-24 15:47:03 +0000 screen frame=(0.0, 0.0, 1024.0, 768.0) visible=(0.0, 60.0, 1024.0, 677.0) safeTop=0.0 left=nil right=nil _HIHideMenuBar=Optional(0) menuBarOnScreen=Optional(true) autoHide=false
+2026-12-24 15:47:06 +0000 new window Alpha stays alone: appHadWindows=false allowed=true autoJoin=false resizable=true currentGroupTabs=0 currentGroupOnThisDesktop=false justSwitchedDesktop=false
+2026-12-24 15:47:06 +0000 make room Alpha (307.0, 34.0, 686.0, 326.0) -> (307.0, 38.0, 686.0, 322.0)
+2026-12-24 15:47:07 +0000 screen frame=(0.0, 0.0, 1024.0, 768.0) visible=(0.0, 58.0, 1024.0, 679.0) safeTop=0.0 left=nil right=nil _HIHideMenuBar=Optional(0) menuBarOnScreen=Optional(true) autoHide=false
+2026-12-24 15:47:08 +0000 new window Beta stays alone: appHadWindows=false allowed=true autoJoin=false resizable=true currentGroupTabs=1 currentGroupOnThisDesktop=true justSwitchedDesktop=false
+2026-12-24 15:47:09 +0000 screen frame=(0.0, 0.0, 1024.0, 768.0) visible=(0.0, 57.0, 1024.0, 680.0) safeTop=0.0 left=nil right=nil _HIHideMenuBar=Optional(0) menuBarOnScreen=Optional(true) autoHide=false
+2026-12-24 15:47:11 +0000 mouseDown index=0 on=tab
+2026-12-24 15:47:13 +0000 finish dragging=true exact=true
+2026-12-24 15:47:13 +0000 join Beta -> Alpha
+2026-12-24 15:47:15 +0000 new window Sigma stays alone: appHadWindows=false allowed=true autoJoin=false resizable=true currentGroupTabs=2 currentGroupOnThisDesktop=true justSwitchedDesktop=false
+2026-12-24 15:47:15 +0000 make room Sigma (307.0, 34.0, 686.0, 326.0) -> (307.0, 38.0, 686.0, 322.0)
+2026-12-24 15:47:15 +0000 screen frame=(0.0, 0.0, 1024.0, 768.0) visible=(0.0, 56.0, 1024.0, 681.0) safeTop=0.0 left=nil right=nil _HIHideMenuBar=Optional(0) menuBarOnScreen=Optional(true) autoHide=false
+2026-12-24 15:47:19 +0000 strip tap button=0 at (738.0, 25.0)
+2026-12-24 15:47:19 +0000 mouseDown index=0 on=minus
+2026-12-24 15:47:19 +0000 finish dragging=false exact=true
+2026-12-24 15:47:19 +0000 cmd-W hide DummyWin pid=78315
+2026-12-24 15:47:19 +0000 hidden Sigma, tab leaves group
+2026-12-24 15:47:21 +0000 back Sigma, its group is gone, stays alone
+2026-12-24 15:47:23 +0000 strip tap button=0 at (672.0, 25.0)
+2026-12-24 15:47:23 +0000 mouseDown index=0 on=tab
+2026-12-24 15:47:24 +0000 finish dragging=true exact=true
+2026-12-24 15:47:24 +0000 join Sigma -> Beta
+2026-12-24 15:47:26 +0000 strip tap button=0 at (834.0, 25.0)
+2026-12-24 15:47:26 +0000 mouseDown index=2 on=x
+2026-12-24 15:47:26 +0000 finish dragging=false exact=true
+2026-12-24 15:47:26 +0000 close Sigma
+2026-12-24 15:47:26 +0000 quit DummyWin
+2026-12-24 15:47:26 +0000 closed Sigma, tab leaves group
+2026-12-24 15:47:27 +0000 screen frame=(0.0, 0.0, 1024.0, 768.0) visible=(0.0, 57.0, 1024.0, 680.0) safeTop=0.0 left=nil right=nil _HIHideMenuBar=Optional(0) menuBarOnScreen=Optional(true) autoHide=false
+2026-12-24 15:47:30 +0000 start trusted=true
+2026-12-24 15:47:30 +0000 strip tap started
+2026-12-24 15:47:30 +0000 cmd-W tap started
+2026-12-24 15:47:30 +0000 screen frame=(0.0, 0.0, 1024.0, 768.0) visible=(0.0, 60.0, 1024.0, 677.0) safeTop=0.0 left=nil right=nil _HIHideMenuBar=Optional(0) menuBarOnScreen=Optional(true) autoHide=false
+2026-12-24 15:47:33 +0000 new window Alpha stays alone: appHadWindows=false allowed=true autoJoin=false resizable=true currentGroupTabs=0 currentGroupOnThisDesktop=false justSwitchedDesktop=false
+2026-12-24 15:47:33 +0000 make room Alpha (307.0, 34.0, 686.0, 326.0) -> (307.0, 38.0, 686.0, 322.0)
+2026-12-24 15:47:34 +0000 screen frame=(0.0, 0.0, 1024.0, 768.0) visible=(0.0, 58.0, 1024.0, 679.0) safeTop=0.0 left=nil right=nil _HIHideMenuBar=Optional(0) menuBarOnScreen=Optional(true) autoHide=false
+2026-12-24 15:47:36 +0000 new window Beta stays alone: appHadWindows=false allowed=true autoJoin=false resizable=true currentGroupTabs=1 currentGroupOnThisDesktop=true justSwitchedDesktop=false
+2026-12-24 15:47:36 +0000 screen frame=(0.0, 0.0, 1024.0, 768.0) visible=(0.0, 57.0, 1024.0, 680.0) safeTop=0.0 left=nil right=nil _HIHideMenuBar=Optional(0) menuBarOnScreen=Optional(true) autoHide=false
+2026-12-24 15:47:38 +0000 mouseDown index=0 on=tab
+2026-12-24 15:47:40 +0000 finish dragging=true exact=true
+2026-12-24 15:47:40 +0000 join Beta -> Alpha
+2026-12-24 15:47:42 +0000 new window Sigma stays alone: appHadWindows=false allowed=true autoJoin=false resizable=true currentGroupTabs=2 currentGroupOnThisDesktop=true justSwitchedDesktop=false
+2026-12-24 15:47:42 +0000 make room Sigma (307.0, 34.0, 686.0, 326.0) -> (307.0, 38.0, 686.0, 322.0)
+2026-12-24 15:47:42 +0000 screen frame=(0.0, 0.0, 1024.0, 768.0) visible=(0.0, 56.0, 1024.0, 681.0) safeTop=0.0 left=nil right=nil _HIHideMenuBar=Optional(0) menuBarOnScreen=Optional(true) autoHide=false
+2026-12-24 15:47:45 +0000 new window Busy stays alone: appHadWindows=false allowed=true autoJoin=false resizable=true currentGroupTabs=1 currentGroupOnThisDesktop=true justSwitchedDesktop=false
+2026-12-24 15:47:46 +0000 screen frame=(0.0, 0.0, 1024.0, 768.0) visible=(0.0, 54.0, 1024.0, 683.0) safeTop=0.0 left=nil right=nil _HIHideMenuBar=Optional(0) menuBarOnScreen=Optional(true) autoHide=false
+2026-12-24 15:47:54 +0000 strip tap button=0 at (938.0, 25.0)
+2026-12-24 15:47:54 +0000 mouseDown index=1 on=minus
+2026-12-24 15:47:54 +0000 finish dragging=false exact=true
+2026-12-24 15:47:54 +0000 cmd-W hide DummyWin pid=79106
+2026-12-24 15:47:54 +0000 hidden Beta, tab leaves group
+2026-12-24 15:47:57 +0000 back Beta, back to group at 1
+2026-12-24 15:48:01 +0000 strip tap button=0 at (672.0, 25.0)
+2026-12-24 15:48:01 +0000 mouseDown index=0 on=tab
+2026-12-24 15:48:01 +0000 finish dragging=true exact=true
+2026-12-24 15:48:01 +0000 join Sigma -> Beta
+2026-12-24 15:48:06 +0000 start trusted=true
+2026-12-24 15:48:06 +0000 strip tap started
+2026-12-24 15:48:06 +0000 cmd-W tap started
+2026-12-24 15:48:06 +0000 screen frame=(0.0, 0.0, 1024.0, 768.0) visible=(0.0, 60.0, 1024.0, 677.0) safeTop=0.0 left=nil right=nil _HIHideMenuBar=Optional(0) menuBarOnScreen=Optional(true) autoHide=false
+2026-12-24 15:48:09 +0000 new window Alpha stays alone: appHadWindows=false allowed=true autoJoin=false resizable=true currentGroupTabs=0 currentGroupOnThisDesktop=false justSwitchedDesktop=false
+2026-12-24 15:48:09 +0000 make room Alpha (307.0, 34.0, 686.0, 326.0) -> (307.0, 38.0, 686.0, 322.0)
+2026-12-24 15:48:09 +0000 snap up Alpha (311.0, 40.0, 678.0, 318.0) -> (311.0, 38.0, 678.0, 320.0)
+2026-12-24 15:48:10 +0000 screen frame=(0.0, 0.0, 1024.0, 768.0) visible=(0.0, 58.0, 1024.0, 679.0) safeTop=0.0 left=nil right=nil _HIHideMenuBar=Optional(0) menuBarOnScreen=Optional(true) autoHide=false
+2026-12-24 15:48:11 +0000 new window Beta stays alone: appHadWindows=false allowed=true autoJoin=false resizable=true currentGroupTabs=1 currentGroupOnThisDesktop=true justSwitchedDesktop=false
+2026-12-24 15:48:12 +0000 screen frame=(0.0, 0.0, 1024.0, 768.0) visible=(0.0, 57.0, 1024.0, 680.0) safeTop=0.0 left=nil right=nil _HIHideMenuBar=Optional(0) menuBarOnScreen=Optional(true) autoHide=false
+2026-12-24 15:48:14 +0000 mouseDown index=0 on=tab
+2026-12-24 15:48:15 +0000 finish dragging=true exact=true
+2026-12-24 15:48:15 +0000 join Beta -> Alpha
+2026-12-24 15:48:17 +0000 new window Sigma stays alone: appHadWindows=false allowed=true autoJoin=false resizable=true currentGroupTabs=2 currentGroupOnThisDesktop=true justSwitchedDesktop=false
+2026-12-24 15:48:17 +0000 make room Sigma (307.0, 34.0, 686.0, 326.0) -> (307.0, 38.0, 686.0, 322.0)
+2026-12-24 15:48:18 +0000 screen frame=(0.0, 0.0, 1024.0, 768.0) visible=(0.0, 56.0, 1024.0, 681.0) safeTop=0.0 left=nil right=nil _HIHideMenuBar=Optional(0) menuBarOnScreen=Optional(true) autoHide=false
+2026-12-24 15:48:21 +0000 new window Under stays alone: appHadWindows=false allowed=true autoJoin=false resizable=true currentGroupTabs=1 currentGroupOnThisDesktop=true justSwitchedDesktop=false
+2026-12-24 15:48:22 +0000 screen frame=(0.0, 0.0, 1024.0, 768.0) visible=(0.0, 54.0, 1024.0, 683.0) safeTop=0.0 left=nil right=nil _HIHideMenuBar=Optional(0) menuBarOnScreen=Optional(true) autoHide=false
+2026-12-24 15:48:30 +0000 new window Nu stays alone: appHadWindows=false allowed=true autoJoin=false resizable=true currentGroupTabs=0 currentGroupOnThisDesktop=false justSwitchedDesktop=false
+2026-12-24 15:48:30 +0000 snap up Nu (307.0, 59.0, 686.0, 271.0) -> (307.0, 38.0, 686.0, 292.0)
+2026-12-24 15:48:30 +0000 screen frame=(0.0, 0.0, 1024.0, 768.0) visible=(0.0, 58.0, 1024.0, 679.0) safeTop=0.0 left=nil right=nil _HIHideMenuBar=Optional(0) menuBarOnScreen=Optional(true) autoHide=false
+2026-12-24 15:48:33 +0000 new window Nu2 stays alone: appHadWindows=true allowed=true autoJoin=false resizable=true currentGroupTabs=1 currentGroupOnThisDesktop=true justSwitchedDesktop=false
+2026-12-24 15:48:35 +0000 snap up Nu (300.0, 57.0, 700.0, 275.0) -> (300.0, 38.0, 700.0, 294.0)
+2026-12-24 15:48:37 +0000 mouseDown index=0 on=x
+2026-12-24 15:48:37 +0000 finish dragging=false exact=true
+2026-12-24 15:48:37 +0000 other window Nu tab=true counts=true
+2026-12-24 15:48:37 +0000 close only, 1 other windows left
+2026-12-24 15:48:37 +0000 close Nu2
+2026-12-24 15:48:38 +0000 closed Nu2, tab leaves group
+2026-12-24 15:48:40 +0000 make room Nu (300.0, 38.0, 700.0, 294.0) -> (300.0, 57.0, 700.0, 275.0)
+2026-12-24 15:48:42 +0000 screen frame=(0.0, 0.0, 1024.0, 768.0) visible=(0.0, 60.0, 1024.0, 677.0) safeTop=0.0 left=nil right=nil _HIHideMenuBar=Optional(0) menuBarOnScreen=Optional(true) autoHide=false
+2026-12-24 15:48:50 +0000 screen frame=(0.0, 0.0, 1024.0, 768.0) visible=(0.0, 60.0, 1024.0, 677.0) safeTop=0.0 left=nil right=nil _HIHideMenuBar=nil menuBarOnScreen=Optional(true) autoHide=false
+2026-12-24 15:48:58 +0000 new window Beta stays alone: appHadWindows=false allowed=true autoJoin=false resizable=true currentGroupTabs=0 currentGroupOnThisDesktop=false justSwitchedDesktop=false
+2026-12-24 15:48:58 +0000 new window Alpha stays alone: appHadWindows=false allowed=true autoJoin=false resizable=true currentGroupTabs=0 currentGroupOnThisDesktop=false justSwitchedDesktop=false
+2026-12-24 15:48:58 +0000 make room Beta (480.0, 31.0, 500.0, 332.0) -> (480.0, 57.0, 500.0, 306.0)
+2026-12-24 15:48:58 +0000 make room Alpha (300.0, 31.0, 700.0, 432.0) -> (300.0, 57.0, 700.0, 406.0)
+2026-12-24 15:48:58 +0000 make room Beta (480.0, 31.0, 500.0, 332.0) -> (480.0, 57.0, 500.0, 306.0)
+2026-12-24 15:49:00 +0000 screen frame=(0.0, 0.0, 1024.0, 768.0) visible=(0.0, 57.0, 1024.0, 680.0) safeTop=0.0 left=nil right=nil _HIHideMenuBar=nil menuBarOnScreen=Optional(true) autoHide=false
+2026-12-24 15:49:01 +0000 strip tap button=0 at (586.0, 44.0)
+2026-12-24 15:49:01 +0000 mouseDown index=0 on=tab
+2026-12-24 15:49:03 +0000 finish dragging=true exact=true
+2026-12-24 15:49:03 +0000 join Beta -> Alpha
+2026-12-24 15:49:06 +0000 desktop switched
+2026-12-24 15:49:08 +0000 new window Ypsi stays alone: appHadWindows=false allowed=true autoJoin=false resizable=true currentGroupTabs=2 currentGroupOnThisDesktop=false justSwitchedDesktop=false
+2026-12-24 15:49:08 +0000 make room Ypsi (580.0, 31.0, 440.0, 432.0) -> (580.0, 57.0, 440.0, 406.0)
+2026-12-24 15:49:10 +0000 screen frame=(0.0, 0.0, 1024.0, 768.0) visible=(0.0, 56.0, 1024.0, 681.0) safeTop=0.0 left=nil right=nil _HIHideMenuBar=nil menuBarOnScreen=Optional(true) autoHide=false
+2026-12-24 15:49:12 +0000 desktop switched
+2026-12-24 15:49:15 +0000 make room Beta (480.0, 13.0, 500.0, 332.0) -> (480.0, 57.0, 500.0, 288.0)
+2026-12-24 15:49:15 +0000 align Alpha (300.0, 13.0, 700.0, 432.0) -> (480.0, 57.0, 500.0, 288.0)
+2026-12-24 15:49:16 +0000 screen frame=(0.0, 0.0, 1024.0, 768.0) visible=(0.0, 56.0, 1024.0, 681.0) safeTop=0.0 left=nil right=nil _HIHideMenuBar=Optional(1) menuBarOnScreen=Optional(false) autoHide=true
+2026-12-24 15:49:19 +0000 snap up Beta (480.0, 57.0, 500.0, 288.0) -> (480.0, 38.0, 500.0, 307.0)
+2026-12-24 15:49:19 +0000 align Alpha (480.0, 57.0, 500.0, 288.0) -> (480.0, 38.0, 500.0, 307.0)
+2026-12-24 15:49:23 +0000 make room Ypsi (580.0, 13.0, 440.0, 432.0) -> (580.0, 38.0, 440.0, 407.0)
+2026-12-24 15:49:24 +0000 desktop switched
+2026-12-24 15:49:28 +0000 desktop switched
+2026-12-24 15:49:35 +0000 desktop switched
+2026-12-24 15:49:41 +0000 tabs make way for menu bar
+2026-12-24 15:49:41 +0000 menu bar shown=true
+2026-12-24 15:49:42 +0000 menu bar shown=false
+2026-12-24 15:49:44 +0000 desktop switched
+2026-12-24 15:49:54 +0000 desktop switched
+2026-12-24 15:49:59 +0000 tabs make way for menu bar
+2026-12-24 15:50:00 +0000 menu bar shown=true
+2026-12-24 15:50:00 +0000 screen frame=(0.0, 0.0, 1024.0, 768.0) visible=(0.0, 56.0, 1024.0, 681.0) safeTop=0.0 left=nil right=nil _HIHideMenuBar=Optional(1) menuBarOnScreen=Optional(true) autoHide=true
+2026-12-24 15:50:00 +0000 menu bar shown=false
+2026-12-24 15:50:02 +0000 screen frame=(0.0, 0.0, 1024.0, 768.0) visible=(0.0, 56.0, 1024.0, 681.0) safeTop=0.0 left=nil right=nil _HIHideMenuBar=Optional(1) menuBarOnScreen=Optional(false) autoHide=true
+2026-12-24 15:50:03 +0000 desktop switched
+2026-12-24 15:50:12 +0000 desktop switched
+2026-12-24 15:50:18 +0000 tabs make way for menu bar
+2026-12-24 15:50:18 +0000 menu bar shown=true
+2026-12-24 15:50:18 +0000 screen frame=(0.0, 0.0, 1024.0, 768.0) visible=(0.0, 56.0, 1024.0, 681.0) safeTop=0.0 left=nil right=nil _HIHideMenuBar=Optional(1) menuBarOnScreen=Optional(true) autoHide=true
+2026-12-24 15:50:19 +0000 menu bar shown=false
+2026-12-24 15:50:20 +0000 screen frame=(0.0, 0.0, 1024.0, 768.0) visible=(0.0, 56.0, 1024.0, 681.0) safeTop=0.0 left=nil right=nil _HIHideMenuBar=Optional(1) menuBarOnScreen=Optional(false) autoHide=true
+2026-12-24 15:50:21 +0000 desktop switched
+2026-12-24 15:50:27 +0000 strip tap button=0 at (672.0, 25.0)
+2026-12-24 15:50:27 +0000 mouseDown index=0 on=tab
+2026-12-24 15:50:27 +0000 finish dragging=false exact=true
+2026-12-24 15:50:27 +0000 click Alpha
+2026-12-24 15:50:27 +0000 click Alpha result: frontmost=true
+2026-12-24 15:50:28 +0000 strip tap button=0 at (872.0, 25.0)
+2026-12-24 15:50:28 +0000 mouseDown index=1 on=tab
+2026-12-24 15:50:28 +0000 finish dragging=false exact=true
+2026-12-24 15:50:28 +0000 click Beta
+2026-12-24 15:50:29 +0000 click Beta result: frontmost=true
+2026-12-24 15:50:30 +0000 strip tap button=0 at (672.0, 25.0)
+2026-12-24 15:50:30 +0000 mouseDown index=0 on=tab
+2026-12-24 15:50:30 +0000 finish dragging=false exact=true
+2026-12-24 15:50:30 +0000 click Alpha
+2026-12-24 15:50:30 +0000 click Alpha result: frontmost=true
+2026-12-24 15:50:31 +0000 strip tap button=0 at (872.0, 25.0)
+2026-12-24 15:50:31 +0000 mouseDown index=1 on=tab
+2026-12-24 15:50:31 +0000 finish dragging=false exact=true
+2026-12-24 15:50:31 +0000 click Beta
+2026-12-24 15:50:32 +0000 click Beta result: frontmost=true
+2026-12-24 15:50:33 +0000 desktop switched
+2026-12-24 15:50:35 +0000 strip tap button=0 at (650.0, 24.0)
+2026-12-24 15:50:35 +0000 mouseDown index=0 on=tab
+2026-12-24 15:50:35 +0000 finish dragging=false exact=true
+2026-12-24 15:50:35 +0000 click Ypsi
+2026-12-24 15:50:36 +0000 click Ypsi result: frontmost=true
+2026-12-24 15:50:37 +0000 desktop switched
+2026-12-24 15:50:39 +0000 strip tap button=0 at (672.0, 25.0)
+2026-12-24 15:50:39 +0000 mouseDown index=0 on=tab
+2026-12-24 15:50:39 +0000 finish dragging=false exact=true
+2026-12-24 15:50:39 +0000 click Alpha
+2026-12-24 15:50:41 +0000 came to front Beta
+2026-12-24 15:50:41 +0000 click Alpha result: frontmost=false
+2026-12-24 15:50:43 +0000 came to front Alpha
+2026-12-24 15:50:47 +0000 start trusted=true
+2026-12-24 15:50:47 +0000 strip tap not created
+2026-12-24 15:50:47 +0000 cmd-W tap not created, retry in 2 s
+2026-12-24 15:50:47 +0000 screen frame=(0.0, 0.0, 1024.0, 768.0) visible=(0.0, 56.0, 1024.0, 712.0) safeTop=0.0 left=nil right=nil _HIHideMenuBar=Optional(1) menuBarOnScreen=Optional(false) autoHide=true
+2026-12-24 15:50:47 +0000 restored group ["Alpha", "Beta"], 0 not on screen now
+2026-12-24 15:50:49 +0000 cmd-W tap not created, retry in 2 s
+2026-12-24 15:50:51 +0000 cmd-W tap not created, retry in 2 s
+2026-12-24 15:50:52 +0000 tabs make way for menu bar
+2026-12-24 15:50:52 +0000 menu bar shown=true
+2026-12-24 15:50:53 +0000 menu bar shown=false
+2026-12-24 15:50:53 +0000 cmd-W tap not created, retry in 2 s
+2026-12-24 15:50:55 +0000 cmd-W tap not created, retry in 2 s
+2026-12-24 15:50:55 +0000 desktop switched
+2026-12-24 15:50:55 +0000 new window Ypsi stays alone: appHadWindows=false allowed=true autoJoin=false resizable=true currentGroupTabs=2 currentGroupOnThisDesktop=false justSwitchedDesktop=true
+2026-12-24 15:50:57 +0000 cmd-W tap not created, retry in 2 s
+2026-12-24 15:50:59 +0000 cmd-W tap not created, retry in 2 s
+2026-12-24 15:51:01 +0000 cmd-W tap not created, retry in 2 s
+2026-12-24 15:51:01 +0000 tabs make way for menu bar
+2026-12-24 15:51:02 +0000 menu bar shown=true
+2026-12-24 15:51:02 +0000 menu bar shown=false
+2026-12-24 15:51:03 +0000 cmd-W tap not created, retry in 2 s
+2026-12-24 15:51:05 +0000 desktop switched
+2026-12-24 15:51:05 +0000 cmd-W tap not created, retry in 2 s
+2026-12-24 15:51:07 +0000 cmd-W tap not created, retry in 2 s
+2026-12-24 15:51:09 +0000 cmd-W tap not created, retry in 2 s
+2026-12-24 15:51:11 +0000 tabs make way for menu bar
+2026-12-24 15:51:11 +0000 menu bar shown=true
+2026-12-24 15:51:11 +0000 cmd-W tap not created, retry in 2 s
+2026-12-24 15:51:12 +0000 menu bar shown=false
+2026-12-24 15:51:13 +0000 cmd-W tap not created, retry in 2 s
+2026-12-24 15:51:14 +0000 desktop switched
+2026-12-24 15:51:15 +0000 cmd-W tap not created, retry in 2 s
+2026-12-24 15:51:17 +0000 cmd-W tap not created, retry in 2 s
+2026-12-24 15:51:19 +0000 cmd-W tap not created, retry in 2 s
+2026-12-24 15:51:20 +0000 tabs make way for menu bar
+2026-12-24 15:51:20 +0000 menu bar shown=true
+2026-12-24 15:51:21 +0000 menu bar shown=false
+2026-12-24 15:51:21 +0000 cmd-W tap not created, retry in 2 s
+2026-12-24 15:51:23 +0000 desktop switched
+2026-12-24 15:51:23 +0000 cmd-W tap not created, retry in 2 s
+2026-12-24 15:51:26 +0000 cmd-W tap not created, retry in 2 s
+2026-12-24 15:51:28 +0000 cmd-W tap not created, retry in 2 s
+2026-12-24 15:51:29 +0000 tabs make way for menu bar
+2026-12-24 15:51:29 +0000 menu bar shown=true
+2026-12-24 15:51:30 +0000 cmd-W tap not created, retry in 2 s
+2026-12-24 15:51:30 +0000 menu bar shown=false
+2026-12-24 15:51:32 +0000 cmd-W tap not created, retry in 2 s
+2026-12-24 15:51:32 +0000 desktop switched
+2026-12-24 15:51:34 +0000 cmd-W tap not created, retry in 2 s
+2026-12-24 15:51:36 +0000 cmd-W tap not created, retry in 2 s
+2026-12-24 15:51:38 +0000 cmd-W tap not created, retry in 2 s
+2026-12-24 15:51:38 +0000 tabs make way for menu bar
+2026-12-24 15:51:38 +0000 menu bar shown=true
+2026-12-24 15:51:39 +0000 menu bar shown=false
+2026-12-24 15:51:40 +0000 cmd-W tap not created, retry in 2 s
+2026-12-24 15:51:41 +0000 desktop switched
+2026-12-24 15:51:42 +0000 cmd-W tap not created, retry in 2 s
+2026-12-24 15:51:44 +0000 cmd-W tap not created, retry in 2 s
+2026-12-24 15:51:46 +0000 cmd-W tap not created, retry in 2 s
+2026-12-24 15:51:47 +0000 mouseDown index=0 on=tab
+2026-12-24 15:51:47 +0000 finish dragging=false exact=true
+2026-12-24 15:51:47 +0000 click Alpha
+2026-12-24 15:51:48 +0000 click Alpha result: frontmost=true
+2026-12-24 15:51:48 +0000 cmd-W tap not created, retry in 2 s
+2026-12-24 15:51:49 +0000 mouseDown index=1 on=tab
+2026-12-24 15:51:49 +0000 finish dragging=false exact=true
+2026-12-24 15:51:49 +0000 click Beta
+2026-12-24 15:51:49 +0000 click Beta result: frontmost=true
+2026-12-24 15:51:50 +0000 cmd-W tap not created, retry in 2 s
+2026-12-24 15:51:50 +0000 mouseDown index=0 on=tab
+2026-12-24 15:51:51 +0000 finish dragging=false exact=true
+2026-12-24 15:51:51 +0000 click Alpha
+2026-12-24 15:51:51 +0000 click Alpha result: frontmost=true
+2026-12-24 15:51:52 +0000 mouseDown index=1 on=tab
+2026-12-24 15:51:52 +0000 finish dragging=false exact=true
+2026-12-24 15:51:52 +0000 click Beta
+2026-12-24 15:51:52 +0000 cmd-W tap not created, retry in 2 s
+2026-12-24 15:51:52 +0000 click Beta result: frontmost=true
+2026-12-24 15:51:54 +0000 desktop switched
+2026-12-24 15:51:54 +0000 cmd-W tap not created, retry in 2 s
+2026-12-24 15:51:56 +0000 mouseDown index=0 on=tab
+2026-12-24 15:51:56 +0000 finish dragging=false exact=true
+2026-12-24 15:51:56 +0000 click Ypsi
+2026-12-24 15:51:56 +0000 cmd-W tap not created, retry in 2 s
+2026-12-24 15:51:56 +0000 click Ypsi result: frontmost=true
+2026-12-24 15:51:58 +0000 desktop switched
+2026-12-24 15:51:58 +0000 cmd-W tap not created, retry in 2 s
+2026-12-24 15:52:00 +0000 mouseDown index=0 on=tab
+2026-12-24 15:52:00 +0000 finish dragging=false exact=true
+2026-12-24 15:52:00 +0000 click Alpha
+2026-12-24 15:52:01 +0000 came to front Beta
+2026-12-24 15:52:01 +0000 cmd-W tap not created, retry in 2 s
+2026-12-24 15:52:02 +0000 click Alpha result: frontmost=false
+2026-12-24 15:52:04 +0000 came to front Alpha
+2026-12-24 15:52:04 +0000 cmd-W tap not created, retry in 2 s
+2026-12-24 15:52:13 +0000 start trusted=true
+2026-12-24 15:52:13 +0000 strip tap started
+2026-12-24 15:52:13 +0000 cmd-W tap started
+2026-12-24 15:52:13 +0000 screen frame=(0.0, 0.0, 1024.0, 768.0) visible=(0.0, 56.0, 1024.0, 681.0) safeTop=0.0 left=nil right=nil _HIHideMenuBar=Optional(0) menuBarOnScreen=Optional(true) autoHide=false
+2026-12-24 15:52:17 +0000 mouseDown index=0 on=tab
+2026-12-24 15:52:20 +0000 finish dragging=true exact=true
+2026-12-24 15:52:20 +0000 join Beta -> Alpha
+2026-12-24 15:52:26 +0000 mouseDown index=0 on=tab
+2026-12-24 15:52:26 +0000 finish dragging=false exact=true
+2026-12-24 15:52:26 +0000 click Alpha
+2026-12-24 15:52:27 +0000 click Alpha result: frontmost=true
+2026-12-24 15:52:28 +0000 mouseDown index=1 on=tab
+2026-12-24 15:52:28 +0000 finish dragging=false exact=true
+2026-12-24 15:52:28 +0000 click Beta
+2026-12-24 15:52:29 +0000 click Beta result: frontmost=true
+2026-12-24 15:52:30 +0000 click Alpha
+2026-12-24 15:52:31 +0000 click Alpha result: frontmost=true
+2026-12-24 15:52:32 +0000 hot key 100 -> Beta
+2026-12-24 15:52:32 +0000 click Beta
+2026-12-24 15:52:33 +0000 click Beta result: frontmost=true
+2026-12-24 15:52:34 +0000 hot key 1 -> Alpha
+2026-12-24 15:52:34 +0000 click Alpha
+2026-12-24 15:52:34 +0000 click Alpha result: frontmost=true
+2026-12-24 15:52:36 +0000 mouseDown index=0 on=tab
+2026-12-24 15:52:37 +0000 finish dragging=false exact=true
+2026-12-24 15:52:37 +0000 click Alpha
+2026-12-24 15:52:37 +0000 click Alpha result: frontmost=true
+2026-12-24 15:52:40 +0000 mouseDown index=0 on=tab
+2026-12-24 15:52:40 +0000 finish dragging=false exact=true
+2026-12-24 15:52:40 +0000 click Alpha
+2026-12-24 15:52:40 +0000 click Alpha result: frontmost=true
+2026-12-24 15:52:42 +0000 cmd-W hide DummyWin pid=89190
+2026-12-24 15:52:42 +0000 hidden Alpha, tab leaves group
+2026-12-24 15:52:44 +0000 back Alpha, back to group at 0
+2026-12-24 15:52:45 +0000 came to front Beta
+2026-12-24 15:52:45 +0000 mouseDown index=0 on=tab
+2026-12-24 15:52:46 +0000 finish dragging=false exact=true
+2026-12-24 15:52:46 +0000 click Alpha
+2026-12-24 15:52:46 +0000 click Alpha result: frontmost=true
+2026-12-24 15:52:47 +0000 cmd-W hide DummyWin pid=89190
+2026-12-24 15:52:47 +0000 hidden Alpha, tab leaves group
+2026-12-24 15:52:49 +0000 back Alpha, back to group at 0
+2026-12-24 15:52:50 +0000 came to front Beta
+2026-12-24 15:52:51 +0000 mouseDown index=0 on=tab
+2026-12-24 15:52:51 +0000 finish dragging=false exact=true
+2026-12-24 15:52:51 +0000 click Alpha
+2026-12-24 15:52:51 +0000 click Alpha result: frontmost=true
+2026-12-24 15:52:54 +0000 mouseDown index=1 on=tab
+2026-12-24 15:52:57 +0000 finish dragging=true exact=true
+2026-12-24 15:52:57 +0000 reorder ["Beta", "Alpha"]
+2026-12-24 15:53:02 +0000 mouseDown index=0 on=tab
+2026-12-24 15:53:02 +0000 pulled out of row
+2026-12-24 15:53:05 +0000 finish dragging=true exact=true
+2026-12-24 15:53:05 +0000 detach Beta drop=(600.0, 560.0)
+2026-12-24 15:53:07 +0000 new window Gamma stays alone: appHadWindows=false allowed=true autoJoin=true resizable=true currentGroupTabs=1 currentGroupOnThisDesktop=true justSwitchedDesktop=false
+2026-12-24 15:53:07 +0000 make room Gamma (520.0, 31.0, 480.0, 332.0) -> (520.0, 57.0, 480.0, 306.0)
+2026-12-24 15:53:07 +0000 screen frame=(0.0, 0.0, 1024.0, 768.0) visible=(0.0, 54.0, 1024.0, 683.0) safeTop=0.0 left=nil right=nil _HIHideMenuBar=Optional(0) menuBarOnScreen=Optional(true) autoHide=false
+2026-12-24 15:53:07 +0000 new window runner stays alone: appHadWindows=false allowed=true autoJoin=true resizable=true currentGroupTabs=1 currentGroupOnThisDesktop=true justSwitchedDesktop=false
+2026-12-24 15:53:11 +0000 strip tap button=0 at (710.0, 44.0)
+2026-12-24 15:53:11 +0000 mouseDown index=0 on=x
+2026-12-24 15:53:11 +0000 finish dragging=false exact=true
+2026-12-24 15:53:11 +0000 close Gamma
+2026-12-24 15:53:11 +0000 closed Gamma, tab leaves group
+2026-12-24 15:53:12 +0000 quit DummyWin
+2026-12-24 15:53:13 +0000 screen frame=(0.0, 0.0, 1024.0, 768.0) visible=(0.0, 56.0, 1024.0, 681.0) safeTop=0.0 left=nil right=nil _HIHideMenuBar=Optional(0) menuBarOnScreen=Optional(true) autoHide=false
+2026-12-24 15:53:13 +0000 close runner
+2026-12-24 15:53:14 +0000 closed runner, tab leaves group
+2026-12-24 15:53:16 +0000 mouseDown index=0 on=tab
+2026-12-24 15:53:19 +0000 finish dragging=true exact=true
+2026-12-24 15:53:19 +0000 join Alpha -> Beta
+2026-12-24 15:53:21 +0000 new app joins Epsilon -> Alpha
+2026-12-24 15:53:21 +0000 screen frame=(0.0, 0.0, 1024.0, 768.0) visible=(0.0, 54.0, 1024.0, 683.0) safeTop=0.0 left=nil right=nil _HIHideMenuBar=Optional(0) menuBarOnScreen=Optional(true) autoHide=false
+2026-12-24 15:53:24 +0000 new window Zeta stays alone: appHadWindows=false allowed=true autoJoin=true resizable=false currentGroupTabs=3 currentGroupOnThisDesktop=true justSwitchedDesktop=false
+2026-12-24 15:53:25 +0000 screen frame=(0.0, 0.0, 1024.0, 768.0) visible=(0.0, 53.0, 1024.0, 684.0) safeTop=0.0 left=nil right=nil _HIHideMenuBar=Optional(0) menuBarOnScreen=Optional(true) autoHide=false
+2026-12-24 15:53:27 +0000 mouseDown index=0 on=tab
+2026-12-24 15:53:31 +0000 finish dragging=true exact=true
+2026-12-24 15:53:31 +0000 join Zeta -> Epsilon
+2026-12-24 15:53:33 +0000 mouseDown index=2 on=tab
+2026-12-24 15:53:33 +0000 finish dragging=false exact=true
+2026-12-24 15:53:33 +0000 click Epsilon
+2026-12-24 15:53:34 +0000 click Epsilon result: frontmost=true
+2026-12-24 15:53:36 +0000 mouseDown index=2 on=x
+2026-12-24 15:53:36 +0000 finish dragging=false exact=true
+2026-12-24 15:53:36 +0000 close Epsilon
+2026-12-24 15:53:36 +0000 closed Epsilon, tab leaves group
+2026-12-24 15:53:36 +0000 quit DummyWin
+2026-12-24 15:53:37 +0000 screen frame=(0.0, 0.0, 1024.0, 768.0) visible=(0.0, 54.0, 1024.0, 683.0) safeTop=0.0 left=nil right=nil _HIHideMenuBar=Optional(0) menuBarOnScreen=Optional(true) autoHide=false
+2026-12-24 15:53:40 +0000 screen frame=(0.0, 0.0, 1024.0, 768.0) visible=(0.0, 54.0, 1024.0, 683.0) safeTop=0.0 left=nil right=nil _HIHideMenuBar=Optional(1) menuBarOnScreen=Optional(true) autoHide=true
+2026-12-24 15:53:40 +0000 menu bar shown=true
+2026-12-24 15:53:42 +0000 screen frame=(0.0, 0.0, 1024.0, 768.0) visible=(0.0, 60.0, 1024.0, 677.0) safeTop=0.0 left=nil right=nil _HIHideMenuBar=Optional(1) menuBarOnScreen=Optional(true) autoHide=true
+2026-12-24 15:53:47 +0000 menu bar shown=false
+2026-12-24 15:53:47 +0000 new window Theta stays alone: appHadWindows=false allowed=true autoJoin=false resizable=true currentGroupTabs=3 currentGroupOnThisDesktop=true justSwitchedDesktop=false
+2026-12-24 15:53:47 +0000 make room Theta (300.0, 0.0, 700.0, 332.0) -> (300.0, 38.0, 700.0, 294.0)
+2026-12-24 15:53:48 +0000 screen frame=(0.0, 0.0, 1024.0, 768.0) visible=(0.0, 58.0, 1024.0, 679.0) safeTop=0.0 left=nil right=nil _HIHideMenuBar=Optional(1) menuBarOnScreen=Optional(false) autoHide=true
+2026-12-24 15:53:51 +0000 snap up Theta (300.0, 50.0, 700.0, 282.0) -> (300.0, 38.0, 700.0, 294.0)
+2026-12-24 15:53:53 +0000 mouseDown index=1 on=tab
+2026-12-24 15:53:53 +0000 pulled out of row
+2026-12-24 15:53:56 +0000 finish dragging=true exact=true
+2026-12-24 15:53:56 +0000 join Alpha -> Theta
+2026-12-24 15:53:56 +0000 menu bar shown=true
+2026-12-24 15:53:58 +0000 screen frame=(0.0, 0.0, 1024.0, 768.0) visible=(0.0, 58.0, 1024.0, 679.0) safeTop=0.0 left=nil right=nil _HIHideMenuBar=Optional(1) menuBarOnScreen=Optional(true) autoHide=true
+2026-12-24 15:53:59 +0000 mouseDown index=0 on=tab
+2026-12-24 15:53:59 +0000 pulled out of row
+2026-12-24 15:54:02 +0000 finish dragging=true exact=true
+2026-12-24 15:54:02 +0000 join Beta -> Alpha
+2026-12-24 15:54:06 +0000 strip tap button=0 at (791.0, 25.0)
+2026-12-24 15:54:06 +0000 mouseDown index=2 on=tab
+2026-12-24 15:54:06 +0000 finish dragging=false exact=true
+2026-12-24 15:54:06 +0000 click Alpha
+2026-12-24 15:54:06 +0000 click Alpha result: frontmost=true
+2026-12-24 15:54:08 +0000 strip tap button=0 at (379.0, 25.0)
+2026-12-24 15:54:08 +0000 mouseDown index=0 on=tab
+2026-12-24 15:54:08 +0000 finish dragging=false exact=true
+2026-12-24 15:54:08 +0000 click Theta
+2026-12-24 15:54:08 +0000 menu bar shown=false
+2026-12-24 15:54:08 +0000 screen frame=(0.0, 0.0, 1024.0, 768.0) visible=(0.0, 58.0, 1024.0, 679.0) safeTop=0.0 left=nil right=nil _HIHideMenuBar=Optional(1) menuBarOnScreen=Optional(false) autoHide=true
+2026-12-24 15:54:08 +0000 click Theta result: frontmost=true
+2026-12-24 15:54:09 +0000 tabs make way for menu bar
+2026-12-24 15:54:10 +0000 menu bar shown=true
+2026-12-24 15:54:10 +0000 screen frame=(0.0, 0.0, 1024.0, 768.0) visible=(0.0, 58.0, 1024.0, 679.0) safeTop=0.0 left=nil right=nil _HIHideMenuBar=Optional(1) menuBarOnScreen=Optional(true) autoHide=true
+2026-12-24 15:54:12 +0000 menu bar shown=false
+2026-12-24 15:54:14 +0000 screen frame=(0.0, 0.0, 1024.0, 768.0) visible=(0.0, 58.0, 1024.0, 679.0) safeTop=0.0 left=nil right=nil _HIHideMenuBar=Optional(1) menuBarOnScreen=Optional(false) autoHide=true
+2026-12-24 15:54:15 +0000 strip tap button=0 at (791.0, 25.0)
+2026-12-24 15:54:15 +0000 mouseDown index=2 on=tab
+2026-12-24 15:54:16 +0000 finish dragging=false exact=true
+2026-12-24 15:54:16 +0000 click Alpha
+2026-12-24 15:54:16 +0000 menu bar shown=true
+2026-12-24 15:54:16 +0000 click Alpha result: frontmost=true
+2026-12-24 15:54:16 +0000 screen frame=(0.0, 0.0, 1024.0, 768.0) visible=(0.0, 58.0, 1024.0, 679.0) safeTop=0.0 left=nil right=nil _HIHideMenuBar=Optional(1) menuBarOnScreen=Optional(true) autoHide=true
+2026-12-24 15:54:18 +0000 strip tap button=0 at (645.0, 25.0)
+2026-12-24 15:54:18 +0000 mouseDown index=1 on=tab
+2026-12-24 15:54:18 +0000 pulled out of row
+2026-12-24 15:54:20 +0000 finish dragging=true exact=true
+2026-12-24 15:54:20 +0000 detach Beta drop=(500.0, 600.0)
+2026-12-24 15:54:23 +0000 mouseDown index=0 on=tab
+2026-12-24 15:54:26 +0000 finish dragging=true exact=true
+2026-12-24 15:54:26 +0000 join Beta -> Alpha
+2026-12-24 15:54:28 +0000 menu bar shown=false
+2026-12-24 15:54:28 +0000 new window Sigma stays alone: appHadWindows=false allowed=true autoJoin=false resizable=true currentGroupTabs=3 currentGroupOnThisDesktop=true justSwitchedDesktop=false
+2026-12-24 15:54:28 +0000 make room Sigma (150.0, 0.0, 500.0, 332.0) -> (150.0, 38.0, 500.0, 294.0)
+2026-12-24 15:54:30 +0000 screen frame=(0.0, 0.0, 1024.0, 768.0) visible=(0.0, 57.0, 1024.0, 680.0) safeTop=0.0 left=nil right=nil _HIHideMenuBar=Optional(1) menuBarOnScreen=Optional(false) autoHide=true
+2026-12-24 15:54:33 +0000 strip tap button=0 at (309.0, 25.0)
+2026-12-24 15:54:33 +0000 mouseDown index=0 on=tab
+2026-12-24 15:54:33 +0000 finish dragging=false exact=true
+2026-12-24 15:54:33 +0000 click Sigma
+2026-12-24 15:54:33 +0000 click Sigma result: frontmost=true
+2026-12-24 15:54:35 +0000 strip tap button=0 at (791.0, 25.0)
+2026-12-24 15:54:35 +0000 mouseDown index=2 on=tab
+2026-12-24 15:54:35 +0000 finish dragging=false exact=true
+2026-12-24 15:54:35 +0000 click Alpha
+2026-12-24 15:54:35 +0000 menu bar shown=true
+2026-12-24 15:54:36 +0000 click Alpha result: frontmost=true
+2026-12-24 15:54:36 +0000 screen frame=(0.0, 0.0, 1024.0, 768.0) visible=(0.0, 57.0, 1024.0, 680.0) safeTop=0.0 left=nil right=nil _HIHideMenuBar=Optional(1) menuBarOnScreen=Optional(true) autoHide=true
+2026-12-24 15:54:38 +0000 strip tap button=0 at (309.0, 25.0)
+2026-12-24 15:54:38 +0000 mouseDown index=0 on=tab
+2026-12-24 15:54:38 +0000 finish dragging=false exact=true
+2026-12-24 15:54:38 +0000 click Theta
+2026-12-24 15:54:38 +0000 menu bar shown=false
+2026-12-24 15:54:38 +0000 screen frame=(0.0, 0.0, 1024.0, 768.0) visible=(0.0, 57.0, 1024.0, 680.0) safeTop=0.0 left=nil right=nil _HIHideMenuBar=Optional(1) menuBarOnScreen=Optional(false) autoHide=true
+2026-12-24 15:54:38 +0000 click Theta result: frontmost=true
+2026-12-24 15:54:41 +0000 make room Theta (300.0, 38.0, 700.0, 294.0) -> (300.0, 57.0, 700.0, 275.0)
+2026-12-24 15:54:41 +0000 align Beta (300.0, 38.0, 700.0, 294.0) -> (300.0, 57.0, 700.0, 275.0)
+2026-12-24 15:54:41 +0000 align Alpha (300.0, 38.0, 700.0, 294.0) -> (300.0, 57.0, 700.0, 275.0)
+2026-12-24 15:54:42 +0000 strip tap button=0 at (379.0, 34.0)
+2026-12-24 15:54:42 +0000 mouseDown index=0 on=tab
+2026-12-24 15:54:42 +0000 finish dragging=false exact=true
+2026-12-24 15:54:42 +0000 click Theta
+2026-12-24 15:54:42 +0000 click Theta result: frontmost=true
+2026-12-24 15:54:42 +0000 screen frame=(0.0, 0.0, 1024.0, 768.0) visible=(0.0, 58.0, 1024.0, 679.0) safeTop=0.0 left=nil right=nil _HIHideMenuBar=Optional(0) menuBarOnScreen=Optional(false) autoHide=true
+2026-12-24 15:54:43 +0000 menu bar shown=true
+2026-12-24 15:54:43 +0000 new app joins Kappa -> Theta
+2026-12-24 15:54:44 +0000 screen frame=(0.0, 0.0, 1024.0, 768.0) visible=(0.0, 57.0, 1024.0, 680.0) safeTop=0.0 left=nil right=nil _HIHideMenuBar=Optional(0) menuBarOnScreen=Optional(true) autoHide=true
+2026-12-24 15:54:49 +0000 new window Applications stays alone: appHadWindows=false allowed=true autoJoin=false resizable=true currentGroupTabs=4 currentGroupOnThisDesktop=true justSwitchedDesktop=false
+2026-12-24 15:54:51 +0000 dock hide Finder
+2026-12-24 15:54:51 +0000 hidden Applications, tab leaves group
+2026-12-24 15:54:53 +0000 back Applications, its group is gone, stays alone
+2026-12-24 15:54:56 +0000 dock hide Finder
+2026-12-24 15:54:56 +0000 hidden Applications, tab leaves group
+2026-12-24 15:54:59 +0000 back Applications, its group is gone, stays alone
+2026-12-24 15:55:01 +0000 mouseDown index=0 on=x
+2026-12-24 15:55:01 +0000 finish dragging=false exact=true
+2026-12-24 15:55:01 +0000 close Applications
+2026-12-24 15:55:01 +0000 closed Applications, tab leaves group
+2026-12-24 15:55:03 +0000 mouseDown index=0 on=tab
+2026-12-24 15:55:03 +0000 finish dragging=false exact=true
+2026-12-24 15:55:03 +0000 click Theta
+2026-12-24 15:55:03 +0000 menu bar shown=false
+2026-12-24 15:55:04 +0000 click Theta result: frontmost=true
+2026-12-24 15:55:04 +0000 align Kappa (300.0, 112.0, 320.0, 220.0) -> (300.0, 57.0, 700.0, 275.0)
+2026-12-24 15:55:04 +0000 screen frame=(0.0, 0.0, 1024.0, 768.0) visible=(0.0, 57.0, 1024.0, 680.0) safeTop=0.0 left=nil right=nil _HIHideMenuBar=Optional(0) menuBarOnScreen=Optional(false) autoHide=true
+2026-12-24 15:55:05 +0000 menu bar shown=true
+2026-12-24 15:55:05 +0000 new app joins Mu -> Theta
+2026-12-24 15:55:06 +0000 screen frame=(0.0, 0.0, 1024.0, 768.0) visible=(0.0, 56.0, 1024.0, 681.0) safeTop=0.0 left=nil right=nil _HIHideMenuBar=Optional(0) menuBarOnScreen=Optional(true) autoHide=true
+2026-12-24 15:55:09 +0000 strip tap button=0 at (374.0, 53.0)
+2026-12-24 15:55:09 +0000 mouseDown index=0 on=tab
+2026-12-24 15:55:09 +0000 finish dragging=false exact=true
+2026-12-24 15:55:09 +0000 click Theta
+2026-12-24 15:55:09 +0000 menu bar shown=false
+2026-12-24 15:55:09 +0000 click Theta result: frontmost=true
+2026-12-24 15:55:10 +0000 screen frame=(0.0, 0.0, 1024.0, 768.0) visible=(0.0, 56.0, 1024.0, 681.0) safeTop=0.0 left=nil right=nil _HIHideMenuBar=Optional(0) menuBarOnScreen=Optional(false) autoHide=true
+2026-12-24 15:55:11 +0000 new app joins Mu2 -> Theta
+2026-12-24 15:55:11 +0000 drop leftover tab Mu
+2026-12-24 15:55:11 +0000 menu bar shown=true
+2026-12-24 15:55:12 +0000 screen frame=(0.0, 0.0, 1024.0, 768.0) visible=(0.0, 56.0, 1024.0, 681.0) safeTop=0.0 left=nil right=nil _HIHideMenuBar=Optional(0) menuBarOnScreen=Optional(true) autoHide=true
+2026-12-24 15:55:15 +0000 new app joins Omi -> Mu2
+2026-12-24 15:55:16 +0000 screen frame=(0.0, 0.0, 1024.0, 768.0) visible=(0.0, 54.0, 1024.0, 683.0) safeTop=0.0 left=nil right=nil _HIHideMenuBar=Optional(0) menuBarOnScreen=Optional(true) autoHide=true
+2026-12-24 15:55:19 +0000 strip tap button=0 at (933.0, 44.0)
+2026-12-24 15:55:19 +0000 mouseDown index=5 on=tab
+2026-12-24 15:55:19 +0000 finish dragging=false exact=true
+2026-12-24 15:55:19 +0000 bring back DummyApp hidden=false retry=0
+2026-12-24 15:55:19 +0000 came to front Omi
+2026-12-24 15:55:19 +0000 click Omi
+2026-12-24 15:55:20 +0000 click Omi result: frontmost=true
+2026-12-24 15:55:23 +0000 strip tap button=0 at (363.0, 53.0)
+2026-12-24 15:55:23 +0000 mouseDown index=0 on=tab
+2026-12-24 15:55:23 +0000 finish dragging=false exact=true
+2026-12-24 15:55:23 +0000 click Theta
+2026-12-24 15:55:23 +0000 menu bar shown=false
+2026-12-24 15:55:23 +0000 click Theta result: frontmost=true
+2026-12-24 15:55:24 +0000 menu bar shown=true
+2026-12-24 15:55:24 +0000 new app joins Nu -> Theta
+2026-12-24 15:55:24 +0000 screen frame=(0.0, 0.0, 1024.0, 768.0) visible=(0.0, 53.0, 1024.0, 684.0) safeTop=0.0 left=nil right=nil _HIHideMenuBar=Optional(0) menuBarOnScreen=Optional(true) autoHide=true
+2026-12-24 15:55:27 +0000 new window Nu2 stays alone: appHadWindows=true allowed=true autoJoin=true resizable=true currentGroupTabs=7 currentGroupOnThisDesktop=true justSwitchedDesktop=false
+2026-12-24 15:55:31 +0000 mouseDown index=0 on=x
+2026-12-24 15:55:31 +0000 finish dragging=false exact=true
+2026-12-24 15:55:31 +0000 other window Nu tab=true counts=true
+2026-12-24 15:55:31 +0000 close only, 1 other windows left
+2026-12-24 15:55:31 +0000 close Nu2
+2026-12-24 15:55:31 +0000 closed Nu2, tab leaves group
+2026-12-24 15:55:34 +0000 mouseDown index=0 on=tab
+2026-12-24 15:55:37 +0000 finish dragging=true exact=true
+2026-12-24 15:55:37 +0000 move Delta drop=(650.0, 71.0)
+2026-12-24 15:55:39 +0000 new window Psi stays alone: appHadWindows=false allowed=true autoJoin=true resizable=true currentGroupTabs=1 currentGroupOnThisDesktop=true justSwitchedDesktop=false
+2026-12-24 15:55:40 +0000 screen frame=(0.0, 0.0, 1024.0, 768.0) visible=(0.0, 52.0, 1024.0, 685.0) safeTop=0.0 left=nil right=nil _HIHideMenuBar=Optional(0) menuBarOnScreen=Optional(true) autoHide=true
+2026-12-24 15:55:44 +0000 minimized Psi, tab leaves group
+2026-12-24 15:55:45 +0000 screen frame=(0.0, 0.0, 1024.0, 768.0) visible=(0.0, 51.0, 1024.0, 686.0) safeTop=0.0 left=nil right=nil _HIHideMenuBar=Optional(0) menuBarOnScreen=Optional(true) autoHide=true
+2026-12-24 15:55:46 +0000 dock restore minimized window of DummyPsi title=Psi
+2026-12-24 15:55:47 +0000 back Psi, its group is gone, stays alone
+2026-12-24 15:55:49 +0000 align Alpha (303.0, 112.0, 697.0, 276.0) -> (300.0, 57.0, 700.0, 275.0)
+2026-12-24 15:55:49 +0000 screen frame=(0.0, 0.0, 1024.0, 768.0) visible=(0.0, 52.0, 1024.0, 685.0) safeTop=0.0 left=nil right=nil _HIHideMenuBar=Optional(0) menuBarOnScreen=Optional(true) autoHide=true
+2026-12-24 15:55:49 +0000 minimized Alpha, tab leaves group
+2026-12-24 15:55:51 +0000 screen frame=(0.0, 0.0, 1024.0, 768.0) visible=(0.0, 51.0, 1024.0, 686.0) safeTop=0.0 left=nil right=nil _HIHideMenuBar=Optional(0) menuBarOnScreen=Optional(true) autoHide=true
+2026-12-24 15:55:51 +0000 back Alpha, back to group at 2
+2026-12-24 15:55:53 +0000 screen frame=(0.0, 0.0, 1024.0, 768.0) visible=(0.0, 52.0, 1024.0, 685.0) safeTop=0.0 left=nil right=nil _HIHideMenuBar=Optional(0) menuBarOnScreen=Optional(true) autoHide=true
+2026-12-24 15:55:53 +0000 hidden Alpha, tab leaves group
+2026-12-24 15:55:56 +0000 back Alpha, back to group at 2
+2026-12-24 15:56:01 +0000 mouseDown index=0 on=minus
+2026-12-24 15:56:01 +0000 finish dragging=false exact=true
+2026-12-24 15:56:01 +0000 cmd-W hide DummyWin pid=89192
+2026-12-24 15:56:01 +0000 hidden Delta, tab leaves group
+2026-12-24 15:56:03 +0000 back Delta, its group is gone, stays alone
+2026-12-24 15:56:06 +0000 strip tap button=0 at (355.0, 53.0)
+2026-12-24 15:56:06 +0000 mouseDown index=0 on=tab
+2026-12-24 15:56:06 +0000 finish dragging=false exact=true
+2026-12-24 15:56:06 +0000 click Theta
+2026-12-24 15:56:06 +0000 menu bar shown=false
+2026-12-24 15:56:06 +0000 click Theta result: frontmost=true
+2026-12-24 15:56:07 +0000 screen frame=(0.0, 0.0, 1024.0, 768.0) visible=(0.0, 52.0, 1024.0, 685.0) safeTop=0.0 left=nil right=nil _HIHideMenuBar=Optional(0) menuBarOnScreen=Optional(false) autoHide=true
+2026-12-24 15:56:07 +0000 cmd-shift-D hide [92658, 89191, 89190, 94648, 95221, 95415, 95770]
+2026-12-24 15:56:07 +0000 cmd-W hide DummyWin pid=92658
+2026-12-24 15:56:07 +0000 cmd-W hide DummyWin pid=89191
+2026-12-24 15:56:07 +0000 cmd-W hide DummyWin pid=89190
+2026-12-24 15:56:07 +0000 cmd-W hide DummyWin pid=94648
+2026-12-24 15:56:07 +0000 cmd-W hide DummyWin pid=95221
+2026-12-24 15:56:07 +0000 cmd-W hide DummyApp pid=95415
+2026-12-24 15:56:07 +0000 cmd-W hide DummyWin pid=95770
+2026-12-24 15:56:07 +0000 menu bar shown=true
+2026-12-24 15:56:07 +0000 hidden Beta, tab leaves group
+2026-12-24 15:56:07 +0000 hidden Alpha, tab leaves group
+2026-12-24 15:56:07 +0000 hidden Kappa, tab leaves group
+2026-12-24 15:56:07 +0000 hidden Mu2, tab leaves group
+2026-12-24 15:56:07 +0000 hidden Omi, tab leaves group
+2026-12-24 15:56:07 +0000 hidden Nu, tab leaves group
+2026-12-24 15:56:07 +0000 hidden Theta, tab leaves group
+2026-12-24 15:56:09 +0000 screen frame=(0.0, 0.0, 1024.0, 768.0) visible=(0.0, 52.0, 1024.0, 685.0) safeTop=0.0 left=nil right=nil _HIHideMenuBar=Optional(0) menuBarOnScreen=Optional(true) autoHide=true
+2026-12-24 15:56:10 +0000 cmd-shift-D show [92658, 89191, 89190, 94648, 95221, 95415, 95770]
+2026-12-24 15:56:10 +0000 back Beta, its group is gone, stays alone
+2026-12-24 15:56:10 +0000 menu bar shown=false
+2026-12-24 15:56:10 +0000 back Theta, joins the others of its gone group at 0
+2026-12-24 15:56:10 +0000 back Alpha, joins the others of its gone group at 2
+2026-12-24 15:56:10 +0000 back Kappa, joins the others of its gone group at 3
+2026-12-24 15:56:10 +0000 back Mu2, joins the others of its gone group at 4
+2026-12-24 15:56:10 +0000 back Omi, joins the others of its gone group at 5
+2026-12-24 15:56:10 +0000 back Nu, joins the others of its gone group at 6
+2026-12-24 15:56:11 +0000 came to front Theta
+2026-12-24 15:56:11 +0000 screen frame=(0.0, 0.0, 1024.0, 768.0) visible=(0.0, 52.0, 1024.0, 685.0) safeTop=0.0 left=nil right=nil _HIHideMenuBar=Optional(0) menuBarOnScreen=Optional(false) autoHide=true
+2026-12-24 15:56:13 +0000 strip tap button=0 at (355.0, 53.0)
+2026-12-24 15:56:13 +0000 mouseDown index=0 on=tab
+2026-12-24 15:56:13 +0000 finish dragging=false exact=true
+2026-12-24 15:56:13 +0000 click Theta
+2026-12-24 15:56:14 +0000 click Theta result: frontmost=true
+2026-12-24 15:56:15 +0000 Theta pushed off screen (-680.0, 57.0, 700.0, 275.0), leave group alone
+2026-12-24 15:56:15 +0000 Theta pushed off screen (-680.0, 57.0, 700.0, 275.0), leave group alone
+2026-12-24 15:56:18 +0000 Alpha pushed off screen (1004.0, 57.0, 700.0, 275.0), leave group alone
+2026-12-24 15:56:20 +0000 strip tap button=0 at (355.0, 53.0)
+2026-12-24 15:56:20 +0000 mouseDown index=0 on=tab
+2026-12-24 15:56:20 +0000 finish dragging=false exact=true
+2026-12-24 15:56:20 +0000 click Theta
+2026-12-24 15:56:21 +0000 click Theta result: frontmost=true
+2026-12-24 15:56:23 +0000 menu bar shown=true
+2026-12-24 15:56:23 +0000 Theta moved (300.0, 57.0, 700.0, 275.0) -> (-100.0, 57.0, 700.0, 275.0), but the mouse went down on nothing: group stays
+2026-12-24 15:56:25 +0000 screen frame=(0.0, 0.0, 1024.0, 768.0) visible=(0.0, 52.0, 1024.0, 685.0) safeTop=0.0 left=nil right=nil _HIHideMenuBar=Optional(0) menuBarOnScreen=Optional(true) autoHide=true
+2026-12-24 15:56:28 +0000 strip tap button=0 at (355.0, 53.0)
+2026-12-24 15:56:28 +0000 mouseDown index=0 on=tab
+2026-12-24 15:56:29 +0000 finish dragging=false exact=true
+2026-12-24 15:56:29 +0000 click Theta
+2026-12-24 15:56:29 +0000 menu bar shown=false
+2026-12-24 15:56:29 +0000 click Theta result: frontmost=true
+2026-12-24 15:56:29 +0000 screen frame=(0.0, 0.0, 1024.0, 768.0) visible=(0.0, 52.0, 1024.0, 685.0) safeTop=0.0 left=nil right=nil _HIHideMenuBar=Optional(0) menuBarOnScreen=Optional(false) autoHide=true
+2026-12-24 15:56:34 +0000 make room Theta (0.0, 0.0, 1024.0, 716.0) -> (0.0, 57.0, 1024.0, 659.0)
+2026-12-24 15:56:34 +0000 align Beta (0.0, 31.0, 1024.0, 684.0) -> (0.0, 57.0, 1024.0, 716.0)
+2026-12-24 15:56:34 +0000 align Alpha (0.0, 31.0, 1024.0, 684.0) -> (0.0, 57.0, 1024.0, 716.0)
+2026-12-24 15:56:34 +0000 align Kappa (0.0, 31.0, 1024.0, 684.0) -> (0.0, 57.0, 1024.0, 716.0)
+2026-12-24 15:56:34 +0000 align Mu2 (0.0, 31.0, 1024.0, 684.0) -> (0.0, 57.0, 1024.0, 716.0)
+2026-12-24 15:56:34 +0000 align Omi (0.0, 31.0, 1024.0, 684.0) -> (0.0, 57.0, 1024.0, 716.0)
+2026-12-24 15:56:34 +0000 align Nu (0.0, 31.0, 700.0, 275.0) -> (0.0, 57.0, 1024.0, 716.0)
+2026-12-24 15:56:34 +0000 align Beta (0.0, 57.0, 1024.0, 684.0) -> (-0.0, 57.0, 1024.0, 711.0)
+2026-12-24 15:56:34 +0000 align Alpha (0.0, 57.0, 1024.0, 684.0) -> (-0.0, 57.0, 1024.0, 711.0)
+2026-12-24 15:56:34 +0000 align Kappa (0.0, 57.0, 1024.0, 684.0) -> (-0.0, 57.0, 1024.0, 711.0)
+2026-12-24 15:56:34 +0000 align Mu2 (0.0, 57.0, 1024.0, 684.0) -> (-0.0, 57.0, 1024.0, 711.0)
+2026-12-24 15:56:34 +0000 align Omi (0.0, 57.0, 1024.0, 684.0) -> (-0.0, 57.0, 1024.0, 711.0)
+2026-12-24 15:56:34 +0000 align Nu (0.0, 57.0, 1024.0, 684.0) -> (-0.0, 57.0, 1024.0, 711.0)
+2026-12-24 15:56:38 +0000 desktop switched
+2026-12-24 15:56:42 +0000 align Beta (0.0, 57.0, 1024.0, 684.0) -> (-0.0, 57.0, 1024.0, 711.0)
+2026-12-24 15:56:42 +0000 align Alpha (0.0, 57.0, 1024.0, 684.0) -> (-0.0, 57.0, 1024.0, 711.0)
+2026-12-24 15:56:42 +0000 align Kappa (0.0, 57.0, 1024.0, 684.0) -> (-0.0, 57.0, 1024.0, 711.0)
+2026-12-24 15:56:42 +0000 align Mu2 (0.0, 57.0, 1024.0, 684.0) -> (-0.0, 57.0, 1024.0, 711.0)
+2026-12-24 15:56:42 +0000 align Omi (0.0, 57.0, 1024.0, 684.0) -> (-0.0, 57.0, 1024.0, 711.0)
+2026-12-24 15:56:42 +0000 desktop switched
+2026-12-24 15:56:42 +0000 came to front Theta
+2026-12-24 15:56:42 +0000 align Nu (0.0, 57.0, 1024.0, 684.0) -> (-0.0, 57.0, 1024.0, 711.0)
+2026-12-24 15:56:42 +0000 make room Theta (0.0, 0.0, 1024.0, 716.0) -> (0.0, 57.0, 1024.0, 659.0)
+2026-12-24 15:56:47 +0000 strip tap button=0 at (78.0, 53.0)
+2026-12-24 15:56:47 +0000 mouseDown index=0 on=tab
+2026-12-24 15:56:47 +0000 finish dragging=false exact=true
+2026-12-24 15:56:47 +0000 click Theta
+2026-12-24 15:56:47 +0000 click Theta result: frontmost=true
+2026-12-24 15:56:49 +0000 menu bar shown=true
+2026-12-24 15:56:49 +0000 new app joins Xi -> Theta
+2026-12-24 15:56:49 +0000 screen frame=(0.0, 0.0, 1024.0, 768.0) visible=(0.0, 51.0, 1024.0, 686.0) safeTop=0.0 left=nil right=nil _HIHideMenuBar=Optional(0) menuBarOnScreen=Optional(true) autoHide=true
+2026-12-24 15:56:49 +0000 align Theta (0.0, 57.0, 1024.0, 711.0) -> (0.0, 57.0, 1024.0, 659.0)
+2026-12-24 15:57:01 +0000 screen frame=(0.0, 0.0, 1024.0, 768.0) visible=(0.0, 50.0, 1024.0, 687.0) safeTop=0.0 left=nil right=nil _HIHideMenuBar=Optional(0) menuBarOnScreen=Optional(true) autoHide=true
+2026-12-24 15:57:01 +0000 new app joins Cat -> Xi
+2026-12-24 15:57:02 +0000 align Xi (0.0, 496.0, 320.0, 220.0) -> (0.0, 57.0, 1024.0, 659.0)
+2026-12-24 15:57:04 +0000 make room Cat (0.0, 0.0, 1024.0, 659.0) -> (0.0, 57.0, 1024.0, 602.0)
+2026-12-24 15:57:04 +0000 align Theta (0.0, 57.0, 1024.0, 659.0) -> (0.0, 57.0, 1024.0, 602.0)
+2026-12-24 15:57:04 +0000 align Xi (0.0, 57.0, 1024.0, 659.0) -> (0.0, 57.0, 1024.0, 602.0)
+2026-12-24 15:57:04 +0000 window bounced back, stop making room Cat (0.0, 0.0, 1024.0, 602.0)
+2026-12-24 15:57:12 +0000 strip tap button=0 at (69.0, 53.0)
+2026-12-24 15:57:12 +0000 mouseDown index=0 on=tab
+2026-12-24 15:57:12 +0000 finish dragging=false exact=true
+2026-12-24 15:57:12 +0000 click Theta
+2026-12-24 15:57:12 +0000 menu bar shown=false
+2026-12-24 15:57:13 +0000 click Theta result: frontmost=true
+2026-12-24 15:57:13 +0000 screen frame=(0.0, 0.0, 1024.0, 768.0) visible=(0.0, 51.0, 1024.0, 686.0) safeTop=0.0 left=nil right=nil _HIHideMenuBar=Optional(0) menuBarOnScreen=Optional(false) autoHide=true
+2026-12-24 15:57:15 +0000 align Beta (0.0, 60.0, 900.0, 420.0) -> (0.0, 57.0, 1024.0, 602.0)
+2026-12-24 15:57:17 +0000 menu bar shown=true
+2026-12-24 15:57:17 +0000 came to front Beta
+2026-12-24 15:57:17 +0000 screen frame=(0.0, 0.0, 1024.0, 768.0) visible=(0.0, 51.0, 1024.0, 686.0) safeTop=0.0 left=nil right=nil _HIHideMenuBar=Optional(0) menuBarOnScreen=Optional(true) autoHide=true
+2026-12-24 15:57:18 +0000 strip tap button=0 at (69.0, 53.0)
+2026-12-24 15:57:18 +0000 mouseDown index=0 on=tab
+2026-12-24 15:57:19 +0000 finish dragging=false exact=true
+2026-12-24 15:57:19 +0000 click Theta
+2026-12-24 15:57:19 +0000 menu bar shown=false
+2026-12-24 15:57:19 +0000 click Theta result: frontmost=true
+2026-12-24 15:57:19 +0000 screen frame=(0.0, 0.0, 1024.0, 768.0) visible=(0.0, 51.0, 1024.0, 686.0) safeTop=0.0 left=nil right=nil _HIHideMenuBar=Optional(0) menuBarOnScreen=Optional(false) autoHide=true
+2026-12-24 15:57:21 +0000 menu bar shown=true
+2026-12-24 15:57:21 +0000 new app joins Rho -> Theta
+2026-12-24 15:57:21 +0000 screen frame=(0.0, 0.0, 1024.0, 768.0) visible=(0.0, 51.0, 1024.0, 686.0) safeTop=0.0 left=nil right=nil _HIHideMenuBar=Optional(0) menuBarOnScreen=Optional(true) autoHide=true
+2026-12-24 15:57:23 +0000 screen frame=(0.0, 0.0, 1024.0, 768.0) visible=(0.0, 50.0, 1024.0, 687.0) safeTop=0.0 left=nil right=nil _HIHideMenuBar=Optional(0) menuBarOnScreen=Optional(true) autoHide=true
+2026-12-24 15:57:26 +0000 menu bar shown=false
+2026-12-24 15:57:27 +0000 screen frame=(0.0, 0.0, 1024.0, 768.0) visible=(0.0, 51.0, 1024.0, 686.0) safeTop=0.0 left=nil right=nil _HIHideMenuBar=Optional(0) menuBarOnScreen=Optional(false) autoHide=true
+2026-12-24 15:57:29 +0000 screen frame=(0.0, 0.0, 1024.0, 768.0) visible=(0.0, 52.0, 1024.0, 685.0) safeTop=0.0 left=nil right=nil _HIHideMenuBar=Optional(0) menuBarOnScreen=Optional(false) autoHide=true
+2026-12-24 15:57:32 +0000 start trusted=true
+2026-12-24 15:57:32 +0000 strip tap started
+2026-12-24 15:57:32 +0000 cmd-W tap started
+2026-12-24 15:57:32 +0000 screen frame=(0.0, 0.0, 1024.0, 768.0) visible=(0.0, 52.0, 1024.0, 685.0) safeTop=0.0 left=nil right=nil _HIHideMenuBar=Optional(0) menuBarOnScreen=Optional(false) autoHide=true
+2026-12-24 15:57:32 +0000 restored group ["Theta", "Beta", "Alpha", "Mu2", "Omi", "Nu", "Xi"], 0 not on screen now
+2026-12-24 15:57:32 +0000 align Alpha (0.0, 57.0, 1024.0, 684.0) -> (0.0, 57.0, 1024.0, 602.0)
+2026-12-24 15:57:32 +0000 align Mu2 (0.0, 57.0, 1024.0, 684.0) -> (0.0, 57.0, 1024.0, 602.0)
+2026-12-24 15:57:32 +0000 align Omi (0.0, 57.0, 1024.0, 684.0) -> (0.0, 57.0, 1024.0, 602.0)
+2026-12-24 15:57:32 +0000 align Nu (0.0, 57.0, 1024.0, 684.0) -> (0.0, 57.0, 1024.0, 602.0)
+2026-12-24 15:57:37 +0000 menu bar shown=true
+2026-12-24 15:57:38 +0000 new app joins Lam -> Theta
+2026-12-24 15:57:38 +0000 screen frame=(0.0, 0.0, 1024.0, 768.0) visible=(0.0, 51.0, 1024.0, 686.0) safeTop=0.0 left=nil right=nil _HIHideMenuBar=Optional(0) menuBarOnScreen=Optional(true) autoHide=true
+2026-12-24 15:57:44 +0000 new window Lam2 stays alone: appHadWindows=true allowed=true autoJoin=true resizable=true currentGroupTabs=8 currentGroupOnThisDesktop=true justSwitchedDesktop=false
+2026-12-24 15:57:46 +0000 new window Pho stays alone: appHadWindows=false allowed=true autoJoin=true resizable=true currentGroupTabs=1 currentGroupOnThisDesktop=true justSwitchedDesktop=false
+2026-12-24 15:57:52 +0000 mouseDown index=0 on=minus
+2026-12-24 15:57:53 +0000 finish dragging=false exact=true
+2026-12-24 15:57:53 +0000 hide DummyWin pid=873: no Dock icon, minimize its windows instead
+2026-12-24 15:57:53 +0000 minimized Pho, tab leaves group
+2026-12-24 15:57:54 +0000 screen frame=(0.0, 0.0, 1024.0, 768.0) visible=(0.0, 50.0, 1024.0, 687.0) safeTop=0.0 left=nil right=nil _HIHideMenuBar=Optional(0) menuBarOnScreen=Optional(true) autoHide=true
+2026-12-24 15:57:56 +0000 back Pho, its group is gone, stays alone
+2026-12-24 15:57:56 +0000 screen frame=(0.0, 0.0, 1024.0, 768.0) visible=(0.0, 51.0, 1024.0, 686.0) safeTop=0.0 left=nil right=nil _HIHideMenuBar=Optional(0) menuBarOnScreen=Optional(true) autoHide=true
+2026-12-24 15:58:00 +0000 strip tap button=0 at (648.0, 44.0)
+2026-12-24 15:58:00 +0000 mouseDown index=4 on=tab
+2026-12-24 15:58:00 +0000 finish dragging=false exact=true
+2026-12-24 15:58:00 +0000 click Omi
+2026-12-24 15:58:01 +0000 click Omi result: frontmost=true
+2026-12-24 15:58:08 +0000 align Theta (736.0, 376.0, 270.0, 159.0) -> (0.0, 57.0, 1024.0, 602.0)
+2026-12-24 15:58:08 +0000 align Beta (736.0, 205.0, 270.0, 159.0) -> (0.0, 57.0, 1024.0, 602.0)
+2026-12-24 15:58:08 +0000 align Alpha (19.0, 103.0, 270.0, 159.0) -> (0.0, 57.0, 1024.0, 602.0)
+2026-12-24 15:58:08 +0000 align Mu2 (303.0, 157.0, 270.0, 159.0) -> (0.0, 57.0, 1024.0, 602.0)
+2026-12-24 15:58:08 +0000 align Nu (87.0, 331.0, 270.0, 159.0) -> (0.0, 57.0, 1024.0, 602.0)
+2026-12-24 15:58:08 +0000 align Xi (415.0, 333.0, 270.0, 159.0) -> (0.0, 57.0, 1024.0, 602.0)
+2026-12-24 15:58:08 +0000 align Lam (275.0, 523.0, 270.0, 159.0) -> (0.0, 57.0, 1024.0, 602.0)
+2026-12-24 15:58:10 +0000 align Theta (773.0, 416.0, 232.0, 137.0) -> (0.0, 57.0, 1024.0, 602.0)
+2026-12-24 15:58:10 +0000 align Beta (775.0, 184.0, 232.0, 137.0) -> (0.0, 57.0, 1024.0, 602.0)
+2026-12-24 15:58:10 +0000 align Alpha (19.0, 206.0, 232.0, 137.0) -> (0.0, 57.0, 1024.0, 602.0)
+2026-12-24 15:58:10 +0000 align Mu2 (309.0, 189.0, 232.0, 137.0) -> (0.0, 57.0, 1024.0, 602.0)
+2026-12-24 15:58:10 +0000 align Nu (190.0, 379.0, 232.0, 137.0) -> (0.0, 57.0, 1024.0, 602.0)
+2026-12-24 15:58:10 +0000 align Xi (437.0, 416.0, 232.0, 137.0) -> (0.0, 57.0, 1024.0, 602.0)
+2026-12-24 15:58:10 +0000 align Lam (238.0, 568.0, 232.0, 137.0) -> (0.0, 57.0, 1024.0, 602.0)
+2026-12-24 15:58:13 +0000 strip tap button=0 at (69.0, 53.0)
+2026-12-24 15:58:13 +0000 mouseDown index=0 on=tab
+2026-12-24 15:58:13 +0000 finish dragging=false exact=true
+2026-12-24 15:58:13 +0000 click Theta
+2026-12-24 15:58:13 +0000 menu bar shown=false
+2026-12-24 15:58:13 +0000 click Theta result: frontmost=true
+2026-12-24 15:58:14 +0000 screen frame=(0.0, 0.0, 1024.0, 768.0) visible=(0.0, 51.0, 1024.0, 686.0) safeTop=0.0 left=nil right=nil _HIHideMenuBar=Optional(0) menuBarOnScreen=Optional(false) autoHide=true
+2026-12-24 15:58:15 +0000 menu bar shown=true
+2026-12-24 15:58:16 +0000 desktop switched
+2026-12-24 15:58:16 +0000 menu bar shown=false
+2026-12-24 15:58:16 +0000 menu bar shown=true
+2026-12-24 15:58:16 +0000 screen frame=(0.0, 0.0, 1024.0, 768.0) visible=(0.0, 51.0, 1024.0, 686.0) safeTop=0.0 left=nil right=nil _HIHideMenuBar=Optional(0) menuBarOnScreen=Optional(true) autoHide=true
+2026-12-24 15:58:18 +0000 new window Ypsi stays alone: appHadWindows=false allowed=true autoJoin=true resizable=true currentGroupTabs=8 currentGroupOnThisDesktop=false justSwitchedDesktop=false
+2026-12-24 15:58:18 +0000 screen frame=(0.0, 0.0, 1024.0, 768.0) visible=(0.0, 50.0, 1024.0, 687.0) safeTop=0.0 left=nil right=nil _HIHideMenuBar=Optional(0) menuBarOnScreen=Optional(true) autoHide=true
+2026-12-24 15:58:24 +0000 start trusted=true
+2026-12-24 15:58:24 +0000 strip tap started
+2026-12-24 15:58:24 +0000 cmd-W tap started
+2026-12-24 15:58:24 +0000 screen frame=(0.0, 0.0, 1024.0, 768.0) visible=(0.0, 50.0, 1024.0, 687.0) safeTop=0.0 left=nil right=nil _HIHideMenuBar=Optional(0) menuBarOnScreen=Optional(false) autoHide=true
+2026-12-24 15:58:25 +0000 restored group ["Theta", "Beta", "Alpha", "Mu2", "Omi", "Nu", "Xi", "Lam"], 0 not on screen now
+2026-12-24 15:58:30 +0000 strip tap button=0 at (69.0, 53.0)
+2026-12-24 15:58:30 +0000 mouseDown index=0 on=tab
+2026-12-24 15:58:30 +0000 finish dragging=false exact=true
+2026-12-24 15:58:30 +0000 click Theta
+2026-12-24 15:58:30 +0000 click Theta result: frontmost=true
+2026-12-24 15:58:32 +0000 menu bar shown=true
+2026-12-24 15:58:32 +0000 screen frame=(0.0, 0.0, 1024.0, 768.0) visible=(0.0, 50.0, 1024.0, 687.0) safeTop=0.0 left=nil right=nil _HIHideMenuBar=Optional(0) menuBarOnScreen=Optional(true) autoHide=true
+2026-12-24 15:58:33 +0000 desktop switched
+2026-12-24 15:58:33 +0000 new window Ypsi stays alone: appHadWindows=false allowed=true autoJoin=true resizable=true currentGroupTabs=8 currentGroupOnThisDesktop=false justSwitchedDesktop=true
+2026-12-24 15:58:36 +0000 desktop switched
+2026-12-24 15:58:36 +0000 menu bar shown=false
+2026-12-24 15:58:37 +0000 screen frame=(0.0, 0.0, 1024.0, 768.0) visible=(0.0, 50.0, 1024.0, 687.0) safeTop=0.0 left=nil right=nil _HIHideMenuBar=Optional(0) menuBarOnScreen=Optional(false) autoHide=true
+2026-12-24 15:58:38 +0000 new window Mu2 stays alone: appHadWindows=false allowed=true autoJoin=true resizable=true currentGroupTabs=2 currentGroupOnThisDesktop=true justSwitchedDesktop=true
+2026-12-24 15:58:38 +0000 new window Nu stays alone: appHadWindows=false allowed=true autoJoin=true resizable=true currentGroupTabs=2 currentGroupOnThisDesktop=true justSwitchedDesktop=true
+2026-12-24 15:58:38 +0000 new window Xi stays alone: appHadWindows=false allowed=true autoJoin=true resizable=true currentGroupTabs=2 currentGroupOnThisDesktop=true justSwitchedDesktop=true
+2026-12-24 15:58:38 +0000 menu bar shown=true
+2026-12-24 15:58:39 +0000 screen frame=(0.0, 0.0, 1024.0, 768.0) visible=(0.0, 50.0, 1024.0, 687.0) safeTop=0.0 left=nil right=nil _HIHideMenuBar=Optional(0) menuBarOnScreen=Optional(true) autoHide=true
+2026-12-24 15:58:41 +0000 screen frame=(0.0, 0.0, 1024.0, 768.0) visible=(0.0, 60.0, 1024.0, 677.0) safeTop=0.0 left=nil right=nil _HIHideMenuBar=Optional(0) menuBarOnScreen=Optional(true) autoHide=true
+2026-12-24 15:58:41 +0000 new window Chat stays alone: appHadWindows=false allowed=true autoJoin=false resizable=true currentGroupTabs=0 currentGroupOnThisDesktop=false justSwitchedDesktop=false
+2026-12-24 15:58:41 +0000 new window Edge stays alone: appHadWindows=false allowed=true autoJoin=false resizable=true currentGroupTabs=0 currentGroupOnThisDesktop=false justSwitchedDesktop=false
+2026-12-24 15:58:41 +0000 new window Code stays alone: appHadWindows=false allowed=true autoJoin=false resizable=true currentGroupTabs=0 currentGroupOnThisDesktop=false justSwitchedDesktop=false
+2026-12-24 15:58:43 +0000 screen frame=(0.0, 0.0, 1024.0, 768.0) visible=(0.0, 56.0, 1024.0, 681.0) safeTop=0.0 left=nil right=nil _HIHideMenuBar=Optional(0) menuBarOnScreen=Optional(true) autoHide=true
+2026-12-24 15:58:45 +0000 mouseDown index=0 on=tab
+2026-12-24 15:58:48 +0000 finish dragging=true exact=true
+2026-12-24 15:58:48 +0000 join Code -> Edge
+2026-12-24 15:58:51 +0000 mouseDown index=0 on=tab
+2026-12-24 15:58:54 +0000 finish dragging=true exact=true
+2026-12-24 15:58:54 +0000 join Chat -> Code
+2026-12-24 15:58:57 +0000 mouseDown index=2 on=tab
+2026-12-24 15:58:57 +0000 finish dragging=false exact=true
+2026-12-24 15:58:57 +0000 click Code
+2026-12-24 15:58:57 +0000 click Code result: frontmost=true
+2026-12-24 15:58:59 +0000 mouseDown index=1 on=tab
+2026-12-24 15:58:59 +0000 finish dragging=false exact=true
+2026-12-24 15:58:59 +0000 click Chat
+2026-12-24 15:58:59 +0000 click Chat result: frontmost=true
+2026-12-24 15:59:00 +0000 cmd-W hide DummyWin pid=2918
+2026-12-24 15:59:00 +0000 hidden Chat, tab leaves group
+2026-12-24 15:59:03 +0000 back Chat, back to group at 1
+2026-12-24 15:59:04 +0000 came to front Code
+2026-12-24 15:59:05 +0000 mouseDown index=0 on=tab
+2026-12-24 15:59:06 +0000 finish dragging=false exact=true
+2026-12-24 15:59:06 +0000 click Edge
+2026-12-24 15:59:06 +0000 click Edge result: frontmost=true
+2026-12-24 15:59:07 +0000 cmd-shift-D hide [2916, 2918, 2917]
+2026-12-24 15:59:07 +0000 cmd-W hide DummyWin pid=2916
+2026-12-24 15:59:07 +0000 cmd-W hide DummyWin pid=2918
+2026-12-24 15:59:07 +0000 cmd-W hide DummyWin pid=2917
+2026-12-24 15:59:07 +0000 hidden Edge, tab leaves group
+2026-12-24 15:59:07 +0000 hidden Chat, tab leaves group
+2026-12-24 15:59:07 +0000 hidden Code, tab leaves group
+2026-12-24 15:59:10 +0000 cmd-shift-D show [2916, 2918, 2917]
+2026-12-24 15:59:10 +0000 back Chat, its group is gone, stays alone
+2026-12-24 15:59:10 +0000 back Code, joins the others of its gone group at 1
+2026-12-24 15:59:10 +0000 back Edge, joins the others of its gone group at 0
+2026-12-24 15:59:14 +0000 mouseDown index=2 on=tab
+2026-12-24 15:59:14 +0000 finish dragging=false exact=true
+2026-12-24 15:59:14 +0000 click Code
+2026-12-24 15:59:14 +0000 click Code result: frontmost=true
+2026-12-24 15:59:28 +0000 desktop switched
+2026-12-24 15:59:30 +0000 desktop switched
+2026-12-24 15:59:33 +0000 screen frame=(0.0, 0.0, 1024.0, 768.0) visible=(0.0, 57.0, 1024.0, 680.0) safeTop=0.0 left=nil right=nil _HIHideMenuBar=Optional(0) menuBarOnScreen=Optional(true) autoHide=true
+2026-12-24 15:59:34 +0000 mouseDown index=1 on=tab
+2026-12-24 15:59:35 +0000 finish dragging=false exact=true
+2026-12-24 15:59:35 +0000 click Code
+2026-12-24 15:59:35 +0000 click Code result: frontmost=true
+2026-12-24 15:59:36 +0000 mouseDown index=1 on=x
+2026-12-24 15:59:36 +0000 finish dragging=false exact=true
+2026-12-24 15:59:36 +0000 close Code
+2026-12-24 15:59:37 +0000 closed Code, tab leaves group
+2026-12-24 15:59:37 +0000 quit DummyWin

@@ -1,0 +1,250 @@
+{
+  "groups" : [
+    {
+      "active" : "Delta",
+      "frame" : {
+        "h" : 282,
+        "w" : 300,
+        "x" : 620,
+        "y" : 84
+      },
+      "group" : [
+        724,
+        426,
+        300,
+        282
+      ],
+      "panel" : [
+        626,
+        58,
+        200,
+        26
+      ],
+      "tabs" : [
+        {
+          "h" : 26,
+          "pinned" : false,
+          "shown" : true,
+          "title" : "Delta",
+          "w" : 200,
+          "win" : [
+            620,
+            84,
+            300,
+            282
+          ],
+          "x" : 626,
+          "y" : 58
+        }
+      ],
+      "visible" : true
+    },
+    {
+      "active" : "Zeta",
+      "frame" : {
+        "h" : 232,
+        "w" : 300,
+        "x" : 570,
+        "y" : 573
+      },
+      "group" : [
+        570,
+        573,
+        440,
+        332
+      ],
+      "panel" : [
+        576,
+        547,
+        200,
+        26
+      ],
+      "tabs" : [
+        {
+          "h" : 26,
+          "pinned" : false,
+          "shown" : true,
+          "title" : "Zeta",
+          "w" : 200,
+          "win" : [
+            570,
+            573,
+            300,
+            232
+          ],
+          "x" : 576,
+          "y" : 547
+        }
+      ],
+      "visible" : true
+    },
+    {
+      "active" : "Alpha",
+      "frame" : {
+        "h" : 275,
+        "w" : 700,
+        "x" : 300,
+        "y" : 57
+      },
+      "group" : [
+        300,
+        57,
+        700,
+        275
+      ],
+      "panel" : [
+        306,
+        31,
+        686,
+        26
+      ],
+      "tabs" : [
+        {
+          "h" : 26,
+          "pinned" : false,
+          "shown" : true,
+          "title" : "Theta",
+          "w" : 98,
+          "win" : [
+            300,
+            57,
+            700,
+            275
+          ],
+          "x" : 306,
+          "y" : 31
+        },
+        {
+          "h" : 26,
+          "pinned" : false,
+          "shown" : true,
+          "title" : "Beta",
+          "w" : 98,
+          "win" : [
+            300,
+            57,
+            700,
+            275
+          ],
+          "x" : 404,
+          "y" : 31
+        },
+        {
+          "h" : 26,
+          "pinned" : false,
+          "shown" : true,
+          "title" : "Alpha",
+          "w" : 98,
+          "win" : [
+            300,
+            57,
+            700,
+            275
+          ],
+          "x" : 502,
+          "y" : 31
+        },
+        {
+          "h" : 26,
+          "pinned" : false,
+          "shown" : true,
+          "title" : "Kappa",
+          "w" : 98,
+          "win" : [
+            300,
+            57,
+            700,
+            275
+          ],
+          "x" : 600,
+          "y" : 31
+        },
+        {
+          "h" : 26,
+          "pinned" : false,
+          "shown" : true,
+          "title" : "Mu2",
+          "w" : 98,
+          "win" : [
+            300,
+            57,
+            700,
+            275
+          ],
+          "x" : 698,
+          "y" : 31
+        },
+        {
+          "h" : 26,
+          "pinned" : false,
+          "shown" : true,
+          "title" : "Omi",
+          "w" : 98,
+          "win" : [
+            300,
+            57,
+            700,
+            275
+          ],
+          "x" : 796,
+          "y" : 31
+        },
+        {
+          "h" : 26,
+          "pinned" : false,
+          "shown" : true,
+          "title" : "Nu",
+          "w" : 98,
+          "win" : [
+            300,
+            57,
+            700,
+            275
+          ],
+          "x" : 894,
+          "y" : 31
+        }
+      ],
+      "visible" : true
+    },
+    {
+      "active" : "Psi",
+      "frame" : {
+        "h" : 332,
+        "w" : 420,
+        "x" : 260,
+        "y" : 276
+      },
+      "group" : [
+        260,
+        276,
+        420,
+        332
+      ],
+      "panel" : [
+        266,
+        250,
+        200,
+        26
+      ],
+      "tabs" : [
+        {
+          "h" : 26,
+          "pinned" : false,
+          "shown" : true,
+          "title" : "Psi",
+          "w" : 200,
+          "win" : [
+            260,
+            276,
+            420,
+            332
+          ],
+          "x" : 266,
+          "y" : 250
+        }
+      ],
+      "visible" : true
+    }
+  ]
+}

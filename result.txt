@@ -1,0 +1,130 @@
+diag: screen height 768, WindowTabs ready after 0 s
+diag: WindowTabs pid=80176 arch=arm64 state=-rw-r--r--@ 1 runner  wheel  1269 Dec 24 15:48 /tmp/windowtabs-state.json
+diag: crash reports: 
+diag: spaces: 4
+desktop 1 bars: 1: 306,31,400,26 | wins Alpha Beta
+desktop 2 bars: 1: 586,31,200,26 | wins Ypsi
+autohide menu bar: 
+desktop 1 bars: 1: 572,12,400,26 | wins Alpha Beta
+desktop 2 bars: 1: 586,12,200,26 | wins Ypsi
+== new version
+new-to2-1: window Ypsi visible at 0.38 s, tab bar visible at 0.38 s (tab bar delay = bar time - window time)
+new-to1-1: window Alpha visible at 0.5 s, tab bar visible at 0.5 s (tab bar delay = bar time - window time)
+new-to2-2: window Ypsi visible at 0.41 s, tab bar visible at 0.41 s (tab bar delay = bar time - window time)
+new-to1-2: window Alpha visible at 0.44 s, tab bar visible at 0.44 s (tab bar delay = bar time - window time)
+new-to2-3: window Ypsi visible at 0.33 s, tab bar visible at 0.33 s (tab bar delay = bar time - window time)
+new-to1-3: window Alpha visible at 0.32 s, tab bar visible at 0.32 s (tab bar delay = bar time - window time)
+new click Alpha: active=['Alpha']
+new click Beta: active=['Beta']
+new click Alpha: active=['Alpha']
+new click Beta: active=['Beta']
+new click Ypsi on desktop 2: clicks taken by another bar = 0 (want 0)
+log new: menu bar hides itself 3 times, sliding 0, pushed off 1, bring here 0, clicks taken 0
+== old version (what the user has now)
+old-to2-1: window Ypsi visible at 0.47 s, tab bar visible at 0.74 s (tab bar delay = bar time - window time)
+old-to1-1: window Alpha visible at 0.49 s, tab bar visible at 0.49 s (tab bar delay = bar time - window time)
+old-to2-2: window Ypsi visible at 0.31 s, tab bar visible at 0.31 s (tab bar delay = bar time - window time)
+old-to1-2: window Alpha visible at 0.44 s, tab bar visible at 0.44 s (tab bar delay = bar time - window time)
+old-to2-3: window Ypsi visible at 0.47 s, tab bar visible at 0.47 s (tab bar delay = bar time - window time)
+old-to1-3: window Alpha visible at 0.31 s, tab bar visible at 0.31 s (tab bar delay = bar time - window time)
+old click Alpha: active=['Alpha']
+old click Beta: active=['Beta']
+old click Alpha: active=['Alpha']
+old click Beta: active=['Beta']
+old click Ypsi on desktop 2: clicks taken by another bar = 0 (want 0)
+Delta (left off-screen by old version) now at [724, 426, 300, 282] (want x 80 or so, on screen)
+start: Alpha=136 163 Beta=656 263
+after join: Alpha group has 2 tabs (want 2)
+after join: Beta window [30, 176, 440, 332], Alpha window [30, 176, 440, 332], Alpha before join [30, 176, 440, 332] (want all three equal)
+after moving group: Beta window [170, 281, 440, 332], Alpha window [170, 281, 440, 332] (want equal, moved by 120,90)
+after click Alpha: active=['Delta', 'Alpha']
+after click Beta: active=['Delta', 'Beta']
+after scroll: active=['Delta', 'Alpha'] (want Alpha active)
+after ctrl-opt-right: active=['Delta', 'Beta'], order=[['Alpha', 'Beta']] (want the tab right of Alpha active)
+after ctrl-opt-1: active=['Delta', 'Alpha'], order=[['Alpha', 'Beta']] (want the first tab active)
+after cmd-W with hog:  Alpha hidden=true (want true), Alpha tabs=0 (want 0: its tab left the bar), hog got 0 (want 0), Alpha window 170 281 440 332 (want a position, not 'not found')
+after cmd-shift-W: Alpha hidden=true (want true), Alpha tabs=0 (want 0), Alpha window 170 281 440 332 (want a position, not 'not found')
+after reorder: order=[['Beta', 'Alpha']] (want Beta before Alpha)
+after detach: Alpha group has 1 tabs (want 1), Beta group has 1 (want 1)
+top window Gamma: tab center=626 44 frame=[{'h': 306, 'w': 480, 'x': 520, 'y': 57}] (want Gamma alone, tab center 13 above the window top)
+after close button: Gamma tabs=0 (want 0)
+after middle click: Finder tabs=0 (want 0)
+new app: Epsilon group has 3 tabs (want 3), Epsilon window [570, 573, 440, 332], Alpha window [570, 573, 440, 332] (want equal)
+fixed app: Zeta group has 1 tabs (want 1), Alpha window [570, 573, 440, 332], before [570, 573, 440, 332] (want equal)
+fixed joined: Zeta group has 4 tabs (want 4), Alpha window [570, 573, 440, 332], before [570, 573, 440, 332] (want equal size)
+before tab x: Epsilon running
+after tab x: Epsilon process QUIT (want QUIT), Epsilon tabs=0 (want 0)
+notch single: Theta window [300, 38, 700, 294] (want y 38), Theta tab center 672 25 (want y 25), tab bar actually at [572, 12, 200, 26] (want y 12)
+notch snap up: Theta window 300 38 700 294 (want y 38), tab bar at [572, 12, 200, 26] (want y 12)
+notch group: window {'h': 294, 'w': 700, 'x': 300, 'y': 38} tabs [('Theta', 306, 452, 12), ('Beta', 572, 718, 12), ('Alpha', 718, 864, 12)] (want 3 tabs, y 12, none between 452 and 572) tab bar actually at [306, 12, 558, 26] (want y 12)
+before band click: active=['Delta', 'Zeta', 'Beta']
+band click on Alpha at 791,25: active=['Delta', 'Zeta', 'Alpha'] (want Alpha in Theta group)
+band click on Theta at 379,25: active=['Delta', 'Zeta', 'Theta'] (want Theta)
+menu bar gesture: made way 10 times (want 1); after menu bar gone, click Alpha: active=['Delta', 'Zeta', 'Alpha'] (want Alpha)
+band drag out Beta: Beta group has 1 tabs (want 1), Theta group has 2 (want 2)
+band drag back Beta: Theta group has 3 (want 3)
+band overlap, Sigma in front: Sigma bar visible=[True], Theta bar visible=[True] (want both True)
+click overlap while Sigma in front: front window=Sigma (want Sigma)
+click overlap after Theta group came to front: front window=Theta (want Theta)
+self-shrinking app: Kappa group has 4 tabs (want 4), Kappa window [300, 112, 320, 220], Alpha window [300, 57, 700, 275], before [300, 57, 700, 275] (want Alpha unchanged)
+dock: Finder icon at 51,732; before: Applications shown=[True]
+dock click 1: Applications shown=[] (want [], [True], []: hidden Finder has no tab)
+dock click 2: Applications shown=[True] (want [], [True], []: hidden Finder has no tab)
+dock click 3: Applications shown=[] (want [], [True], []: hidden Finder has no tab)
+scenarios start: Theta group=[['Theta', 'Beta', 'Alpha', 'Kappa']]
+1 background app reopens: Mu2 in [['Theta', 'Beta', 'Alpha', 'Kappa', 'Mu2']] (want in Theta group, and no Mu tab left over from the closed window)
+1b Omi hid its window: Omi in [['Theta', 'Beta', 'Alpha', 'Kappa', 'Mu2', 'Omi']], shown=[False]
+1b click Omi tab: shown=[True] (want True)
+2 second window of same app: Nu in [['Theta', 'Beta', 'Alpha', 'Kappa', 'Mu2', 'Omi', 'Nu']] (want in Theta group), Nu2 in [['Nu2']] (want alone)
+2b close secondary window Nu2: Nu2 tabs=0 (want 0), Nu process RUNNING (want RUNNING)
+2c drop tab on another window's title bar: Delta group has 1 tabs (want 1)
+2d dock click on app with only a minimized window: Psi window 260 276 420 332, shown=[True] (want True)
+3 minimized: Alpha tabs=0 (want 0), Theta group=[['Theta', 'Beta', 'Kappa', 'Mu2', 'Omi', 'Nu']] (want before without Alpha; before [['Theta', 'Beta', 'Alpha', 'Kappa', 'Mu2', 'Omi', 'Nu']])
+3 restored: Theta group=[['Theta', 'Beta', 'Alpha', 'Kappa', 'Mu2', 'Omi', 'Nu']] (want same as before [['Theta', 'Beta', 'Alpha', 'Kappa', 'Mu2', 'Omi', 'Nu']]), Alpha window 300 57 700 275, Theta window 300 57 700 275 (want same position and size)
+3b hidden: Alpha tabs=0 (want 0), Theta group=[['Theta', 'Beta', 'Kappa', 'Mu2', 'Omi', 'Nu']] (want before without Alpha; before [['Theta', 'Beta', 'Alpha', 'Kappa', 'Mu2', 'Omi', 'Nu']])
+3b unhidden: Theta group=[['Theta', 'Beta', 'Alpha', 'Kappa', 'Mu2', 'Omi', 'Nu']] (want same as before [['Theta', 'Beta', 'Alpha', 'Kappa', 'Mu2', 'Omi', 'Nu']]), Alpha window 300 57 700 275, Theta window 300 57 700 275 (want same position and size)
+3b2 hide button: Delta tab width=200 (want >= 120), Delta app hidden=true (want true), Delta tabs=0 (want 0)
+3b2 unhidden: Delta tabs=1 (want 1), Delta app hidden=false (want false)
+3c cmd-shift-D: Theta hidden=true Alpha hidden=true (want true true), Theta tabs=0 (want 0)
+3c cmd-shift-D again: Theta group=[['Theta', 'Beta', 'Alpha', 'Kappa', 'Mu2', 'Omi', 'Nu']] (want same as before [['Theta', 'Beta', 'Alpha', 'Kappa', 'Mu2', 'Omi', 'Nu']]), Theta hidden=false (want false)
+3d pushed aside: Theta window -680 57 700 275 (want x = -680), Alpha window 1004 57 700 275 (want 1004 57 700 275: not pulled back)
+3d back: Theta window 300 57 700 275, Alpha window 300 57 700 275 (want both 300 57 700 275), Theta tabs=7 (want not 0)
+3e clicked elsewhere, Theta pushed left: Theta -100 57 700 275 (want x -100), Alpha 300 57 700 275 (want 300 57 700 275: not pulled left)
+3e Theta put back: Theta 300 57 700 275, Alpha 300 57 700 275 (want both 300 57 700 275)
+4 double-click title bar of Theta: Theta window 0 57 1024 711 (was 300 57 700 275), Beta window 0 57 1024 684 (want Beta same as Theta)
+6 fullscreen and back: Beta window 0 57 1024 684, before 0 57 1024 684 (want same), Theta window 0 57 1024 711, Theta group=[['Theta', 'Beta', 'Alpha', 'Kappa', 'Mu2', 'Omi', 'Nu']]
+7 app shrinks itself later: Xi window 0 496 320 220, Beta window 0 57 1024 684, Theta window 0 57 1024 659 (want Beta and Theta unchanged, not 320 220)
+7b app bounces its window back to the top: make room Cat 1 times (want 1), stopped 1 times (want 1), Cat window 0 0 1024 602 (want height about 500 minus one move, not shrinking)
+8 back window moved to x 0: Beta window 0 57 1024 602, Theta window 0 57 1024 602 (want same)
+8 Beta raised: Beta window 0 57 1024 602, tab bar at [[6, 31, 1008, 26]] (want bar x = Beta window x + 6)
+9 new app at screen top: Rho window 0 57 1024 602, Theta window 0 57 1024 602, before 0 57 1024 602 (want all three same)
+5 app quit: Kappa tabs=0 (want 0), Theta group=[['Theta', 'Beta', 'Alpha', 'Mu2', 'Omi', 'Nu', 'Xi']], Beta window 0 57 1024 602, before 0 57 1024 602 (want same)
+after restarting WindowTabs: Theta group=[['Theta', 'Beta', 'Alpha', 'Mu2', 'Omi', 'Nu', 'Xi']], before [['Theta', 'Beta', 'Alpha', 'Mu2', 'Omi', 'Nu', 'Xi']] (want same)
+derived in list: Lam group tabs=8 (want not 0: Lam has a tab; Lam is a new app, so it joins the current group and this counts the whole group), Lam2 tabs=0 (want 0), Lam2 window 180 376 420 332 (want a position, not 'not found')
+derived list empty: Lam2 tabs=1 (want 1)
+accessory app: Pho tabs=1 (want not 0), Pho tab width=200 (want >= 120 so the hide button shows)
+accessory hide button: Pho minimized=true (want true), Pho tabs=0 (want 0)
+accessory restored: Pho minimized=false (want false), Pho tabs=1 (want not 0)
+pinned: Omi w=36 pinned=True, next tab starts at Omi x + 36, other tabs w=[156] (want Omi w=36 pinned=True, next tab at Omi x + 36, other tabs wider than 36)
+click pinned Omi: active=['Omi'] (want ['Omi']), Omi app hidden=false (want false: no hide button on a pinned tab)
+unpinned: Omi w=126 pinned=False, next tab starts at Omi x + 126, other tabs w=[126] (want Omi w same as other tabs, pinned=False)
+finder in list: Applications tabs=0 (want 0), Applications window 52 94 920 436 (want a position, not 'not found')
+9 add desktop: add desktop pressed: true
+9a desktop 1: bars 6: 6,31,1008,26 206,210,200,26 186,350,200,26 266,250,200,26 626,58,200,26 576,547,200,26 | wins Alpha Beta Delta Mu2 Nu Pho Theta Xi Zeta, Theta group=[['Theta', 'Beta', 'Alpha', 'Mu2', 'Omi', 'Nu', 'Xi', 'Lam']]
+9a after ctrl-right: bars 0:  | wins  (want 0: nothing of desktop 1 here)
+9b Ypsi opened on desktop 2: bars 1: 206,190,200,26 | wins Ypsi
+9b restarted on desktop 1: Theta group=[['Theta', 'Beta', 'Alpha', 'Mu2', 'Omi', 'Nu', 'Xi', 'Lam']] (want same as before [['Theta', 'Beta', 'Alpha', 'Mu2', 'Omi', 'Nu', 'Xi', 'Lam']])
+9b after ctrl-right: Ypsi group=[['Ypsi']] (want [['Ypsi']] alone), Theta group=[['Theta', 'Beta', 'Alpha', 'Mu2', 'Omi', 'Nu', 'Xi', 'Lam']] (want no Ypsi), bars 1: 206,190,200,26 | wins Ypsi (want 1: only Ypsi's)
+9c back on desktop 1 after 0.3 s: bars 6: 6,31,1008,26 206,210,200,26 186,350,200,26 266,250,200,26 626,58,200,26 576,547,200,26 | wins Alpha Beta Delta Mu2 Nu Pho Theta Xi Zeta (want same bars as on desktop 1 before: they stayed there), Theta group=[['Theta', 'Beta', 'Alpha', 'Mu2', 'Omi', 'Nu', 'Xi', 'Lam']] (want same as before [['Theta', 'Beta', 'Alpha', 'Mu2', 'Omi', 'Nu', 'Xi', 'Lam']])
+10a grouped: [['Edge', 'Chat', 'Code']] (want Edge, Code, Chat in one group), Edge 100 186 600 432, Code 100 186 600 432, Chat 100 186 600 432 (want all three same)
+10b click Code: active=['Code'] (want Code in the Edge group)
+10c cmd-W on Chat: Chat hidden=true (want true), Edge group=[['Edge', 'Code']] (want Edge, Code)
+10c Chat back: Edge group=[['Edge', 'Chat', 'Code']] (want same as [['Edge', 'Chat', 'Code']]), Chat 100 186 600 432, Edge 100 186 600 432 (want same)
+10d cmd-shift-D: Edge hidden=true Code hidden=true Chat hidden=true (want true true true), Edge tabs=0 (want 0)
+10d cmd-shift-D again: Edge group=[['Edge', 'Chat', 'Code']] (want same as [['Edge', 'Chat', 'Code']]), Edge 100 186 600 432, Code 100 186 600 432, Chat 100 186 600 432 (want all three same)
+10e moved Code by 80,60 (from 100 186): Edge 193 256 600 432, Code 193 256 600 432, Chat 193 256 600 432 (want all three same; the drag moves them about 80,60)
+10f dragged Code's right edge 60 to the right (was 600 wide): Edge 193 256 660 432, Code 193 256 660 432, Chat 193 256 660 432 (want all three same and wider than 600)
+10g on desktop 2: bars 0:  | wins  (want 0: the Edge group's bar stays on desktop 1)
+10g back on desktop 1 after 0.3 s: bars 1: 199,230,600,26 | wins Chat Code Edge, Edge group=[['Edge', 'Chat', 'Code']] (want same as [['Edge', 'Chat', 'Code']]), Code 193 256 660 432 (want same as 193 256 660 432)
+10h Chat quit: Edge group=[['Edge', 'Code']] (want Edge, Code), Edge 193 256 660 432, Code 193 256 660 432 (want same as each other)
+10i close Code tab: Code process QUIT (want QUIT), Edge group=[['Edge']] (want Edge alone)
