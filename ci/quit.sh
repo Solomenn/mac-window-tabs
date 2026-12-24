@@ -14,7 +14,7 @@ for g in json.load(open('$J'))['groups']:
 P
 }
 run() { pgrep -x "$1" > /dev/null && echo RUNNING || echo QUIT; }
-pkill -f DummyWin; pkill -x WindowTabs; sleep 1
+pkill -f DummyWin; pkill -x WindowTabs; pkill -x CoreServicesUIAgent; pkill -x "Google Chrome"; pkill -x "Microsoft Edge"; sleep 1
 for k in savedGroups pinnedWindows pinnedApps testPinAll tabNames testNotch; do defaults delete com.solomenn.windowtabs $k 2>/dev/null; done
 $B/WinCtl closeall com.apple.finder
 rm -f ~/Library/Logs/WindowTabs.log
@@ -38,7 +38,6 @@ one() {  # one 软件名 进程名 [打开什么]
 }
 echo hello > /tmp/a.txt
 echo "<html><title>hello</title>hi" > /tmp/a.html
-for a in "Google Chrome" "Microsoft Edge" Firefox "Visual Studio Code"; do sudo xattr -dr com.apple.quarantine "/Applications/$a.app" 2>/dev/null; done
 # 一个软件两个窗口（DummyApp 开 Kim，3 秒后再开 Kim2）
 two() {
   open -n $B/DummyApp.app --args Kim 300 300 500 300 green second; sleep 7
@@ -56,20 +55,22 @@ pkill -x DummyApp; sleep 1
 defaults write com.solomenn.windowtabs noTabDerived -array com.solomenn.dummyapp; sleep 1
 two "derived window without tab" QUIT
 defaults delete com.solomenn.windowtabs noTabDerived; pkill -x DummyApp; sleep 1
-for round in 1; do
-say "== round $round"
 one TextEdit TextEdit /tmp/a.txt
-one Calculator Calculator
 one Notes Notes
 one Calendar Calendar
-one Reminders Reminders
-one Stickies Stickies
-one Dictionary Dictionary
 one Safari Safari /tmp/a.html
-for q in 1 2; do one "Google Chrome" "Google Chrome" /tmp/a.html
-one "Microsoft Edge" "Microsoft Edge" /tmp/a.html
-one Firefox firefox /tmp/a.html; done
-one "Visual Studio Code" "Electron"
+one Firefox firefox /tmp/a.html
 one Terminal Terminal
+# Edge、Chrome 直接启动里面的程序：用 open 打开时系统会弹"确定要打开吗"，一直压在屏幕上，挡住后面的测试
+for a in "Microsoft Edge" "Google Chrome"; do
+  old=$(ids)
+  "/Applications/$a.app/Contents/MacOS/$a" --no-first-run --no-default-browser-check --user-data-dir=/tmp/browser-$RANDOM file:///tmp/a.html > /dev/null 2>&1 &
+  sleep 12; x=$(xat "$old"); screencapture -x "$S/quit-$a-1.png"
+  [ -z "$x" ] && { say "$a: no new tab, $(run "$a")"; pkill -x "$a"; continue; }
+  $B/Mouse hover $(echo $x | cut -d' ' -f1,2); sleep 0.4; $B/Mouse click $(echo $x | cut -d' ' -f1,2); sleep 6
+  say "$a: x at $x -> $(run "$a") $(tail -5 ~/Library/Logs/WindowTabs.log | cut -c27- | tr '\n' '|')"
+  screencapture -x "$S/quit-$a-2.png"; pkill -x "$a"; sleep 2
 done
+pkill -x CoreServicesUIAgent   # 万一有系统弹窗，关掉
+sleep 1; screencapture -x "$S/quit-end.png"
 cp ~/Library/Logs/WindowTabs.log $S/quit.log

@@ -13,3 +13,4 @@ nohup bash -c "
   cd /tmp/clicks && git init -q -b ci-clicks && git add -A && git -c user.name='github-actions[bot]' -c user.email='github-actions[bot]@users.noreply.github.com' commit -qm 'clicks $sha' && git push -qf https://x-access-token:$GH_TOKEN@github.com/Solomenn/mac-window-tabs ci-clicks
   cd '$PWD' && rm -f shots/result.txt && bash ci/full.sh
 " > /dev/null 2>&1 &
+# 3
