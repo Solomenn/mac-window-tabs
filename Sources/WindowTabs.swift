@@ -252,8 +252,48 @@ final class TabBarView: NSView {
     private var slideAt = Date()
     private var ghostOffset = NSPoint.zero                    // 半透明标签刚出现时离鼠标该在的位置差多少，很快缩到 0
 
+    // 别的组的标签正拖在这一排上：要插到第几个标签前面（等于标签个数时是最后）；没有时是 nil。那里空出一块地方，旁边的标签滑开
+    private(set) var hole: Int?
+    func openHole(_ k: Int?) {
+        if hole == k { return }
+        hole = k
+        recolorOnly = false
+        startSlide()
+    }
+
+    // 鼠标在屏幕上的点 p 时，拖来的标签该插到第几个标签前面：在一个标签的左边四成 → 插到它前面，其余 → 插到它后面
+    func holeIndex(atScreen p: NSPoint) -> Int {
+        guard let x = local(p)?.x else { return items.count }
+        return items.indices.filter { tabX($0) + width($0) * 0.4 <= x }.count
+    }
+
+    // 空出来的地方在哪、多宽；其他标签让出地方以后各在哪
+    //   刘海把一排分成左右两段，只有空位所在的那一段让：这一段的标签都变窄一点，总宽不变，不会伸到刘海里
+    //   标签本来就很窄（只剩图标）→ 不再变窄，右边的往右挪 36
+    private func holed(_ list: [TabItem]) -> (tabs: [CGWindowID: (x: CGFloat, w: CGFloat)], hole: (x: CGFloat, w: CGFloat))? {
+        guard let k = hole, !list.isEmpty else { return nil }
+        var r = plain(list)
+        let cut = gapAfter ?? 0
+        let part = cut > 0 && k <= cut ? 0..<min(cut, list.count) : min(cut, list.count)..<list.count
+        guard let first = part.first, let x0 = r[list[first].id]?.x else { return nil }
+        let total = part.reduce(CGFloat(0)) { $0 + (r[list[$1].id]?.w ?? 0) }
+        let narrow = total / CGFloat(part.count) < 60
+        let scale = narrow ? 1 : CGFloat(part.count) / CGFloat(part.count + 1)
+        let gap = narrow ? 36 : total / CGFloat(part.count + 1)
+        var x = x0, at = x0
+        for i in part {
+            if i == k { at = x; x += gap }
+            let w = (r[list[i].id]?.w ?? 0) * scale
+            r[list[i].id] = (x, w)
+            x += w
+        }
+        if k >= part.upperBound { at = x }
+        return (r, (at, gap))
+    }
+    private func layout(_ list: [TabItem]) -> [CGWindowID: (x: CGFloat, w: CGFloat)] { dragging ? plain(list) : holed(list)?.tabs ?? plain(list) }
+
     // 按 list 的顺序从左排到右，每个标签该在哪、多宽
-    private func layout(_ list: [TabItem]) -> [CGWindowID: (x: CGFloat, w: CGFloat)] {
+    private func plain(_ list: [TabItem]) -> [CGWindowID: (x: CGFloat, w: CGFloat)] {
         var r: [CGWindowID: (x: CGFloat, w: CGFloat)] = [:]
         var x: CGFloat = 0
         for (i, t) in list.enumerated() {
@@ -345,7 +385,7 @@ final class TabBarView: NSView {
 
     // 动画播着的时候，标签可能还画在这一排右边以外的地方：标签栏要有多宽才画得下
     var extent: CGFloat {
-        if slide == nil { return 0 }
+        if slide == nil, hole == nil { return 0 }
         return (shown.values.map { $0.x + $0.w } + leaving.map { $0.x + $0.w }).max() ?? 0
     }
 
@@ -353,7 +393,12 @@ final class TabBarView: NSView {
     //   正拖着、正在滑动，或者标签的顺序、个数变了 → 滑到新位置
     //   只是宽度变了（例如用户正在缩放窗口）→ 马上到新位置，紧跟着窗口
     //   新来的标签：这一排原来就有标签 → 从 0 宽展开；整排都是新的 → 直接在它的位置上，淡入
+    //   拖进来的标签 → 出现在给它空出来的那块地方
     private func changed(_ oldIDs: [CGWindowID]?) {
+        if hole != nil, let new = items.first(where: { shown[$0.id] == nil }) {
+            if !TabBarView.still, let h = holed(items.filter { $0.id != new.id })?.hole { shown[new.id] = h }
+            hole = nil
+        }
         let want = layout(order())
         let fresh = oldIDs?.isEmpty ?? true
         for (id, t) in want where shown[id] == nil { shown[id] = fresh || TabBarView.still ? t : (t.x, 0) }
@@ -1300,10 +1345,16 @@ final class StripTap: @unchecked Sendable {
 
     // 点 q（左上角为原点）上看得见的、最上面的标签栏的窗口编号；numbers 是标签正好在点 q 上的那几个标签栏
     //   从前到后看点 q 上的每个窗口：先碰到标签栏 → 就是它；先碰到别的程序的普通窗口（第 0 到 3 层）或展开的菜单（第 101 层）→ 标签被盖住了，返回 nil
+    //   别的程序放在很高一层的面板（例如展开的"刘海"）压在标签上，按下去点到的是那块面板 → 标签被盖住了，返回 nil
+    //     面板在点 q 上是透明的、点得穿的（例如收起的"刘海"、下雪的画面）→ 不算盖住
     static func topmost(at q: CGPoint, among numbers: [Int]) -> Int? {
         if numbers.isEmpty { return nil }
         let me = Int(getpid())
         let list = CGWindowListCopyWindowInfo([.optionOnScreenOnly, .excludeDesktopElements], kCGNullWindowID) as? [[String: Any]] ?? []
+        if let n = hitWindow(at: q), let d = list.first(where: { $0[kCGWindowNumber as String] as? Int == n }),
+           d[kCGWindowOwnerPID as String] as? Int != me, let layer = d[kCGWindowLayer as String] as? Int, layer > 3, !(24...25).contains(layer) {
+            return nil   // 第 24、25 层是菜单栏和菜单栏图标：标签在刘海那一条里时，点击会被它们截走，那种点击仍然算点标签
+        }
         for d in list {
             if let n = d[kCGWindowNumber as String] as? Int, numbers.contains(n) { return n }
             guard let layer = d[kCGWindowLayer as String] as? Int, (0...3).contains(layer) || layer == 101,
@@ -1314,6 +1365,16 @@ final class StripTap: @unchecked Sendable {
             if r.contains(q) { return nil }
         }
         return nil
+    }
+
+    // 在点 q（左上角为原点）按下鼠标，会点到哪个窗口（任何程序的）；透明的、点得穿的窗口系统会跳过去
+    //   NSWindow 的这个方法标着只能在主线程上用，但它只是去问系统、不碰界面；这里在监听鼠标的线程上，所以直接按函数地址调用
+    static func hitWindow(at q: CGPoint) -> Int? {
+        let sel = NSSelectorFromString("windowNumberAtPoint:belowWindowWithWindowNumber:")
+        guard let m = class_getClassMethod(NSWindow.self, sel) else { return nil }
+        let f = unsafeBitCast(method_getImplementation(m), to: (@convention(c) (AnyClass, Selector, NSPoint, Int) -> Int).self)
+        let n = f(NSWindow.self, sel, NSPoint(x: q.x, y: CGDisplayBounds(CGMainDisplayID()).height - q.y), 0)
+        return n > 0 ? n : nil
     }
 
     // 别的程序有没有展开着的菜单
@@ -1364,8 +1425,10 @@ final class StripTap: @unchecked Sendable {
             //   例：标签在 y = 6 到 32，鼠标往上冲到 y = 0 → 停在 y = 9，正好在标签上，菜单栏不出来
             lock.lock()
             let edge = edges.first { q.x >= $0.minX && q.x < $0.maxX && q.y < $0.maxY && q.y > $0.minY - 40 }
+            let numbers = tabs.map { $0.window }
             lock.unlock()
-            if let edge {
+            // 标签被别的程序的面板盖住了（例如展开的"刘海"）→ 用户在用那块面板，不拦鼠标
+            if let edge, edge.height <= 4 || StripTap.topmost(at: CGPoint(x: q.x, y: edge.maxY), among: numbers) != nil {
                 let to = CGPoint(x: q.x, y: edge.maxY)
                 event.location = to
                 CGWarpMouseCursorPosition(to)
@@ -2481,6 +2544,7 @@ final class Controller: NSObject {
     }
 
     // 收起蓝色
+    func closeHoles(except keep: Group? = nil) { for g in groups where g !== keep { g.panel.bar.openHole(nil) } }
     func unlight() {
         if highlightAt == nil { return }
         highlightAt = nil
@@ -2496,8 +2560,12 @@ final class Controller: NSObject {
     func hover(_ id: CGWindowID, at point: NSPoint) {
         guard let g = target(for: id, at: toTopLeft(point)), let a = g.active, let fw = wins[a] else {
             unlight()
+            closeHoles()
             return
         }
+        // 这一排里给拖来的标签空出地方：松手就插在那里
+        closeHoles(except: g)
+        g.panel.bar.openHole(g.panel.bar.holeIndex(atScreen: point))
         // 蓝色淡入；从一个窗口移到另一个窗口时，蓝色滑过去
         let r = toAppKit(fw.frame.union(g.barRect))
         if highlightAt == r { return }
@@ -2530,11 +2598,17 @@ final class Controller: NSObject {
     //   被拖的窗口原来是它那个组的 active 窗口时 → 原来的组里，剩下的窗口中最前面的那个成为 active
     func drop(_ id: CGWindowID, at point: NSPoint) {
         unlight()
+        defer { closeHoles() }
         guard let src = groups.first(where: { $0.members.contains(id) }),
               let w = wins[id], let e = ax.element(w) else { return }
         let p = toTopLeft(point)
         let size = src.frame?.size ?? w.frame.size
         let target = target(for: id, at: p)
+        // 插到目标那一排的哪个标签前面；nil 是排在最后
+        let before = target.flatMap { t -> CGWindowID? in
+            let k = t.panel.bar.holeIndex(atScreen: point), list = t.panel.bar.items
+            return k < list.count ? list[k].id : nil
+        }
 
         // 落点还在自己这排标签上：调整标签顺序（只有一个标签时什么也不做）
         if target == nil, src.barRect.insetBy(dx: -8, dy: -8).contains(p) {
@@ -2561,7 +2635,7 @@ final class Controller: NSObject {
 
         if let t = target {
             log("join \(title(id)) -> \(t.active.map { title($0) } ?? "")")
-            join(id, to: t)
+            join(id, to: t, before: before)
         } else {
             log("detach \(title(id)) drop=\(p)")
             let g = makeGroup([id])
@@ -3024,7 +3098,7 @@ final class Controller: NSObject {
     }
 
     // 窗口 id 加入组 g：挪到组的位置、变成一样大，提到最前，成为 active
-    func join(_ id: CGWindowID, to g: Group) {
+    func join(_ id: CGWindowID, to g: Group, before: CGWindowID? = nil) {
         guard let w = wins[id], let e = ax.element(w) else { return }
         // 组里同一个程序还有看不见、又不是最小化或隐藏的旧窗口（例如微信点红色按钮藏起来的那个）：新窗口来了，旧标签删掉
         g.members.removeAll { m in
@@ -3034,7 +3108,7 @@ final class Controller: NSObject {
             if pinnedWins[m] != nil { pinnedWins[id] = pinnedWins[m]; pinnedWins[m] = nil }   // 旧窗口固定着 → 换成新窗口固定
             return true
         }
-        g.members.append(id)
+        g.members.insert(id, at: before.flatMap { g.members.firstIndex(of: $0) } ?? g.members.count)
         if let f = g.frame { axSetFrame(e, f) }
         g.active = id
         g.quietUntil = Date().addingTimeInterval(0.6)
@@ -3246,7 +3320,18 @@ final class Controller: NSObject {
         src.members.removeAll { $0 == id }
         if src.active == id { src.active = nil }
         let g = makeGroup([id])
-        g.frame = f.offsetBy(dx: 40, dy: 40)
+        // 往右下错开 40；超出屏幕（或伸到程序坞下面）时：能改大小的窗口缩小到刚好放得下，不能改的往回挪
+        var to = f.offsetBy(dx: 40, dy: 40)
+        if let sc = NSScreen.screens.first(where: { $0.frame.contains(NSPoint(x: f.midX, y: primaryHeight() - f.midY)) }) {
+            let right = sc.visibleFrame.maxX, bottom = primaryHeight() - sc.visibleFrame.minY
+            if ax.isResizable(w), right - to.minX >= 300, bottom - to.minY >= 200 {
+                to.size = CGSize(width: min(to.width, right - to.minX), height: min(to.height, bottom - to.minY))
+            } else {
+                to.origin.x = max(sc.visibleFrame.minX, min(to.minX, right - to.width))
+                to.origin.y = max(f.minY, min(to.minY, bottom - to.height))
+            }
+        }
+        g.frame = to
         groups.append(g)
         if let gf = g.frame { axSetFrame(e, gf) }
         axRaise(e, pid: w.pid)

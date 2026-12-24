@@ -367,6 +367,51 @@ kids() {
   pkill -9 -x TextEdit
 }
 
+# 别的软件的面板压在标签上：点击归面板；面板透明、点得穿时：点击归标签。拖进一排时放哪插哪。拆出来的窗口不出屏幕
+top() {
+  cat > /tmp/panel.swift <<'S'
+import AppKit
+// 用法：panel 样子（solid 不透明；clear 透明，像收起的刘海；through 盖满屏幕但鼠标点得穿，像下雪的画面）
+let kind = CommandLine.arguments[1]
+final class V: NSView {
+    override func draw(_ r: NSRect) { if kind == "solid" { NSColor.black.setFill(); bounds.fill() } else if kind == "clear" { NSColor.black.setFill(); NSRect(x: 260, y: bounds.height - 32, width: 120, height: 32).fill() } else { NSColor(white: 1, alpha: 0.3).setFill(); bounds.fill() } }
+    override func mouseDown(with e: NSEvent) { print("click"); fflush(stdout) }
+    override func acceptsFirstMouse(for e: NSEvent?) -> Bool { true }
+}
+let app = NSApplication.shared; app.setActivationPolicy(.accessory)
+let s = NSScreen.main!.frame, big = kind == "through"
+let r = big ? s : NSRect(x: 192, y: s.maxY - 190, width: 640, height: 190)
+let w = NSPanel(contentRect: r, styleMask: [.borderless, .nonactivatingPanel], backing: .buffered, defer: false)
+w.isOpaque = false; w.backgroundColor = .clear; w.ignoresMouseEvents = big
+w.level = big ? .screenSaver : .mainMenu + 3; w.contentView = V(frame: NSRect(origin: .zero, size: r.size)); w.setFrameOrigin(r.origin); w.orderFrontRegardless()
+app.run()
+S
+  swiftc -o /tmp/panel /tmp/panel.swift 2>/dev/null
+  fresh; pkill -f "DummyWin Sigma"; sleep 1; open_win Gam 60 60 500 250 green; drag $(tab Gam) $(tab Alpha); front Alpha
+  local x y n pp; read x y < <(tab Beta)
+  /tmp/panel solid > /tmp/panel.txt & pp=$!; sleep 2; screencapture -x $S/$MODE-panel.png
+  $B/Mouse click $x $y; sleep 1; check "$MODE panel on top: it gets the click, the hidden tab does not" "$(grep -c click /tmp/panel.txt) $(sees)" "1 Alpha"
+  $B/Mouse rclick $x $y; sleep 1; check "$MODE panel on top: right-click opens no tab menu" "$(lim 10 $B/WinCtl menuitem 关闭标签)" "none"; $B/Mouse key 53 0 0
+  kill $pp; sleep 1; /tmp/panel clear > /tmp/panel.txt & pp=$!; sleep 2
+  $B/Mouse click $x $y; sleep 1.2; check "$MODE collapsed panel (see-through): the tab gets the click" "$(grep -c click /tmp/panel.txt) $(sees)" "0 Beta"
+  kill $pp; sleep 1; /tmp/panel through > /tmp/panel.txt & pp=$!; sleep 2
+  $B/Mouse click $(tab Gam); sleep 1.2; check "$MODE click-through overlay: the tab gets the click" "$(sees)" "Gam"
+  kill $pp; sleep 0.5
+  # 放哪插哪
+  local w; at() { python3 -c "import json;[print(int(t['x']+t['w']*$2),int(t['y']+t['h']/2)) for g in json.load(open('$J'))['groups'] for t in g['tabs'] if t['title']=='$1']" | head -1; }
+  local r=$(row_of Alpha) a b d; IFS=, read a b d <<< "$r"
+  open_win Del 20 60 240 200 gray; drag $(tab Del) $(at $b 0.15); check "$MODE drop on the left part of the 2nd tab" "$(row_of Alpha)" "$a,Del,$b,$d"
+  menu Del 从组里拆出来; $B/WinCtl setframe Del 20 420 300 250; sleep 1; drag $(tab Del) $(at $a 0.1); check "$MODE drop on the left part of the 1st tab" "$(row_of Alpha)" "Del,$a,$b,$d"
+  menu Del 从组里拆出来; $B/WinCtl setframe Del 20 420 300 250; sleep 1; drag $(tab Del) $(at $d 0.8); check "$MODE drop on the right part of the last tab" "$(row_of Alpha)" "$a,$b,$d,Del"
+  menu Del 从组里拆出来; $B/WinCtl setframe Del 20 420 300 250; sleep 1; read x y < <(tab Del); read X Y < <(at $b 0.2)
+  $B/Mouse down $x $y; for i in 1 2 3 4 5 6; do $B/Mouse move $((x+(X-x)*i/6)) $((y+(Y-y)*i/6)); sleep 0.05; done; sleep 0.5; screencapture -x $S/$MODE-hole.png; $B/Mouse move $x $y; sleep 0.5; screencapture -x $S/$MODE-hole-gone.png; $B/Mouse key 53 0 0; $B/Mouse up $x $y; sleep 1
+  check "$MODE drag over the row and away again: nothing changes" "$(row_of Alpha) $(row_of Del)" "$a,$b,$d Del"
+  # 拆出来不出屏幕
+  pkill -f DummyWin; sleep 1.5; open_win Alpha 0 60 1020 680 red; open_win Beta 60 60 500 250 blue; drag $(tab Beta) $(tab Alpha); menu Beta 从组里拆出来
+  check "$MODE detach from a big group stays on screen" "$(read x y w h < <($B/WinCtl frame Beta); echo $((x + w <= 1024)) $((w > 600)))" "1 1"
+  pkill -f DummyWin
+}
+
 # 固定成图标只管右键的那一个窗口：Nu 和 Nu2 是同一个程序的两个窗口
 pins() { python3 -c "import json;print(' '.join(sorted(t['title'] for g in json.load(open('$J'))['groups'] for t in g['tabs'] if t['pinned'])) or 'none')"; }
 pinone() {
@@ -413,7 +458,7 @@ lim 15 osascript -e 'tell application "System Events" to tell dock preferences t
 defaults write com.solomenn.windowtabs testNotch "452,572,38"
 defaults write com.solomenn.windowtabs testBandIgnoresMouse -bool true
 sleep 3
-MODE=band; if [ -n "$ONLY" ]; then eval "$ONLY"; else rare; kids; jump; edge; ux; names; pinone; slide; slide pin; row; run; covered; fi
+MODE=band; if [ -n "$ONLY" ]; then eval "$ONLY"; else top; rare; kids; jump; edge; ux; names; pinone; slide; slide pin; row; run; covered; fi
 cp ~/Library/Logs/WindowTabs.log $S/band.log; rm -f ~/Library/Logs/WindowTabs.log
 # 3. 有刘海，但系统仍把菜单栏算在屏幕高度里：标签栏放在菜单栏上面一层（第 2 种里放在普通窗口那一层）
 lim 15 osascript -e 'tell application "System Events" to tell dock preferences to set autohide menu bar to false'
