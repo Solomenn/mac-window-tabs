@@ -47,6 +47,21 @@ enum Main {
             }
         case "hover":
             post(.mouseMoved)
+        case "glide":       // 像手一样平滑地拖：glide x1 y1 x2 y2 … 从第一个点按下，每段 0.7 秒先慢后快再慢，每秒 120 步，最后一个点停 0.3 秒再松开
+            let v = a.dropFirst(2).compactMap { Double($0) }
+            var c = CGPoint(x: v[0], y: v[1])
+            post(.mouseMoved); usleep(300_000); post(.leftMouseDown); usleep(80_000)
+            for j in stride(from: 2, to: v.count - 1, by: 2) {
+                let from = c
+                for i in 1...84 {
+                    let t = Double(i) / 84, k = t * t * (3 - 2 * t)
+                    c = CGPoint(x: from.x + (v[j] - from.x) * k, y: from.y + (v[j + 1] - from.y) * k)
+                    CGEvent(mouseEventSource: nil, mouseType: .leftMouseDragged, mouseCursorPosition: c, mouseButton: .left)?.post(tap: .cghidEventTap)
+                    usleep(8_333)
+                }
+            }
+            usleep(300_000)
+            CGEvent(mouseEventSource: nil, mouseType: .leftMouseUp, mouseCursorPosition: c, mouseButton: .left)?.post(tap: .cghidEventTap)
         case "flick":       // 很快地点一下：按下 30 毫秒就松开，松开后鼠标马上挪到 200 像素外
             post(.mouseMoved); usleep(300_000); post(.leftMouseDown); usleep(30_000); post(.leftMouseUp)
             CGEvent(mouseEventSource: nil, mouseType: .mouseMoved, mouseCursorPosition: CGPoint(x: p.x - 200, y: p.y + 200), mouseButton: .left)?
