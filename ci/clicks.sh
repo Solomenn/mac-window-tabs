@@ -24,6 +24,7 @@ menu() {  # menu 标签 菜单项：右键点标签，再点菜单里的这一�
   if [ "$at" = none ] || [ -z "$at" ]; then say "FAIL $MODE menu on $1: item $2 not found"; $B/Mouse click 60 650; sleep 1; return; fi
   $B/Mouse click $at; sleep 1.5
 }
+after() { python3 -c "import json;[print(int(min(t['x']+t['w']*1.6,985)),int(t['y']+t['h']/2)) for g in json.load(open('$J'))['groups'] for t in g['tabs'] if t['title']=='$1']" | head -1; }   # 标签右边再过去一点：放在这里会排在它后面
 open_win() { $B/DummyWin "$@" > /dev/null 2>&1 & sleep 2.5; }
 fresh() {  # 关掉上次的窗口，重新打开 WindowTabs；开 Alpha、Beta（合成一组），再开 Sigma 盖在上面
   pkill -f DummyWin; pkill -x WindowTabs; sleep 1.5
@@ -151,7 +152,7 @@ slide() {
   local P="$MODE slide ${1:-wide}"
   if [ "${1:-}" = pin ]; then defaults write com.solomenn.windowtabs testPinAll -bool true; defaults write com.solomenn.windowtabs pinnedApps -array "$PWD/$B/DummyWin"; fi
   fresh
-  drag $(tab Sigma) $(tab Beta)
+  drag $(tab Sigma) $(after Beta)
   check "$P: three tabs" "$(ord Sigma)" "Alpha,Beta,Sigma"
   read AX AY < <(tab Alpha); read BX BY < <(tab Beta); read SX SY < <(tab Sigma)
   # 第一个标签往右拖过头、上下晃 20 点，松手时停在标签右边的空白处
@@ -412,6 +413,10 @@ P
   menu Del 从组里拆出来; $B/WinCtl setframe Del 20 420 300 250; sleep 1; read x y < <(tab Del); read X Y < <(at $b 0.2)
   $B/Mouse down $x $y; for i in 1 2 3 4 5 6; do $B/Mouse move $((x+(X-x)*i/6)) $((y+(Y-y)*i/6)); sleep 0.05; done; sleep 0.5; screencapture -x $S/$MODE-hole.png; $B/Mouse move $x $y; sleep 0.5; screencapture -x $S/$MODE-hole-gone.png; $B/Mouse key 53 0 0; $B/Mouse up $x $y; sleep 1
   check "$MODE drag over the row and away again: nothing changes" "$(row_of Alpha) $(row_of Del)" "$a,$b,$d Del"
+  read x y < <(tab Del); read X Y < <(at $d 0.7)
+  $B/Mouse down $x $y; for i in 1 2 3 4 5 6; do $B/Mouse move $((x+(X-x)*i/6)) $((y+(Y-y)*i/6)); sleep 0.05; done
+  local seen=""; for i in 1 2 3 4 5 6 7 8; do $B/Mouse move $((X+i%2)) $Y; sleep 0.15; seen="$seen$(at $d 0) "; done; $B/Mouse up $X $Y; sleep 1.2
+  check "$MODE hovering near the right end does not flicker" "$(echo "$seen" | xargs -n2 | tail -n +3 | sort -u | wc -l | tr -d ' ') $(row_of Alpha | tr , '\n' | sort | xargs)" "1 $(printf '%s\n' $a $b $d Del | sort | xargs)"
   # 拆出来不出屏幕
   pkill -f DummyWin; sleep 1.5; open_win Alpha 0 60 1020 680 red; open_win Beta 60 60 500 250 blue; drag $(tab Beta) $(tab Alpha); menu Beta 从组里拆出来
   check "$MODE detach from a big group stays on screen" "$(read x y w h < <($B/WinCtl frame Beta); echo $((x + w <= 1024)) $((w > 600)))" "1 1"

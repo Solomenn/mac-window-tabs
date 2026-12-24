@@ -2523,7 +2523,11 @@ final class Controller: NSObject {
         for g in groups where !g.members.contains(id) {
             guard g.panel.shownHere, let a = g.active, let fw = wins[a] else { continue }
             let covered = wins.values.contains { $0.z < fw.z && !g.members.contains($0.id) && $0.frame.contains(p) }
-            if g.barRect.insetBy(dx: -8, dy: -8).contains(p) {
+            // 这一排已经给拖来的标签留出了空位 → 和窗口一样宽的整排都算标签：
+            //   留空位时标签会变窄，只看标签的话，鼠标可能一下子落到这排外面，空位又收回去、来回闪，松手也放不进来
+            //   例：标签在 572 到 972，鼠标在 872 → 留出空位后标签变成 306 到 864，鼠标还算在这一排上
+            let bar = g.panel.bar.hole == nil ? g.barRect : g.barRect.union(tabRow(g, fw))
+            if bar.insetBy(dx: -8, dy: -8).contains(p) {
                 if covered, g.panel.level != Controller.bandLevel { continue }
                 if onBar == nil || fw.z < onBar!.1 { onBar = (g, fw.z) }
             } else if !covered, tabRow(g, fw).insetBy(dx: 0, dy: -8).contains(p) {
