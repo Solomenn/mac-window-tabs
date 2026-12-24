@@ -4,13 +4,13 @@
 cd "$(dirname "$0")/.."
 B=$PWD/build; S=$PWD/shots; J=/tmp/windowtabs-state.json; R=$S/quit.txt; mkdir -p $S; : > $R
 say() { echo "$@" | tee -a $R; }
-ids() { python3 -c "import json;print(' '.join(str(t['id']) for g in json.load(open('$J'))['groups'] for t in g['tabs']))"; }
+ids() { python3 -c "import json;print('|'.join(t['title'] for g in json.load(open('$J'))['groups'] for t in g['tabs']))"; }
 xat() { python3 - "$1" <<P
 import json,sys
-old=set(sys.argv[1].split())
+old=set(sys.argv[1].split('|'))
 for g in json.load(open('$J'))['groups']:
     for t in g['tabs']:
-        if str(t['id']) not in old: print(int(t['x']+t['w']-16),int(t['y']+t['h']/2),t['title'].replace(' ','_'),'shown=%s'%t['shown'],'pinned=%s'%t['pinned']); sys.exit()
+        if t['title'] not in old: print(int(t['x']+t['w']-16),int(t['y']+t['h']/2),t['title'].replace(' ','_'),'shown=%s'%t['shown'],'pinned=%s'%t['pinned']); sys.exit()
 P
 }
 run() { pgrep -x "$1" > /dev/null && echo RUNNING || echo QUIT; }
@@ -30,7 +30,7 @@ one() {  # one 软件名 进程名 [打开什么]
   local x=$(xat "$old")
   screencapture -x "$S/quit-$2-1.png"
   if [ -z "$x" ]; then say "$1: no new tab, process $(run "$2")"; pkill -x "$2"; return; fi
-  $B/Mouse hover ${x%% [^0-9]*}; sleep 0.4
+  $B/Mouse hover $(echo $x | cut -d" " -f1,2); sleep 0.4
   $B/Mouse click $(echo $x | cut -d' ' -f1,2); sleep 5
   screencapture -x "$S/quit-$2-2.png"
   say "$1: x at $x -> $(run "$2") $(tail -4 ~/Library/Logs/WindowTabs.log | cut -c27- | tr '\n' '|')"

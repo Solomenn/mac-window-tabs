@@ -4,3 +4,4 @@
 cd "$(dirname "$0")/.."
 pkill -f ci/clicks.sh; pkill -f ci/full.sh; pkill -f ci/test.sh; pkill -f ci/space.sh; sleep 1; pkill -f DummyWin; pkill -x WindowTabs
 bash ci/quit.sh
+# 2
