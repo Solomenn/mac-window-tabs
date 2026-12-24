@@ -27,7 +27,7 @@ echo one > /tmp/one.txt; echo two > /tmp/two.txt
 defaults write com.apple.TextEdit NSQuitAlwaysKeepsWindows -bool false; defaults write com.apple.TextEdit ApplePersistenceIgnoreState -bool true; rm -rf ~/Library/Saved\ Application\ State/com.apple.TextEdit.savedState ~/Library/Containers/com.apple.TextEdit/Data/Library/Saved\ Application\ State; defaults delete com.solomenn.windowtabs pinnedApps 2>/dev/null
 doc() { $B/Mouse cmd 45 0 0; sleep 3; }
 untitled() { python3 -c "import json;print(([t['title'] for g in json.load(open('$J'))['groups'] for t in g['tabs'] if t['title'].startswith('Untitled')] or ['none'])[0])"; }
-defaults write com.apple.TextEdit ApplePersistenceIgnoreState -bool true; defaults write com.apple.universalaccess reduceMotion -bool false; killall -HUP cfprefsd universalaccessd; sleep 2
+defaults write com.apple.TextEdit ApplePersistenceIgnoreState -bool true; defaults write com.apple.universalaccess reduceMotion -bool false; sleep 1
 own() { swift - <<'S'
 import CoreGraphics
 import Foundation
@@ -38,34 +38,31 @@ for d in CGWindowListCopyWindowInfo([.optionOnScreenOnly], kCGNullWindowID) as! 
 S
 }
 st() { say "$1: pref=$(defaults read -g _HIHideMenuBar 2>&1) $(lim 10 osascript -e 'tell application "System Events" to tell dock preferences to get autohide menu bar' 2>&1) | $(grep -E 'menu bar shown|menuBarOnScreen' ~/Library/Logs/WindowTabs.log | tail -2 | sed 's/.*_HIHide/_HIHide/' | tr '\n' '|')"; }
-say "== 1 菜单栏自动隐藏时，会不会一直挡着标签"
-win Alpha 300 440 600 300 red; echo m > /tmp/m.txt; open -a TextEdit /tmp/m.txt; sleep 4; drag $(tab m.txt) $(tab Alpha); $B/Mouse hover 60 600; sleep 2; shot 1a; st "after drag, mouse away"
-$B/Mouse click $(tab Alpha); sleep 1; shot 1b; st "click tab, mouse stays"; $B/Mouse hover 60 600; sleep 2; shot 1c; st "mouse away"
-quitall
-say "== 2 关闭一组：两个没保存的文档，取消第一个以后第二个在哪问"
-open -a TextEdit; sleep 4; [ "$(grps)" = "[]" ] && { $B/Mouse cmd 45 0 0; sleep 2; }; type_in "first"; $B/Mouse cmd 45 0 0; sleep 2.5; type_in "second"; sleep 1
-$B/WinCtl setframe "Untitled 2" 60 400 500 250; sleep 1; drag $(tab "Untitled 2") $(tab Untitled); $B/Mouse rclick $(tab Untitled); sleep 0.8; $B/Mouse click $(lim 20 $B/WinCtl menuitem 关闭这一组); sleep 2.5; shot 2a; key 53 2; shot 2b; $B/Mouse click $(tab "Untitled 2"); sleep 1.5; shot 2c; say "$(grps) $(run TextEdit)"
-quitall
-say "== 3 用户的“刘海”软件展开时，点它面板最上面一排"
-cd /tmp; rm -rf lh; mkdir lh; cd lh; curl -fsSL -o l.zip https://github.com/Solomenn/liuhai-mac/releases/download/latest/LiuHai.zip && ditto -x -k l.zip .; cd - >/dev/null; ls /tmp/lh | tee -a $R; xattr -dr com.apple.quarantine /tmp/lh/LiuHai.app
-three; $B/Mouse hover 60 600; open /tmp/lh/LiuHai.app; sleep 8; shot 3a
-ow() { swift - <<'S'
-import CoreGraphics
-import Foundation
-for d in CGWindowListCopyWindowInfo([.optionOnScreenOnly], kCGNullWindowID) as! [[String: Any]] { let o = d[kCGWindowOwnerName as String] as? String ?? ""; if ["WindowTabs", "LiuHai", "boringNotch", "刘海"].contains(o) {
-    let r = CGRect(dictionaryRepresentation: d[kCGWindowBounds as String] as! CFDictionary)!
-    print("[\(o) \(Int(r.minX)),\(Int(r.minY)),\(Int(r.width))x\(Int(r.height)) layer \(d[kCGWindowLayer as String]!)]", terminator: " ") } }
-S
+lim 15 osascript -e 'tell application "System Events" to tell dock preferences to set autohide menu bar to false'; sleep 1; defaults write -g _HIHideMenuBar -bool true; killall SystemUIServer ControlCenter Dock; sleep 5
+lim 15 osascript -e 'tell application "System Events" to tell dock preferences to set autohide menu bar to true'; sleep 4; say "autohide pref: $(defaults read -g _HIHideMenuBar)"
+say "== 3 屏幕最顶上有一块别的软件的面板（和“刘海”展开时一样：640x190、层级是菜单栏上面 3 层），点面板最上面一排"
+cat > /tmp/panel.swift <<'S'
+import AppKit
+final class V: NSView {
+    override func draw(_ r: NSRect) { NSColor.black.setFill(); bounds.fill(); NSColor.systemOrange.setFill(); for x in stride(from: 40, to: 640, by: 80) { NSRect(x: x, y: Int(bounds.height) - 34, width: 40, height: 24).fill() } }
+    override func mouseDown(with e: NSEvent) { print("panel got click at \(Int(e.locationInWindow.x) + 192)"); fflush(stdout) }
+    override func acceptsFirstMouse(for e: NSEvent?) -> Bool { true }
 }
-say "windows: $(ow)"
-lim 6 osascript -e 'tell application "System Events" to keystroke return' >/dev/null 2>&1; sleep 1
-$B/Mouse hover 512 60; $B/Mouse hover 512 12; sleep 0.4; $B/Mouse hover 514 10; sleep 2.5; shot 3b; say "opened: $(ow)"
-$B/WinCtl raise Alpha; sleep 0.5; $B/Mouse hover 512 12; sleep 2; f0=$(fr)
-for x in 330 380 620 700 780; do $B/Mouse hover 512 12; sleep 0.3; $B/Mouse hover 512 80; sleep 0.8; $B/Mouse hover $x 60; sleep 0.2; n=$(grep -c "strip tap" ~/Library/Logs/WindowTabs.log); $B/Mouse hover $x 24; sleep 0.3; shot 3c-$x; $B/Mouse here 0 0; sleep 1.2; say "click at $x,24 on the open panel: taken by WindowTabs $(( $(grep -c 'strip tap' ~/Library/Logs/WindowTabs.log) - n )) time(s), front $(fr)"; done
-shot 3d; pkill -x LiuHai; pkill -f LiuHai.app
-quitall
+let app = NSApplication.shared; app.setActivationPolicy(.accessory)
+let s = NSScreen.main!.frame
+let w = NSPanel(contentRect: NSRect(x: 192, y: s.maxY - 190, width: 640, height: 190), styleMask: [.borderless, .nonactivatingPanel], backing: .buffered, defer: false)
+w.level = .mainMenu + 3; w.contentView = V(frame: NSRect(x: 0, y: 0, width: 640, height: 190)); w.setFrameOrigin(NSPoint(x: 192, y: s.maxY - 190)); w.orderFrontRegardless()
+app.run()
+S
+swiftc -o /tmp/panel /tmp/panel.swift 2>/dev/null
+three; say "$(grps) front $(fr)"; $B/Mouse hover 60 600; sleep 1; shot 3a; /tmp/panel > /tmp/panel.txt & PP=$!; sleep 2; shot 3b
+for x in 332 412 592 672 742; do f0=$(fr); n=$(grep -c "panel got" /tmp/panel.txt); $B/Mouse click $x 24; sleep 1; say "click $x,24: panel got it $(( $(grep -c 'panel got' /tmp/panel.txt) - n )) time(s), front $f0 -> $(fr)"; done
+shot 3c; $B/Mouse click 742 120; sleep 0.5; say "click 742,120: $(tail -1 /tmp/panel.txt)"; kill $PP; quitall
 say "== 4 放大的组里，右键“从组里拆出来”"
-win Alpha 0 60 1020 680 red; win Beta 60 100 500 250 blue; drag $(tab Beta) $(tab Alpha); menu Beta 从组里拆出来 4a; sleep 1; say "group $($B/WinCtl frame Alpha) detached $($B/WinCtl frame Beta)"; shot 4b
+win Alpha 0 60 1020 680 red; win Beta 60 100 500 250 blue; drag $(tab Beta) $(tab Alpha); sleep 1; say "$(grps)"; menu Beta 从组里拆出来 4a; sleep 1.5; say "group $($B/WinCtl frame Alpha), detached $($B/WinCtl frame Beta)"; shot 4b
+quitall
+say "== 5 把第三个组的标签拖到两个标签中间"
+three; win Del 60 60 400 250 gray; say "$(grps)"; menu Del 从组里拆出来; sleep 1; $B/WinCtl setframe Del 60 420 400 250; sleep 1; read X Y < <(tab Alpha); drag $(tab Del) $((X-60)) $Y 5a; say "dropped on the left part of Alpha: $(grps)"; shot 5b
 quitall; pkill -x WindowTabs
-defaults write com.apple.universalaccess reduceMotion -bool true; killall -HUP cfprefsd universalaccessd; defaults delete com.solomenn.windowtabs testNotch; defaults delete com.solomenn.windowtabs savedGroups
+defaults write com.apple.universalaccess reduceMotion -bool true; defaults delete com.solomenn.windowtabs testNotch; defaults delete com.solomenn.windowtabs savedGroups
 lim 15 osascript -e 'tell application "System Events" to tell dock preferences to set autohide menu bar to false'
