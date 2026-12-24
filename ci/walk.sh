@@ -24,7 +24,7 @@ read X Y < <(tab Beta); drag $X $Y $((X+80)) $((Y+260)) 04-pull esc; say "after 
 drag $(tab Beta) $(tab Alpha); say "again: $(grps)"
 # 停在后面那个标签上
 $B/Mouse hover $(tab Alpha); sleep 1.5; shot 06-hover-back
-menu Alpha 重命名标签… 07-menu; shot 08-rename-dialog; $B/Mouse key 53 0 0; sleep 1; shot 08b-dialog-esc
+menu Alpha 重命名标签 07-menu; shot 08-rename-dialog; $B/Mouse key 53 0 0; sleep 1; shot 08b-dialog-esc
 $B/Mouse cmdclick $(tab Alpha); sleep 0.8; shot 09-rename-inline; type_in Work; $B/Mouse key 36 0 0; sleep 1.2; say "renamed: $(grps)"
 menu Work 固定成图标; menu Beta 固定成图标; $B/Mouse hover 700 650; sleep 1; shot 10-two-pinned
 read X Y < <(tab Beta); $B/Mouse hover $X $Y; sleep 2.5; shot 11-pinned-hover
@@ -44,12 +44,12 @@ pkill -9 -x TextEdit; sleep 1
 W=(One Two Three Four Five Six Seven Eight)
 for w in ${W[@]}; do win $w 100 300 620 320 blue; $B/WinCtl raise $w; [ $w != One ] && { $B/WinCtl setframe $w 300 420 500 250; sleep 0.8; drag $(tab $w) $(tab One); }; done
 say "eight: $(grps)"; $B/Mouse hover $(tab Three); sleep 1; shot 16-eight
-# 访达：默认在"不自动加入组的程序"名单里
+# 访达：默认在"不挂标签的程序"名单里
 pkill -f DummyWin; sleep 1; open /Applications; sleep 3; shot 17-finder; say "finder: $(grps)"
 # 菜单栏图标的菜单
 P=$(lim 20 osascript -e 'tell application "System Events" to tell process "WindowTabs" to get position of menu bar item 1 of menu bar 2' 2>&1 | tr -d ','); say "status item at $P"
 set -- $P; $B/Mouse click $(($1+12)) $(($2+10)); sleep 1; shot 18-status-menu
-at=$(lim 20 $B/WinCtl menuitem 不自动加入组的程序); say "item $at"; $B/Mouse hover $at; sleep 1.5; shot 19-submenu
+at=$(lim 20 $B/WinCtl menuitem 不挂标签的程序); say "item $at"; $B/Mouse hover $at; sleep 1.5; shot 19-submenu
 $B/Mouse key 53 0 0; sleep 0.3; $B/Mouse key 53 0 0; sleep 0.5; $B/WinCtl closeall com.apple.finder
 # 深色外观
 win Alpha 60 420 460 250 red; win Beta 480 330 460 250 blue

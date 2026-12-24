@@ -212,7 +212,7 @@ final class TabBarView: NSView {
     private var downPoint = NSPoint.zero
     private var dragging = false
     private var ghost: NSPanel?
-    private var hoverIndex: Int?                // 鼠标停在哪个标签上
+    private var hoverIndex: Int? { didSet { if hoverIndex != oldValue { nameTip() } } }   // 鼠标停在哪个标签上
     private var hoverClose = false              // 鼠标停在那个标签的关闭按钮上
     private var hoverHide = false               // 鼠标停在那个标签的隐藏键上
     private var scrollSum: CGFloat = 0
@@ -377,7 +377,7 @@ final class TabBarView: NSView {
         return i
     }
 
-    // 关闭按钮"×"在标签右端；当前标签一直显示，其他标签在鼠标停在上面时显示
+    // 关闭按钮"×"在标签右端；当前标签一直显示（标签宽度不到 120 像素时除外），其他标签在鼠标停在上面时显示
     func closeRect(_ i: Int) -> NSRect { closeRect(in: tabRect(i)) }
     private func closeRect(in r: NSRect) -> NSRect { NSRect(x: r.maxX - 22, y: r.midY - 8, width: 16, height: 16) }
 
@@ -387,8 +387,10 @@ final class TabBarView: NSView {
     func hideRect(_ i: Int) -> NSRect { closeRect(i).offsetBy(dx: -18, dy: 0) }
     func showsHide(_ i: Int) -> Bool { showsClose(i) && tabWidth >= 120 }
 
+    // 标签宽度不到 120 像素时，当前标签也要鼠标停上去才显示 ×：一直显示会盖住名字
+    //   例：一组 8 个标签、每个 60 像素宽 → 当前标签显示名字；鼠标停上去，名字右边出现 ×
     // 固定成图标的标签不显示 × 和 –（太窄，按钮会盖住图标）；要关它用中键或右键菜单
-    func showsClose(_ i: Int) -> Bool { i < items.count && !items[i].pinned && (items[i].active || hoverIndex == i) }
+    func showsClose(_ i: Int) -> Bool { i < items.count && !items[i].pinned && (items[i].active && tabWidth >= 120 || hoverIndex == i) }
 
     override func updateTrackingAreas() {
         super.updateTrackingAreas()
@@ -426,6 +428,7 @@ final class TabBarView: NSView {
 
     // 右键点标签：弹出菜单
     override func rightMouseDown(with event: NSEvent) {
+        hideTip()
         guard let i = index(at: convert(event.locationInWindow, from: nil)), let menu = onMenu?(items[i].id) else { return }
         NSMenu.popUpContextMenu(menu, with: event, for: self)
     }
@@ -440,10 +443,20 @@ final class TabBarView: NSView {
         lastScroll = Date()
     }
 
+    // 系统换成深色或浅色时，标签跟着换颜色
+    override func viewDidChangeEffectiveAppearance() {
+        super.viewDidChangeEffectiveAppearance()
+        needsDisplay = true
+    }
+
     override func draw(_ dirtyRect: NSRect) {
+        // 系统是深色时用后一个灰度，浅色时用前一个（0 是黑，1 是白）
+        let dark = effectiveAppearance.bestMatch(from: [.aqua, .darkAqua]) == .darkAqua
+        func gray(_ light: CGFloat, _ night: CGFloat) -> NSColor { NSColor(white: dark ? night : light, alpha: 1) }
+        let text = gray(0, 0.95), sign = gray(0.25, 0.85), press = NSColor(white: dark ? 1 : 0, alpha: dark ? 0.2 : 0.14)
         // 拖着的标签最后画，压在别的标签上面；它已经拉出去时不画
         let held = dragging && items.count > 1 ? items.firstIndex { $0.id == downID } : nil
-        for i in items.indices.filter({ $0 != held }) + (inRow ? held.map { [$0] } ?? [] : []) {
+        for i in items.indices.filter({ $0 != held && items[$0].id != flyingBack }) + (inRow ? held.map { [$0] } ?? [] : []) {
             let item = items[i]
             let r = shownRect(i)
             if i == held {
@@ -452,16 +465,16 @@ final class TabBarView: NSView {
                 sh.shadowColor = NSColor(white: 0, alpha: 0.45)
                 sh.shadowBlurRadius = 7
                 sh.set()
-                NSColor(white: 0.9, alpha: 1).setFill()
+                gray(0.9, 0.36).setFill()
                 NSBezierPath(roundedRect: r, xRadius: 6, yRadius: 6).fill()
                 NSGraphicsContext.restoreGraphicsState()
             }
             let path = NSBezierPath(roundedRect: r, xRadius: 6, yRadius: 6)
-            let fill = item.active ? NSColor(white: 0.97, alpha: 1) : NSColor(white: 0.80, alpha: 1)
+            let fill = item.active ? gray(0.97, 0.32) : gray(0.80, 0.17)
             fill.setFill()
             path.fill()
             NSRect(x: r.minX, y: r.minY, width: r.width, height: r.height / 2).fill()  // 下边两个角做成直角
-            NSColor(white: 0.55, alpha: 1).setStroke()
+            gray(0.55, 0.42).setStroke()
             path.lineWidth = 0.5
             path.stroke()
 
@@ -471,7 +484,7 @@ final class TabBarView: NSView {
                     icon.draw(in: NSRect(x: r.midX - 8, y: r.midY - 8, width: 16, height: 16))
                 } else {
                     let first = String(item.title.prefix(1)) as NSString
-                    let attrs: [NSAttributedString.Key: Any] = [.font: NSFont.systemFont(ofSize: 12, weight: .semibold), .foregroundColor: NSColor.black]
+                    let attrs: [NSAttributedString.Key: Any] = [.font: NSFont.systemFont(ofSize: 12, weight: .semibold), .foregroundColor: text]
                     let size = first.size(withAttributes: attrs)
                     first.draw(at: NSPoint(x: r.midX - size.width / 2, y: r.midY - size.height / 2), withAttributes: attrs)
                 }
@@ -486,7 +499,7 @@ final class TabBarView: NSView {
             style.lineBreakMode = .byTruncatingTail
             let attrs: [NSAttributedString.Key: Any] = [
                 .font: NSFont.systemFont(ofSize: 12, weight: item.active ? .semibold : .regular),
-                .foregroundColor: NSColor.black,
+                .foregroundColor: text,
                 .paragraphStyle: style,
             ]
             let textRect = NSRect(x: textX, y: r.midY - 8, width: max(0, r.maxX - (showsHide(i) ? 44 : showsClose(i) ? 26 : 8) - textX), height: 16)
@@ -495,7 +508,7 @@ final class TabBarView: NSView {
             if showsClose(i) {
                 let c = closeRect(in: r)
                 if hoverIndex == i && hoverClose {
-                    NSColor(white: 0, alpha: 0.14).setFill()
+                    press.setFill()
                     NSBezierPath(roundedRect: c, xRadius: 4, yRadius: 4).fill()
                 }
                 let x = NSBezierPath()
@@ -504,20 +517,20 @@ final class TabBarView: NSView {
                 x.move(to: NSPoint(x: c.minX + 4.5, y: c.maxY - 4.5))
                 x.line(to: NSPoint(x: c.maxX - 4.5, y: c.minY + 4.5))
                 x.lineWidth = 1.4
-                NSColor(white: 0.25, alpha: 1).setStroke()
+                sign.setStroke()
                 x.stroke()
             }
             if showsHide(i) {
                 let h = closeRect(in: r).offsetBy(dx: -18, dy: 0)
                 if hoverIndex == i && hoverHide {
-                    NSColor(white: 0, alpha: 0.14).setFill()
+                    press.setFill()
                     NSBezierPath(roundedRect: h, xRadius: 4, yRadius: 4).fill()
                 }
                 let bar = NSBezierPath()
                 bar.move(to: NSPoint(x: h.minX + 4, y: h.midY))
                 bar.line(to: NSPoint(x: h.maxX - 4, y: h.midY))
                 bar.lineWidth = 1.4
-                NSColor(white: 0.25, alpha: 1).setStroke()
+                sign.setStroke()
                 bar.stroke()
             }
         }
@@ -559,6 +572,66 @@ final class TabBarView: NSView {
     var isPressed: Bool { downID != nil }
 
     // 鼠标在屏幕上的点 p：更新鼠标停在哪个标签、哪个按钮上；p 是 nil 表示鼠标不在这排标签上
+    private var tip: NSPanel?          // 固定成图标的标签下面显示名字的小窗口；没显示时是 nil
+    private var tipTimer: Timer?
+
+    // 鼠标停在哪个标签上变了：先收起上一个名字；停在固定成图标的标签上 → 0.3 秒后还停着，就在图标下面显示这个标签的名字
+    private func nameTip() {
+        tipTimer?.invalidate()
+        tipTimer = nil
+        tip?.orderOut(nil)
+        tip = nil
+        guard let i = hoverIndex, i < items.count, items[i].pinned else { return }
+        let id = items[i].id
+        let t = Timer(timeInterval: 0.3, repeats: true) { [weak self] t in
+            MainActor.assumeIsolated {
+                guard let self else { t.invalidate(); return }
+                // 鼠标已经不在这个标签上、标签正按着、标签栏收起来了、标签不再是图标 → 收起名字
+                guard let j = self.items.firstIndex(where: { $0.id == id }), self.items[j].pinned, self.hoverIndex == j, self.downID == nil,
+                      let w = self.window as? TabBarPanel, w.shownHere,
+                      let q = self.local(NSEvent.mouseLocation), self.tabRect(j).insetBy(dx: -1, dy: -1).contains(q) else {
+                    self.tip?.orderOut(nil)
+                    self.tip = nil
+                    return
+                }
+                if self.tip == nil { self.showTip(self.items[j].title, under: w.convertToScreen(self.convert(self.tabRect(j), to: nil))) }
+            }
+        }
+        RunLoop.main.add(t, forMode: .default)   // 右键菜单打开着时不跑，不会在菜单上面弹出名字
+        tipTimer = t
+    }
+
+    private func hideTip() {
+        tip?.orderOut(nil)
+        tip = nil
+    }
+
+    private func showTip(_ name: String, under r: NSRect) {
+        let label = NSTextField(labelWithString: name)
+        label.font = .systemFont(ofSize: 12)
+        label.lineBreakMode = .byTruncatingTail
+        label.sizeToFit()
+        let w = min(320, ceil(label.frame.width)), h = ceil(label.frame.height)
+        var f = NSRect(x: r.minX, y: r.minY - h - 12, width: w + 16, height: h + 8)
+        if let s = window?.screen { f.origin.x = max(s.frame.minX, min(f.minX, s.frame.maxX - f.width)) }
+        let panel = GhostPanel(contentRect: f, styleMask: [.borderless, .nonactivatingPanel], backing: .buffered, defer: false)
+        panel.isOpaque = false
+        panel.backgroundColor = .clear
+        panel.hasShadow = true
+        panel.level = NSWindow.Level(rawValue: Controller.bandLevel.rawValue + 1)
+        panel.ignoresMouseEvents = true
+        let back = NSVisualEffectView(frame: NSRect(origin: .zero, size: f.size))
+        back.material = .toolTip
+        back.state = .active
+        back.wantsLayer = true
+        back.layer?.cornerRadius = 5
+        label.frame = NSRect(x: 8, y: 4, width: w, height: h)
+        back.addSubview(label)
+        panel.contentView = back
+        panel.orderFront(nil)
+        tip = panel
+    }
+
     func hover(atScreen p: NSPoint?) {
         if let q = p.flatMap({ local($0) }), bounds.contains(q) { updateHover(q) } else if hoverIndex != nil { updateHover(NSPoint(x: -100, y: -100)) }
     }
@@ -581,8 +654,9 @@ final class TabBarView: NSView {
     func externalLeftUp(atScreen p: NSPoint) { finish(at: p, exact: true) }
 
     func externalRightDown(atScreen p: NSPoint) {
+        hideTip()
         guard let q = local(p), let i = index(at: q), let menu = onMenu?(items[i].id) else { return }
-        // 不在主队列的任务里弹：菜单打开着、以及点了"重命名标签…"弹出输入框时，那个任务一直不结束，主队列就一直堵着，
+        // 不在主队列的任务里弹：菜单打开着时，那个任务一直不结束，主队列就一直堵着，
         //   输入框收不到输入的字（只有回车有用）。交给运行循环去弹，主队列就空出来了
         RunLoop.main.perform(inModes: [.common]) { [weak self] in
             MainActor.assumeIsolated { if let self { menu.popUp(positioning: nil, at: q, in: self) } }
@@ -605,6 +679,8 @@ final class TabBarView: NSView {
 
     func press(atScreen p: NSPoint, cmd: Bool = false) {
         onPress?()
+        hideTip()
+        flyingBack = nil
         guard let q = local(p) else { return }
         caught = false
         ghost?.orderOut(nil)
@@ -726,6 +802,47 @@ final class TabBarView: NSView {
         } else {
             clicked(id)
         }
+    }
+
+    private var flyingBack: CGWindowID?   // 按 esc 后，哪个标签正飞回原位（飞到之前这一排里先不画它）；没有时是 nil
+
+    // 正拖着标签时按了 esc：不拆、不合、不换顺序，标签回到原位；鼠标之后松开也什么都不做
+    //   还留在这一排里 → 滑回原来的位置
+    //   已经拉出这一排 → 半透明标签飞回原来的位置
+    //   返回 true 表示真的取消了一次拖动；没在拖标签时返回 false
+    func cancelDrag() -> Bool {
+        guard dragging, let id = downID else { return false }
+        log("drag cancelled by esc")
+        tracker?.invalidate()
+        tracker = nil
+        onDragMove?(id, NSPoint(x: -9999, y: -9999))   // 收起可能还罩着的蓝色
+        downID = nil
+        dragging = false
+        inRow = false
+        released = nil
+        if let g = ghost, let w = window, let i = items.firstIndex(where: { $0.id == id }),
+           !NSWorkspace.shared.accessibilityDisplayShouldReduceMotion {
+            let home = w.convertToScreen(convert(tabRect(i), to: nil))
+            if items.count > 1 { flyingBack = id }
+            ghost = nil
+            NSAnimationContext.runAnimationGroup({ c in
+                c.duration = 0.2
+                g.animator().setFrame(NSRect(origin: home.origin, size: g.frame.size), display: true)
+            }, completionHandler: { [weak self] in
+                MainActor.assumeIsolated {
+                    g.orderOut(nil)
+                    guard let self, self.flyingBack == id else { return }
+                    self.flyingBack = nil
+                    if let t = self.layout(self.order())[id] { self.shown[id] = t }
+                    self.needsDisplay = true
+                }
+            })
+        } else {
+            ghost?.orderOut(nil)
+            ghost = nil
+        }
+        startSlide()
+        return true
     }
 
     // 点了标签：按着 ⌘ → 改名；没按 → 切到这个窗口
@@ -877,6 +994,7 @@ final class ActionItem: NSMenuItem {
 
 // 键盘监听：startCmdWTap() 建好后放在这里；系统把它关掉时，回调里要用它重新打开
 nonisolated(unsafe) var cmdWTap: CFMachPort?
+nonisolated(unsafe) var escTaken = false   // 刚按下的 esc 是不是用来取消拖标签了
 
 // 在任何程序里按 ⌘W 或 ⌘⇧W？
 //   是 → 这一下按键不交给程序，改成隐藏这个程序（和按 ⌘H 一样），窗口不会被关掉
@@ -908,6 +1026,15 @@ nonisolated(unsafe) var cmdWTap: CFMachPort?
         }
         let f = event.flags
         let key = event.getIntegerValueField(.keyboardEventKeycode)
+        // 按的是 esc，并且正拖着标签？
+        //   是 → 取消这次拖动，esc 不交给程序；按住不放时后面重复发来的 esc 也不交给程序
+        //   否 → esc 照常交给程序
+        if type == .keyDown, key == Int64(kVK_Escape) {
+            if event.getIntegerValueField(.keyboardEventAutorepeat) == 0 {
+                escTaken = MainActor.assumeIsolated { hotKeyController?.groups.contains { $0.panel.bar.cancelDrag() } ?? false }
+            }
+            return escTaken ? nil : Unmanaged.passUnretained(event)
+        }
         guard type == .keyDown, f.contains(.maskCommand), !f.contains(.maskAlternate), !f.contains(.maskControl)
         else { return Unmanaged.passUnretained(event) }
         // 按的是 ⌘⇧D？
@@ -1354,7 +1481,7 @@ final class Controller: NSObject {
         }
 
         // 窗口真的销毁了才从组里删掉；其他看不到的窗口（在别的桌面或全屏里、像微信那样点红色按钮只藏起来）标签留在原位
-        // "不自动加入组的程序"名单里的程序：它们的窗口不挂标签，已经在组里的也拿出来
+        // "不挂标签的程序"名单里的程序：它们的窗口不挂标签，已经在组里的也拿出来
         let tabless = tablessWindows()
         for g in groups { g.members.removeAll { !alive.contains($0) || lastSeen[$0] == nil || tabless.contains($0) } }
 
@@ -1458,8 +1585,7 @@ final class Controller: NSObject {
             self.tick()
         }
         g.panel.bar.onClose = { [weak self] id in self?.closeTab(id) }
-        // 点标签上的隐藏键"–"：隐藏这个窗口的程序（和 ⌘W、⌘H 一样），这个程序的标签从标签栏上消失，程序重新显示后回到原来的位置
-        g.panel.bar.onHide = { [weak self] id in if let w = self?.wins[id] { hideApp(w.pid) } }
+        g.panel.bar.onHide = { [weak self] id in self?.hideTab(id) }
         g.panel.bar.onMenu = { [weak self] id in self?.menu(for: id) }
         g.panel.bar.onScroll = { [weak self, weak g] step in
             guard let self, let g, let a = g.active, let i = g.members.firstIndex(of: a), g.members.count > 1 else { return }
@@ -2424,7 +2550,7 @@ final class Controller: NSObject {
         return NSWorkspace.shared.runningApplications.first { $0.localizedName == name && $0.activationPolicy == .regular }
     }
 
-    // 不自动加入组的程序（按程序的编号记住），它们的窗口也不挂标签：用户在菜单栏"不自动加入组的程序"里增删；
+    // 不挂标签的程序（按程序的编号记住），它们的窗口不挂标签，也不加入任何组：用户在菜单栏"不挂标签的程序"里增删；
     // 第一次运行时是访达、系统设置、活动监视器、预览、归档实用工具
     static let defaultNoAutoJoin = [
         "com.apple.finder", "com.apple.systempreferences", "com.apple.ActivityMonitor",
@@ -2542,7 +2668,7 @@ final class Controller: NSObject {
     }
 
     // 屏幕上的窗口里，哪些不挂标签、不进任何组：
-    //   1. 窗口的程序在"不自动加入组的程序"名单里？
+    //   1. 窗口的程序在"不挂标签的程序"名单里？
     //      是 → 不挂标签
     //      例：名单里有访达 → 打开"应用程序"文件夹，这个访达窗口头顶没有标签，也不会加入正在用的组
     //   2. 窗口的程序在"衍生窗口不挂标签的程序"名单里，并且这个窗口不是这个程序最早打开、还没关的那个窗口？
@@ -2618,21 +2744,41 @@ final class Controller: NSObject {
         }
     }
 
+    // 点标签上的隐藏键"–"：这个程序还有没有别的标签？
+    //   有 → 只把这个窗口最小化，它的标签消失，别的标签不动；窗口还原后标签回到原来的位置
+    //   没有 → 隐藏这个程序（和 ⌘W、⌘H 一样），标签消失；程序重新显示后标签回到原来的位置
+    //   例：便笺开着两张 → 点其中一张的"–" → 只收起这一张，另一张还在
+    func hideTab(_ id: CGWindowID) {
+        guard let w = wins[id] else { return }
+        if otherWindows(pid: w.pid, except: [id]) > 0, let e = ax.element(w),
+           AXUIElementSetAttributeValue(e, kAXMinimizedAttribute as CFString, kCFBooleanTrue) == .success {
+            log("minimize only \(title(id))")
+            return
+        }
+        hideApp(w.pid)
+    }
+
     // 点标签上的 ×，或者用中键点标签：和 CloseToQuit 点窗口红色 × 一样
     //   1. 按这个窗口自己的关闭按钮，窗口关掉
     //   2. 开关打开着，并且这个程序不是访达？
     //      是 → 过 0.3 秒让这个程序退出（和按 ⌘Q 一样，没保存的文档照常问要不要保存）
     //      否 → 只关窗口，程序继续运行
-    func closeTab(_ id: CGWindowID) {
-        guard let w = wins[id] else { return }
-        // 这个程序还有没有别的标签（包括最小化的窗口）：有 → 只关这个窗口，程序继续运行
-        let others = otherStandardWindows(pid: w.pid, except: id)
-        close([id])
-        if others > 0 { log("close only, \(others) other windows left"); return }
-        guard quitOnTabClose, let app = NSRunningApplication(processIdentifier: w.pid),
-              app.bundleIdentifier != "com.apple.finder" else { return }
+    func closeTab(_ id: CGWindowID) { closeTabs([id]) }
+
+    // 一次关几个标签（右键菜单的"关闭标签""关闭其他标签""关闭右侧标签""关闭这一组"），和逐个点它们的 × 一样
+    func closeTabs(_ ids: [CGWindowID]) {
+        var quit: [NSRunningApplication] = []
+        for pid in Set(ids.compactMap { wins[$0]?.pid }) {
+            // 这个程序除了要关的这些，还有没有别的标签（包括最小化的窗口）：有 → 只关窗口，程序继续运行
+            let others = otherWindows(pid: pid, except: Set(ids))
+            if others > 0 { log("close only, \(others) other windows left"); continue }
+            guard quitOnTabClose, let app = NSRunningApplication(processIdentifier: pid), app.bundleIdentifier != "com.apple.finder" else { continue }
+            quit.append(app)
+        }
+        close(ids)
+        if quit.isEmpty { return }
         DispatchQueue.main.asyncAfter(deadline: .now() + 0.3) {
-            if !app.isTerminated {
+            for app in quit where !app.isTerminated {
                 log("quit \(app.localizedName ?? "")")
                 app.terminate()
             }
@@ -2695,21 +2841,21 @@ final class Controller: NSObject {
         focus(g.members[target])
     }
 
-    // 点 × 之后要不要退出程序：看进程 pid 除了窗口 except 以外还有几个窗口
+    // 点 × 之后要不要退出程序：看进程 pid 除了 except 里的窗口以外还有几个窗口
     //   一个窗口怎样才算？
     //     它有自己的标签（在某个组里；或者最小化了、标签暂时拿掉了）→ 算
     //     WindowTabs 还没见过它（例如它在别的桌面上，或者一直最小化着），并且它看得见：不是全透明，长宽都有 100 → 算
     //     其他 → 不算：不挂标签的衍生窗口、程序藏在后台的窗口
     //   例：Edge 开着两个窗口、两个标签 → 点其中一个的 × → 只关这一个
     //       微信在"衍生窗口不挂标签的程序"名单里，开着主窗口和看图窗口，只有一个标签 → 点 × → 微信退出
-    func otherStandardWindows(pid: pid_t, except: CGWindowID) -> Int {
+    func otherWindows(pid: pid_t, except: Set<CGWindowID>) -> Int {
         var value: CFTypeRef?
         guard AXUIElementCopyAttributeValue(AXUIElementCreateApplication(pid), kAXWindowsAttribute as CFString, &value) == .success,
               let list = value as? [AXUIElement] else { return 0 }
         var n = 0
         for e in list where axString(e, kAXSubroleAttribute) == kAXStandardWindowSubrole {
             var id: CGWindowID = 0
-            guard _AXUIElementGetWindow(e, &id) == .success, id != except else { continue }
+            guard _AXUIElementGetWindow(e, &id) == .success, !except.contains(id) else { continue }
             let tab = awayFrom[id] != nil || groups.contains { $0.members.contains(id) }
             let counts = tab || lastSeen[id] == nil && wins[id] == nil && looksReal(id)
             log("other window \(axString(e, kAXTitleAttribute) ?? "") tab=\(tab) counts=\(counts)")
@@ -2733,12 +2879,15 @@ final class Controller: NSObject {
         menu.autoenablesItems = false
         let others = g.members.filter { $0 != id }
         let right = Array(g.members[(i + 1)...])
-        menu.addItem(ActionItem.make("关闭标签") { [weak self] in self?.close([id]) })
-        menu.addItem(ActionItem.make("关闭其他标签", enabled: !others.isEmpty) { [weak self] in self?.close(others) })
-        menu.addItem(ActionItem.make("关闭右侧标签", enabled: !right.isEmpty) { [weak self] in self?.close(right) })
-        menu.addItem(ActionItem.make("关闭这一组") { [weak self] in self?.close(g.members) })
+        menu.addItem(ActionItem.make("关闭标签") { [weak self] in self?.closeTabs([id]) })
+        menu.addItem(ActionItem.make("关闭其他标签", enabled: !others.isEmpty) { [weak self] in self?.closeTabs(others) })
+        menu.addItem(ActionItem.make("关闭右侧标签", enabled: !right.isEmpty) { [weak self] in self?.closeTabs(right) })
+        menu.addItem(ActionItem.make("关闭这一组") { [weak self] in self?.closeTabs(g.members) })
         menu.addItem(.separator())
-        menu.addItem(ActionItem.make("重命名标签…") { [weak self] in self?.rename(id) })
+        menu.addItem(ActionItem.make("重命名标签") { [weak self] in
+            // 等菜单完全收起来再放输入框
+            DispatchQueue.main.asyncAfter(deadline: .now() + 0.05) { MainActor.assumeIsolated { self?.renameInPlace(id) } }
+        })
         menu.addItem(ActionItem.make("恢复原名", enabled: customNames[id] != nil) { [weak self] in
             self?.customNames[id] = nil
             self?.tick()
@@ -2749,7 +2898,7 @@ final class Controller: NSObject {
         return menu
     }
 
-    // 按住 ⌘ 点标签：标签变成输入框，现在的名字全选着，直接打字就是新名字
+    // 按住 ⌘ 点标签，或者右键选"重命名标签"：标签变成输入框，现在的名字全选着，直接打字就是新名字
     func renameInPlace(_ id: CGWindowID) {
         nameBox?.finish(save: true)
         guard let g = groups.first(where: { $0.members.contains(id) }), let r = g.panel.bar.nameRect(id) else { return }
@@ -2767,24 +2916,6 @@ final class Controller: NSObject {
             self.tick()
         }
         stripTap.setNameBox(CGRect(x: r.minX, y: primaryHeight() - r.maxY, width: r.width, height: r.height))
-    }
-
-    func rename(_ id: CGWindowID) {
-        NSApp.activate(ignoringOtherApps: true)
-        let alert = NSAlert()
-        alert.messageText = "重命名标签"
-        let field = NSTextField(frame: NSRect(x: 0, y: 0, width: 260, height: 24))
-        field.stringValue = title(id)
-        alert.accessoryView = field
-        alert.addButton(withTitle: "确定")
-        alert.addButton(withTitle: "取消")
-        alert.window.initialFirstResponder = field
-        if alert.runModal() == .alertFirstButtonReturn {
-            let name = field.stringValue.trimmingCharacters(in: .whitespaces)
-            customNames[id] = name.isEmpty ? nil : name
-            log("rename -> \(name)")
-        }
-        tick()
     }
 
     // 从组里拆出来：窗口单独成组，摆在组的位置往右下错开 40 像素的地方
@@ -2847,7 +2978,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     var listMenu: NSMenu?
     var derivedMenu: NSMenu?
 
-    // 每次打开"不自动加入组的程序"或"衍生窗口不挂标签的程序"时，按对应的名单重新列一遍
+    // 每次打开"不挂标签的程序"或"衍生窗口不挂标签的程序"时，按对应的名单重新列一遍
     func menuNeedsUpdate(_ menu: NSMenu) {
         let c = controller
         if menu === listMenu {
@@ -2963,7 +3094,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
             dockItem?.state = self.controller.dockToggle ? .on : .off
         }
         menu.addItem(dockItem)
-        let listItem = NSMenuItem(title: "不自动加入组的程序", action: nil, keyEquivalent: "")
+        let listItem = NSMenuItem(title: "不挂标签的程序", action: nil, keyEquivalent: "")
         let sub = NSMenu()
         sub.delegate = self
         listItem.submenu = sub
@@ -3023,10 +3154,10 @@ final class NameBox: NSPanel, NSTextFieldDelegate {
         isReleasedWhenClosed = false
         hidesOnDeactivate = false
         level = NSWindow.Level(rawValue: Controller.bandLevel.rawValue + 1)
-        appearance = NSAppearance(named: .aqua)    // 标签一直是浅色的，输入框也一样
         let back = NSView(frame: NSRect(origin: .zero, size: frame.size))
         back.wantsLayer = true
-        back.layer?.backgroundColor = NSColor.white.cgColor
+        let dark = NSApp.effectiveAppearance.bestMatch(from: [.aqua, .darkAqua]) == .darkAqua
+        back.layer?.backgroundColor = NSColor(white: dark ? 0.12 : 1, alpha: 1).cgColor
         back.layer?.cornerRadius = 6
         back.layer?.borderWidth = 2
         back.layer?.borderColor = NSColor.controlAccentColor.cgColor

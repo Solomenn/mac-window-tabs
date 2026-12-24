@@ -20,7 +20,7 @@ drag() {  # drag 起点x 起点y 终点x 终点y 截图名前缀
   $B/Mouse up "$3" "$4"
 }
 
-# 访达先不放进"不自动加入组的程序"名单（名单里的程序不挂标签），下面几步要用访达窗口的标签；名单最后再测
+# 访达先不放进"不挂标签的程序"名单（名单里的程序不挂标签），下面几步要用访达窗口的标签；名单最后再测
 defaults write com.solomenn.windowtabs noAutoJoin -array com.apple.systempreferences com.apple.ActivityMonitor com.apple.Preview com.apple.archiveutility
 $B/DummyWin Alpha 30 260 440 300 red &
 $B/DummyWin Beta 550 160 440 300 blue &
@@ -608,7 +608,7 @@ sleep 2
 shot 28c-unpinned
 say "unpinned: $(pinned_info) (want Omi w same as other tabs, pinned=False)"
 
-# 把访达放进"不自动加入组的程序"名单：访达窗口的标签消失，窗口还在
+# 把访达放进"不挂标签的程序"名单：访达窗口的标签消失，窗口还在
 defaults write com.solomenn.windowtabs noAutoJoin -array-add com.apple.finder
 open /Applications
 sleep 3

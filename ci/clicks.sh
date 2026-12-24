@@ -48,7 +48,7 @@ run() {
   $B/Mouse click $(tab Sigma); sleep 1.2
   check "$MODE overlap: click Sigma keeps Sigma in front" "$($B/WinCtl front x)" "Sigma"
   menu Sigma 关闭标签
-  check "$MODE overlap: menu close on Sigma" "$(count Sigma) $(count Alpha)" "0 2"
+  check "$MODE overlap: menu close on Sigma quits it too" "$(count Sigma) $(count Alpha) $(alive Sigma)" "0 2 no"
   pkill -f "DummyWin Sigma"; sleep 1; open_win Sigma 300 440 700 300 green; front Sigma
   $B/Mouse click $(btn Sigma 16); sleep 2
   check "$MODE overlap: x on Sigma quits Sigma only" "$(alive Sigma) $(alive Alpha) $(alive Beta)" "no yes yes"
@@ -72,7 +72,7 @@ run() {
   menu Alpha 关闭右侧标签
   check "$MODE menu close right" "$(count Alpha) $(count Beta) $(count Sigma)" "1 0 1"
   front Sigma
-  menu Sigma 重命名标签…
+  menu Sigma 重命名标签
   osascript -e 'tell application "System Events" to keystroke "Renamed"' -e 'tell application "System Events" to key code 36' > /dev/null 2>&1 & sleep 3
   check "$MODE menu rename" "$(count Renamed) $(count Sigma)" "1 0"
   menu Renamed 恢复原名
@@ -211,6 +211,43 @@ names() {
   defaults delete com.solomenn.windowtabs tabNames 2>/dev/null
 }
 
+# 拖到一半按 esc、右键改名按 esc、"–"只收起一个窗口、图标的名字、窄标签
+esc_drag() {  # esc_drag 从哪拖 到哪：按下、拖过去、按 esc、再松开
+  $B/Mouse down $1 $2; for i in 1 2 3 4 5 6; do $B/Mouse move $(( $1 + ($3 - $1) * i / 6 )) $(( $2 + ($4 - $2) * i / 6 )); sleep 0.05; done
+  sleep 0.3; $B/Mouse key 53 0 0; screencapture -x "$S/$MODE-esc-$5.png"; sleep 0.6; $B/Mouse up $3 $4; sleep 1.2
+}
+row_of() { python3 -c "import json;print(','.join(t['title'] for g in json.load(open('$J'))['groups'] if any(t['title']=='$1' for t in g['tabs']) for t in g['tabs']))"; }
+mini() { $B/WinCtl minimized "$1"; }
+ux() {
+  fresh
+  front Beta
+  local r0=$(row_of Alpha) p0=$($B/WinCtl frame Beta); read X Y < <(tab Beta)
+  esc_drag $X $Y $((X-60)) $((Y+240)) out
+  check "$MODE esc: pulled out, esc, release" "$(row_of Alpha) $($B/WinCtl frame Beta)" "$r0 $p0"
+  read AX AY < <(tab Alpha); esc_drag $AX $AY $((X+20)) $Y row
+  check "$MODE esc: moved in the row, esc, release" "$(row_of Alpha)" "$r0"
+  esc_drag $(tab Sigma) $(tab Beta) join
+  check "$MODE esc: over another group, esc, release" "$(grp Sigma)" "Sigma"
+  drag $(tab Beta) $(tab Alpha) > /dev/null; front Beta
+  check "$MODE esc: dragging still works afterwards" "$(grp Alpha)" "Alpha,Beta"
+  # 右键改名：输入框在标签上，esc 不改，前面的窗口不变
+  menu Alpha 重命名标签; sleep 0.3; screencapture -x "$S/$MODE-menu-rename.png"; type_in Nope; key 53
+  check "$MODE menu rename: esc keeps the name" "$(count Alpha) $(count Nope) $($B/WinCtl front x)" "2 0 Beta"
+  # 右键关闭其他标签：和 × 一样，Alpha 的程序也退出
+  menu Beta 关闭其他标签; sleep 1
+  check "$MODE menu close others quits Alpha" "$(alive Alpha) $(alive Beta)" "no yes"
+  # 同一个程序两个窗口：点 Nu2 的"–"只收起 Nu2；只剩 Nu 时点它的"–"，程序隐藏
+  pkill -f DummyWin; sleep 1.5; open_win Nu 300 436 700 243 green second; sleep 3
+  $B/WinCtl setframe Nu 300 57 700 275; $B/WinCtl setframe Nu2 210 400 400 280; sleep 1; front Nu2
+  $B/Mouse click $(btn Nu2 34); sleep 2.5
+  check "$MODE minus: only Nu2 is put away" "$(count Nu2) $(count Nu) $(hid Nu)" "0 1 false"
+  $B/WinCtl restore Nu2; sleep 2
+  check "$MODE minus: Nu2 comes back" "$(count Nu2) $(count Nu)" "1 1"
+  # 固定成图标：鼠标停上去显示名字
+  menu Nu2 固定成图标; $B/Mouse hover 60 650; sleep 0.5; $B/Mouse hover $(tab Nu2); sleep 1.2; screencapture -x "$S/$MODE-pin-name.png"
+  $B/Mouse hover 60 650; sleep 0.8; screencapture -x "$S/$MODE-pin-name-gone.png"; menu Nu2 取消固定
+}
+
 # 固定成图标只管右键的那一个窗口：Nu 和 Nu2 是同一个程序的两个窗口
 pins() { python3 -c "import json;print(' '.join(sorted(t['title'] for g in json.load(open('$J'))['groups'] for t in g['tabs'] if t['pinned'])) or 'none')"; }
 pinone() {
@@ -249,19 +286,19 @@ $B/WinCtl closeall com.apple.finder
 defaults write com.solomenn.windowtabs autoJoin -bool false
 defaults delete com.solomenn.windowtabs testNotch 2>/dev/null; defaults delete com.solomenn.windowtabs testBandIgnoresMouse 2>/dev/null
 # 1. 菜单栏一直显示，标签在菜单栏下面
-MODE=plain; names; pinone; slide; slide pin; row; run; covered
+MODE=plain; ux; names; pinone; slide; slide pin; row; run; covered
 cp ~/Library/Logs/WindowTabs.log $S/plain.log; rm -f ~/Library/Logs/WindowTabs.log
 # 2. 和用户的 Mac 一样：菜单栏自动隐藏、有刘海、标签在刘海那一条里，点击被菜单栏截走
 lim 15 osascript -e 'tell application "System Events" to tell dock preferences to set autohide menu bar to true'
 defaults write com.solomenn.windowtabs testNotch "452,572,38"
 defaults write com.solomenn.windowtabs testBandIgnoresMouse -bool true
 sleep 3
-MODE=band; names; pinone; slide; slide pin; row; run; covered
+MODE=band; ux; names; pinone; slide; slide pin; row; run; covered
 cp ~/Library/Logs/WindowTabs.log $S/band.log; rm -f ~/Library/Logs/WindowTabs.log
 # 3. 有刘海，但系统仍把菜单栏算在屏幕高度里：标签栏放在菜单栏上面一层（第 2 种里放在普通窗口那一层）
 lim 15 osascript -e 'tell application "System Events" to tell dock preferences to set autohide menu bar to false'
 sleep 4
-MODE=above; names; pinone; slide; slide pin; row; run; covered
+MODE=above; ux; names; pinone; slide; slide pin; row; run; covered
 cp ~/Library/Logs/WindowTabs.log $S/above.log
 defaults delete com.solomenn.windowtabs testNotch; defaults delete com.solomenn.windowtabs testBandIgnoresMouse; defaults delete com.solomenn.windowtabs autoJoin
 lim 15 osascript -e 'tell application "System Events" to tell dock preferences to set autohide menu bar to false'
