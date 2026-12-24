@@ -98,8 +98,10 @@ func axClose(_ e: AXUIElement) {
 
 func axRaise(_ e: AXUIElement, pid: pid_t) {
     let app = AXUIElementCreateApplication(pid)
-    AXUIElementSetAttributeValue(app, kAXFrontmostAttribute as CFString, kCFBooleanTrue)
+    // 先把这个窗口定为程序的主窗口、提到程序自己的窗口最前面，再把程序叫到最前面：程序到最前面时带出来的就是它
     AXUIElementSetAttributeValue(e, kAXMainAttribute as CFString, kCFBooleanTrue)
+    AXUIElementPerformAction(e, kAXRaiseAction as CFString)
+    AXUIElementSetAttributeValue(app, kAXFrontmostAttribute as CFString, kCFBooleanTrue)
     AXUIElementPerformAction(e, kAXRaiseAction as CFString)
 }
 
@@ -210,6 +212,7 @@ final class TabBarView: NSView {
     var onRename: ((CGWindowID) -> Void)?       // 按住 ⌘ 点标签：给这个标签改名
     var onPress: (() -> Void)?                  // 鼠标左键按在标签栏上
     private var downPoint = NSPoint.zero
+    private var downAt = Date.distantPast       // 什么时候按下的
     private var dragging = false
     private var ghost: NSPanel?
     private var hoverIndex: Int? { didSet { if hoverIndex != oldValue { nameTip() } } }   // 鼠标停在哪个标签上
@@ -217,6 +220,7 @@ final class TabBarView: NSView {
     private var hoverHide = false               // 鼠标停在那个标签的隐藏键上
     private var scrollSum: CGFloat = 0
     private var lastScroll = Date.distantPast
+    private var scrolledAt = Date.distantPast   // 上一次收到滚动是什么时候
 
     override func acceptsFirstMouse(for event: NSEvent?) -> Bool { true }
 
@@ -435,6 +439,11 @@ final class TabBarView: NSView {
 
     // 在标签栏上滚动滚轮：往下滚切到右边一个标签，往上滚切到左边一个标签；两次切换至少隔 0.15 秒
     override func scrollWheel(with event: NSEvent) {
+        // 不算切换标签的滚动：手指离开后的惯性、刚点过标签 0.5 秒内（手指在鼠标或触控板上蹭了一下）
+        if event.momentumPhase != [] || Date().timeIntervalSince(downAt) < 0.5 { scrollSum = 0; return }
+        // 和上一次滚动隔了 0.3 秒以上：从头算，不把零零碎碎蹭到的几下加在一起
+        if Date().timeIntervalSince(scrolledAt) > 0.3 { scrollSum = 0 }
+        scrolledAt = Date()
         scrollSum += event.scrollingDeltaY
         let step: CGFloat = event.hasPreciseScrollingDeltas ? 20 : 1
         guard abs(scrollSum) >= step, Date().timeIntervalSince(lastScroll) > 0.15 else { return }
@@ -694,6 +703,7 @@ final class TabBarView: NSView {
         downOnClose = !cmd && (i.map { showsClose($0) && pressRect(closeRect($0)).contains(q) } ?? false)
         downOnHide = !cmd && !downOnClose && (i.map { showsHide($0) && pressRect(hideRect($0)).contains(q) } ?? false)
         downPoint = p
+        downAt = Date()
         grabX = i.map { q.x - tabRect($0).minX } ?? 0
         grabY = q.y
         dragging = false
@@ -775,7 +785,11 @@ final class TabBarView: NSView {
         ghost = nil
         guard let id = downID else { return }
         let onClose = downOnClose, onHideButton = downOnHide
-        let dropped = dragging || exact && !onClose && !onHideButton && hypot(p.x - downPoint.x, p.y - downPoint.y) > 4
+        // 按下不到 0.35 秒就松开，并且只移了不到 14 像素？
+        //   是 → 是点标签时手抖了一下，照样算点击：不换位置、不拆组
+        //   否 → 移动过的算拖动
+        let shaky = Date().timeIntervalSince(downAt) < 0.35 && hypot(p.x - downPoint.x, p.y - downPoint.y) < 14
+        let dropped = !shaky && dragging || !shaky && exact && !onClose && !onHideButton && hypot(p.x - downPoint.x, p.y - downPoint.y) > 4
         // 趁 dragging、inRow 还没清掉，先算出松手时在不在这一排里、排在第几个
         var newOrder: [TabItem]?
         if dropped, staysInRow(id, p, now: dragging ? inRow : true), let t = items.first(where: { $0.id == id }) {
@@ -790,6 +804,7 @@ final class TabBarView: NSView {
         startSlide()
         guard let i = items.firstIndex(where: { $0.id == id }) else { log("finish: tab is gone"); return }
         log("finish dragging=\(dropped) exact=\(exact)")
+        if shaky { onDragMove?(id, NSPoint(x: -9999, y: -9999)) }   // 收起可能刚罩上的蓝色
         if onClose || onHideButton {
             let r = pressRect(onClose ? closeRect(i) : hideRect(i)).insetBy(dx: -4, dy: -4)
             guard let q = local(p), r.contains(q) else { log("released outside the button"); return }
@@ -1124,6 +1139,7 @@ final class StripTap: @unchecked Sendable {
     private let lock = NSLock()
     private var tabs: [(window: Int, rects: [CGRect])] = []   // 屏幕最顶上每个标签栏的窗口编号、它的每个标签在哪（左上角为原点）；fastTick() 每秒更新 60 次
     private var menuOpen = false                              // WindowTabs 自己有菜单打开着
+    private var edges: [CGRect] = []                          // 鼠标在这些地方时不让它碰到屏幕顶边：每块从屏幕顶边开始、4 像素高（左上角为原点）
     private var nameBox: CGRect?                              // 改名用的输入框在哪（左上角为原点）；没在改名时是 nil。点在它上面不拦
     private var port: CFMachPort?
     private var caught: Set<Int64> = []                       // 哪几个鼠标键按下时被拦下来了（0 左键、1 右键、2 中键），松开时也要拦
@@ -1133,6 +1149,7 @@ final class StripTap: @unchecked Sendable {
 
     func setTabs(_ t: [(window: Int, rects: [CGRect])]) { lock.lock(); tabs = t; lock.unlock() }
     func setMenuOpen(_ on: Bool) { lock.lock(); menuOpen = on; lock.unlock() }
+    func setEdges(_ e: [CGRect]) { lock.lock(); edges = e; lock.unlock() }
     func setNameBox(_ r: CGRect?) { lock.lock(); nameBox = r; lock.unlock() }
 
     // 点 q（左上角为原点）上看得见的、最上面的标签栏的窗口编号；numbers 是标签正好在点 q 上的那几个标签栏
@@ -1164,7 +1181,7 @@ final class StripTap: @unchecked Sendable {
     func start() {
         if let old = port { CGEvent.tapEnable(tap: old, enable: false); CFMachPortInvalidate(old); port = nil }
         var mask: CGEventMask = 0
-        for t: CGEventType in [.leftMouseDown, .leftMouseUp, .leftMouseDragged, .rightMouseDown, .rightMouseUp, .otherMouseDown, .otherMouseUp] {
+        for t: CGEventType in [.mouseMoved, .leftMouseDown, .leftMouseUp, .leftMouseDragged, .rightMouseDown, .rightMouseUp, .otherMouseDown, .otherMouseUp] {
             mask |= CGEventMask(1) << CGEventMask(t.rawValue)
         }
         guard let p = CGEvent.tapCreate(tap: .cghidEventTap, place: .headInsertEventTap, options: .defaultTap, eventsOfInterest: mask,
@@ -1193,8 +1210,25 @@ final class StripTap: @unchecked Sendable {
             caught.removeAll()
             return pass
         }
-        let button = event.getIntegerValueField(.mouseEventButtonNumber)
         let q = event.location
+        if type == .mouseMoved || type == .leftMouseDragged {
+            // 鼠标正要碰到标签上方的屏幕顶边（或者正拖着标签，要碰到任何地方的顶边）？
+            //   是 → 停在离顶边 4 像素的地方。系统看到鼠标碰到顶边，才会把自动隐藏的菜单栏拉下来
+            //   否 → 不动。没有标签的地方（包括刘海）照常碰得到顶边，菜单栏照常拉下来
+            //   例：标签在 y = 6 到 32，鼠标往上冲到 y = 0 → 停在 y = 4，还在标签附近，菜单栏不出来
+            lock.lock()
+            let edge = edges.first { q.x >= $0.minX && q.x < $0.maxX && q.y < $0.maxY && q.y > $0.minY - 40 }
+            lock.unlock()
+            if let edge {
+                let to = CGPoint(x: q.x, y: edge.maxY)
+                event.location = to
+                CGWarpMouseCursorPosition(to)
+                CGAssociateMouseAndMouseCursorPosition(1)   // 不加这句，挪完鼠标后系统会有 0.25 秒不理会鼠标
+            }
+            if type == .leftMouseDragged, caught.contains(0) { event.type = .mouseMoved }
+            return pass
+        }
+        let button = event.getIntegerValueField(.mouseEventButtonNumber)
         switch type {
         case .leftMouseDown, .rightMouseDown, .otherMouseDown:
             caught.remove(button)
@@ -1207,9 +1241,6 @@ final class StripTap: @unchecked Sendable {
             if button == 0 { asRight = event.flags.contains(.maskControl) }
             send(button == 0 && asRight ? 1 : button, true, w, q, cmd: event.flags.contains(.maskCommand))
             return nil
-        case .leftMouseDragged:
-            if caught.contains(0) { event.type = .mouseMoved }
-            return pass
         case .leftMouseUp, .rightMouseUp, .otherMouseUp:
             guard caught.remove(button) != nil else { return pass }
             send(button == 0 && asRight ? 1 : button, false, nil, q)
@@ -1574,7 +1605,7 @@ final class Controller: NSObject {
         g.frame = members.first.flatMap { wins[$0]?.frame }
         g.panel.bar.onClick = { [weak self] id in self?.focus(id) }
         g.panel.bar.onRename = { [weak self] id in self?.renameInPlace(id) }
-        g.panel.bar.onPress = { [weak self] in self?.nameBox?.finish(save: true) }
+        g.panel.bar.onPress = { [weak self] in self?.focusTurn += 1; self?.nameBox?.finish(save: true) }
         g.panel.bar.onDragMove = { [weak self] id, point in self?.hover(id, at: point) }
         g.panel.bar.onDrop = { [weak self] id, point in self?.drop(id, at: point) }
         g.panel.bar.overOther = { [weak self] id, point in self.map { $0.target(for: id, at: toTopLeft(point)) != nil } ?? false }
@@ -1758,6 +1789,28 @@ final class Controller: NSObject {
         // 其他标签栏：鼠标已经不在上面了，却没收到系统的"鼠标离开"（例如刚拖完标签）→ 收起 × 和 –
         for g in groups where g.panel.bar.hovering && !g.panel.frame.contains(p) && !strip.contains(where: { $0 === g }) { g.panel.bar.hover(atScreen: nil) }
         stripTap.setTabs(strip.map { ($0.panel.windowNumber, $0.panel.bar.tabFrames()) })
+        stripTap.setEdges(edges(strip))
+    }
+
+    // 鼠标在哪些地方时不让它碰到屏幕顶边（见 StripTap 的 edges）：
+    //   菜单栏没有设成自动隐藏，或者用户正在用菜单栏（标签已经让开）→ 没有
+    //   正拖着标签 → 每个屏幕的整条顶边
+    //   否则 → 屏幕最顶上每个标签正上方的那一段
+    //   顶边上面还接着另一个屏幕时不算顶边：鼠标要能过去
+    func edges(_ strip: [Group]) -> [CGRect] {
+        guard menuBarAutoHides(), !hiddenForMenu, !menuBarShownNow, !UserDefaults.standard.bool(forKey: "testNoEdge") else { return [] }
+        let h = primaryHeight(), screens = NSScreen.screens
+        func free(_ r: CGRect) -> Bool { !screens.contains { $0.frame.contains(NSPoint(x: r.midX, y: h - r.minY + 1)) } }
+        var out: [CGRect] = []
+        if groups.contains(where: { $0.panel.bar.isPressed }) {
+            out = screens.map { CGRect(x: $0.frame.minX, y: h - $0.frame.maxY, width: $0.frame.width, height: 4) }
+        } else {
+            for g in strip {
+                guard let sc = screens.first(where: { $0.frame.intersects(g.panel.frame) }) else { continue }
+                out += g.panel.bar.tabFrames().map { CGRect(x: $0.minX, y: h - sc.frame.maxY, width: $0.width + 2, height: 4) }
+            }
+        }
+        return out.filter(free)
     }
 
     // 每秒 60 次：最前面那个程序正在用的窗口，如果是某个组的 active 窗口，并且位置或大小变了，
@@ -2089,7 +2142,10 @@ final class Controller: NSObject {
     }
 
     // 点标签：这个标签的窗口提到最前面，成为 active；窗口都不挪位置
+    var focusTurn = 0   // 用户每点一次标签、每在别处按下一次鼠标，就加 1；之前那次点标签留下的"过一会儿再检查"看到它变了就不再做
     func focus(_ id: CGWindowID, retry: Int = 0) {
+        if retry == 0 { focusTurn += 1 }
+        let turn = focusTurn
         // 这个标签的窗口现在看不到（程序被隐藏、窗口最小化、程序把窗口藏起来了）：
         //   程序被隐藏了 → 把程序显示出来
         //   窗口最小化了 → 把窗口还原
@@ -2113,8 +2169,9 @@ final class Controller: NSObject {
             }
             if !app.isHidden && !unminimized { callApp(app) }
             DispatchQueue.main.asyncAfter(deadline: .now() + 0.3) { [weak self] in
-                self?.tick()
-                self?.focus(id, retry: retry + 1)
+                guard let self, self.focusTurn == turn else { return }
+                self.tick()
+                self.focus(id, retry: retry + 1)
             }
             return
         }
@@ -2129,17 +2186,27 @@ final class Controller: NSObject {
         if g.members.count > 1, let f = g.frame, w.frame != f { axSetFrame(e, f) }
         g.active = id
         g.quietUntil = Date().addingTimeInterval(0.6)
+        let before = NSWorkspace.shared.frontmostApplication?.processIdentifier
         axRaise(e, pid: w.pid)
         tick()
-        // 0.3 秒后看这个窗口到没到最前面：没到 → 把它的程序叫到前面，再提一次
+        // 0.3 秒后看这个窗口到没到最前面：
+        //   这 0.3 秒里用户又点了别的标签、别的窗口，或者换到了别的程序 → 什么也不做，不和用户抢
+        //     例：点 Edge 的标签 → 0.2 秒后点微信的标签 → 微信在最前面，Edge 不会又跳出来
+        //   到了 → 什么也不做
+        //   没到 → 把它的程序叫到前面，再提一次
         DispatchQueue.main.asyncAfter(deadline: .now() + 0.3) { [weak self] in
             guard let self else { return }
-            let ok = NSWorkspace.shared.frontmostApplication?.processIdentifier == w.pid && self.frontWindowID(of: w.pid) == id
+            let now = NSWorkspace.shared.frontmostApplication?.processIdentifier
+            if self.focusTurn != turn || now != w.pid && now != before { log("click \(self.title(id)): user moved on"); return }
+            // 窗口是它的程序正在用的窗口，或者屏幕上它的程序的窗口里它最靠前（程序里开着搜索框之类的小窗口时，正在用的是小窗口）
+            self.wins = self.scan()
+            let top = self.wins.values.filter { $0.pid == w.pid }.min { $0.z < $1.z }?.id
+            let ok = now == w.pid && (self.frontWindowID(of: w.pid) == id || top == id)
             log("click \(self.title(id)) result: frontmost=\(ok)")
             if ok { return }
             if let app = NSRunningApplication(processIdentifier: w.pid) { self.callApp(app) }
             DispatchQueue.main.asyncAfter(deadline: .now() + 0.3) { [weak self] in
-                guard let self, let w2 = self.wins[id] else { return }
+                guard let self, self.focusTurn == turn, let w2 = self.wins[id] else { return }
                 self.ax.refresh(w2)   // 第一次没提到最前，可能是记下的窗口对象不能用了：重新找一次再提
                 guard let e2 = self.ax.element(w2) else { return }
                 axRaise(e2, pid: w2.pid)
@@ -2419,6 +2486,7 @@ final class Controller: NSObject {
                 guard let self else { return }
                 // 正在改名，点了别的地方 → 用新名字。正在用输入法拼字时不算：点的可能是候选字
                 if type != .leftMouseUp, let b = self.nameBox, !b.composing { b.finish(save: true) }
+                if type != .leftMouseUp { self.focusTurn += 1 }
                 if type == .leftMouseDown || type == .leftMouseUp { self.lastMouseActivity = Date() }
                 if type == .leftMouseDown {
                     let q = toTopLeft(p)

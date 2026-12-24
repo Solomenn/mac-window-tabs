@@ -253,7 +253,8 @@ sees() { $B/WinCtl front x; }
 jump() {
   fresh; pkill -f "DummyWin Sigma"; sleep 1
   open_win Gam 300 60 700 250 green; drag $(tab Gam) $(tab Alpha)
-  open_win Nu 300 60 700 243 green second; sleep 3; drag $(tab Nu) $(tab Alpha); drag $(tab Nu2) $(tab Alpha)
+  open_win Nu 20 420 300 200 green second; sleep 3; $B/WinCtl setframe Nu 20 500 300 200; $B/WinCtl setframe Nu2 700 500 300 200; sleep 1
+  drag $(tab Nu) $(tab Alpha); drag $(tab Nu2) $(tab Alpha)
   say "info $MODE jump: group $(row_of Alpha)"
   local bad="" n=0 pairs="Alpha:Beta Beta:Gam Gam:Alpha Nu:Alpha Alpha:Nu2 Nu2:Nu Nu:Nu2 Beta:Nu Nu2:Gam Gam:Nu"
   for ms in 100 180 280 400 650; do for p in $pairs; do
@@ -274,18 +275,25 @@ jump() {
   pkill -f "DummyWin Else"
 }
 # 鼠标推到标签上方的屏幕顶边：自动隐藏的菜单栏不拉下来；没有标签的地方照常拉下来（只在菜单栏自动隐藏时测）
+#   先关掉这个功能（testNoEdge）走一遍，看这样移鼠标会不会把菜单栏拉下来；再打开走一遍
 shown_n() { grep -c "menu bar shown=true" ~/Library/Logs/WindowTabs.log; }
+came() {  # came 做什么 参数…：移完鼠标后，菜单栏拉下来过几次
+  $B/Mouse hover 60 500; sleep 2; local n=$(shown_n); "$@"; sleep 1.2; local m=$(shown_n); $B/Mouse hover 60 500; sleep 1.5; echo $((m - n))
+}
+up() { $B/Mouse hover $1 200; sleep 0.2; $B/Mouse hover $1 30; $B/Mouse hover $1 0; sleep 0.3; $B/Mouse hover $(($1+3)) 0; sleep 0.8; }
+top_drag() { $B/Mouse down $1 $2; for d in 10 20 30 40; do $B/Mouse move $(($1+d)) $(($2-d/2)); sleep 0.05; done; $B/Mouse move $(($1+50)) 0; sleep 0.3; $B/Mouse move $(($1+30)) 0; sleep 0.8; $B/Mouse move $1 $2; $B/Mouse up $1 $2; }
 edge() {
-  fresh; $B/Mouse hover 60 500; sleep 1.5
-  local x y n0=$(shown_n); read x y < <(tab Sigma)
-  $B/Mouse path $x 300 $x 0; $B/Mouse path $x 0 $((x+15)) 0; screencapture -x $S/$MODE-edge.png
-  check "$MODE edge: pushing up over a tab keeps the menu bar away" "$(( $(shown_n) - n0 ))" "0"
-  $B/Mouse click $x $y; sleep 1; check "$MODE edge: the tab still works there" "$(sees)" "Sigma"
-  n0=$(shown_n); $B/Mouse glide $x $y $((x+60)) 0 $((x-40)) 0 $x $y; sleep 1
-  check "$MODE edge: dragging a tab along the top edge keeps the menu bar away" "$(( $(shown_n) - n0 ))" "0"
-  $B/Mouse hover 60 500; sleep 1.5; n0=$(shown_n); $B/Mouse path 60 300 60 0; sleep 0.5
-  check "$MODE edge: where there is no tab the menu bar still comes down" "$(( $(shown_n) - n0 ))" "1"
-  $B/Mouse hover 60 500; sleep 2
+  fresh
+  local x y; read x y < <(tab Sigma)
+  defaults write com.solomenn.windowtabs testNoEdge -bool true; sleep 1
+  say "info $MODE edge, guard off: menu bar came down $(came up $x) over a tab, $(came top_drag $x $y) while dragging, $(came up 850) away from tabs"
+  defaults delete com.solomenn.windowtabs testNoEdge; sleep 1; read x y < <(tab Sigma)
+  check "$MODE edge: pushing up over a tab keeps the menu bar away" "$(came up $x)" "0"
+  $B/Mouse hover $x 30; $B/Mouse hover $x 0; sleep 0.3; $B/Mouse click $x $y; sleep 1; check "$MODE edge: the tab still works there" "$(sees)" "Sigma"
+  check "$MODE edge: dragging a tab along the top edge keeps the menu bar away" "$(came top_drag $x $y)" "0"
+  read x y < <(tab Sigma)
+  check "$MODE edge: where there is no tab the menu bar still comes down" "$(came up 850)" "1"
+  check "$MODE edge: afterwards the tab is back and works" "$($B/Mouse click $(tab Sigma); sleep 1; sees)" "Sigma"
 }
 
 # 固定成图标只管右键的那一个窗口：Nu 和 Nu2 是同一个程序的两个窗口
