@@ -1,0 +1,93 @@
+2026-12-24 07:26:09 +0000 start trusted=true
+2026-12-24 07:26:09 +0000 strip tap started
+2026-12-24 07:26:09 +0000 cmd-W tap started
+2026-12-24 07:26:09 +0000 screen frame=(0.0, 0.0, 1024.0, 768.0) visible=(0.0, 57.0, 1024.0, 680.0) safeTop=0.0 left=nil right=nil _HIHideMenuBar=Optional(0) menuBarOnScreen=Optional(true) autoHide=false
+2026-12-24 07:26:12 +0000 new window Kim stays alone: appHadWindows=false allowed=true autoJoin=true resizable=true currentGroupTabs=0 currentGroupOnThisDesktop=false justSwitchedDesktop=false
+2026-12-24 07:26:13 +0000 screen frame=(0.0, 0.0, 1024.0, 768.0) visible=(0.0, 56.0, 1024.0, 681.0) safeTop=0.0 left=nil right=nil _HIHideMenuBar=Optional(0) menuBarOnScreen=Optional(true) autoHide=false
+2026-12-24 07:26:15 +0000 new window Kim2 stays alone: appHadWindows=true allowed=true autoJoin=true resizable=true currentGroupTabs=1 currentGroupOnThisDesktop=true justSwitchedDesktop=false
+2026-12-24 07:26:23 +0000 mouseDown index=0 on=x
+2026-12-24 07:26:23 +0000 finish dragging=false exact=true
+2026-12-24 07:26:23 +0000 other window Kim2 tab=true counts=true
+2026-12-24 07:26:23 +0000 close Kim
+2026-12-24 07:26:23 +0000 close only, 1 other windows left
+2026-12-24 07:26:23 +0000 closed Kim, tab leaves group
+2026-12-24 07:26:29 +0000 mouseDown index=0 on=x
+2026-12-24 07:26:29 +0000 finish dragging=false exact=true
+2026-12-24 07:26:29 +0000 close Kim2
+2026-12-24 07:26:29 +0000 quit DummyApp
+2026-12-24 07:26:29 +0000 closed Kim2, tab leaves group
+2026-12-24 07:26:30 +0000 screen frame=(0.0, 0.0, 1024.0, 768.0) visible=(0.0, 57.0, 1024.0, 680.0) safeTop=0.0 left=nil right=nil _HIHideMenuBar=Optional(0) menuBarOnScreen=Optional(true) autoHide=false
+2026-12-24 07:26:36 +0000 new window Kim stays alone: appHadWindows=false allowed=true autoJoin=true resizable=true currentGroupTabs=0 currentGroupOnThisDesktop=false justSwitchedDesktop=false
+2026-12-24 07:26:36 +0000 screen frame=(0.0, 0.0, 1024.0, 768.0) visible=(0.0, 56.0, 1024.0, 681.0) safeTop=0.0 left=nil right=nil _HIHideMenuBar=Optional(0) menuBarOnScreen=Optional(true) autoHide=false
+2026-12-24 07:26:46 +0000 mouseDown index=0 on=x
+2026-12-24 07:26:46 +0000 finish dragging=false exact=true
+2026-12-24 07:26:46 +0000 other window Kim2 tab=false counts=false
+2026-12-24 07:26:46 +0000 close Kim
+2026-12-24 07:26:47 +0000 quit DummyApp
+2026-12-24 07:26:47 +0000 closed Kim, tab leaves group
+2026-12-24 07:26:49 +0000 screen frame=(0.0, 0.0, 1024.0, 768.0) visible=(0.0, 57.0, 1024.0, 680.0) safeTop=0.0 left=nil right=nil _HIHideMenuBar=Optional(0) menuBarOnScreen=Optional(true) autoHide=false
+2026-12-24 07:26:52 +0000 new window a.txt stays alone: appHadWindows=false allowed=true autoJoin=true resizable=true currentGroupTabs=0 currentGroupOnThisDesktop=false justSwitchedDesktop=false
+2026-12-24 07:26:52 +0000 make room a.txt (78.0, 55.0, 675.0, 441.0) -> (78.0, 57.0, 675.0, 439.0)
+2026-12-24 07:27:02 +0000 strip tap button=0 at (268.0, 44.0)
+2026-12-24 07:27:02 +0000 mouseDown index=0 on=x
+2026-12-24 07:27:02 +0000 finish dragging=false exact=true
+2026-12-24 07:27:02 +0000 close a.txt
+2026-12-24 07:27:02 +0000 closed a.txt, tab leaves group
+2026-12-24 07:27:02 +0000 quit TextEdit
+2026-12-24 07:27:10 +0000 new window Notes – No notes stays alone: appHadWindows=false allowed=true autoJoin=true resizable=true currentGroupTabs=0 currentGroupOnThisDesktop=false justSwitchedDesktop=false
+2026-12-24 07:27:10 +0000 make room Notes – No notes (18.0, 35.0, 988.0, 672.0) -> (18.0, 57.0, 988.0, 650.0)
+2026-12-24 07:27:19 +0000 strip tap button=0 at (208.0, 44.0)
+2026-12-24 07:27:19 +0000 mouseDown index=0 on=x
+2026-12-24 07:27:19 +0000 finish dragging=false exact=true
+2026-12-24 07:27:19 +0000 close Notes – No notes
+2026-12-24 07:27:19 +0000 quit Notes
+2026-12-24 07:27:19 +0000 closed Notes – No notes, tab leaves group
+2026-12-24 07:27:27 +0000 new window Calendar stays alone: appHadWindows=false allowed=true autoJoin=true resizable=true currentGroupTabs=0 currentGroupOnThisDesktop=false justSwitchedDesktop=false
+2026-12-24 07:27:27 +0000 make room Calendar (89.0, 52.0, 935.0, 598.0) -> (89.0, 57.0, 935.0, 593.0)
+2026-12-24 07:27:36 +0000 strip tap button=0 at (279.0, 44.0)
+2026-12-24 07:27:36 +0000 mouseDown index=0 on=x
+2026-12-24 07:27:36 +0000 finish dragging=false exact=true
+2026-12-24 07:27:36 +0000 close Calendar
+2026-12-24 07:27:37 +0000 quit Calendar
+2026-12-24 07:27:37 +0000 closed Calendar, tab leaves group
+2026-12-24 07:27:46 +0000 new window Untitled stays alone: appHadWindows=false allowed=true autoJoin=true resizable=true currentGroupTabs=0 currentGroupOnThisDesktop=false justSwitchedDesktop=false
+2026-12-24 07:27:46 +0000 make room Untitled (0.0, 31.0, 1024.0, 680.0) -> (0.0, 57.0, 1024.0, 654.0)
+2026-12-24 07:27:54 +0000 strip tap button=0 at (190.0, 44.0)
+2026-12-24 07:27:54 +0000 mouseDown index=0 on=x
+2026-12-24 07:27:54 +0000 finish dragging=false exact=true
+2026-12-24 07:27:54 +0000 close hello
+2026-12-24 07:27:54 +0000 closed hello, tab leaves group
+2026-12-24 07:27:54 +0000 quit Safari
+2026-12-24 07:28:05 +0000 new window Mozilla Firefox stays alone: appHadWindows=false allowed=true autoJoin=true resizable=true currentGroupTabs=0 currentGroupOnThisDesktop=false justSwitchedDesktop=false
+2026-12-24 07:28:05 +0000 make room Mozilla Firefox (0.0, 31.0, 921.0, 612.0) -> (0.0, 57.0, 921.0, 586.0)
+2026-12-24 07:28:11 +0000 strip tap button=0 at (190.0, 44.0)
+2026-12-24 07:28:11 +0000 mouseDown index=0 on=x
+2026-12-24 07:28:12 +0000 finish dragging=false exact=true
+2026-12-24 07:28:12 +0000 close hello
+2026-12-24 07:28:12 +0000 closed hello, tab leaves group
+2026-12-24 07:28:12 +0000 quit Firefox
+2026-12-24 07:28:22 +0000 new window runner — login — 120×30 stays alone: appHadWindows=false allowed=true autoJoin=true resizable=true currentGroupTabs=0 currentGroupOnThisDesktop=false justSwitchedDesktop=false
+2026-12-24 07:28:22 +0000 make room runner — login — 120×30 (40.0, 54.0, 877.0, 499.0) -> (40.0, 57.0, 877.0, 496.0)
+2026-12-24 07:28:29 +0000 strip tap button=0 at (230.0, 44.0)
+2026-12-24 07:28:29 +0000 mouseDown index=0 on=x
+2026-12-24 07:28:29 +0000 finish dragging=false exact=true
+2026-12-24 07:28:29 +0000 close runner — -bash — 120×30
+2026-12-24 07:28:30 +0000 quit Terminal
+2026-12-24 07:28:30 +0000 closed runner — -bash — 120×30, tab leaves group
+2026-12-24 07:28:45 +0000 new window hello - Microsoft Edge stays alone: appHadWindows=false allowed=true autoJoin=true resizable=true currentGroupTabs=0 currentGroupOnThisDesktop=false justSwitchedDesktop=false
+2026-12-24 07:28:45 +0000 make room hello - Microsoft Edge (22.0, 53.0, 980.0, 636.0) -> (22.0, 57.0, 980.0, 632.0)
+2026-12-24 07:28:50 +0000 strip tap button=0 at (212.0, 44.0)
+2026-12-24 07:28:50 +0000 mouseDown index=0 on=x
+2026-12-24 07:28:50 +0000 finish dragging=false exact=true
+2026-12-24 07:28:50 +0000 close hello - Microsoft Edge
+2026-12-24 07:28:50 +0000 quit Microsoft Edge
+2026-12-24 07:28:50 +0000 closed hello - Microsoft Edge, tab leaves group
+2026-12-24 07:29:02 +0000 screen frame=(0.0, 0.0, 1024.0, 768.0) visible=(0.0, 56.0, 1024.0, 681.0) safeTop=0.0 left=nil right=nil _HIHideMenuBar=Optional(0) menuBarOnScreen=Optional(true) autoHide=false
+2026-12-24 07:29:04 +0000 new window hello - Google Chrome stays alone: appHadWindows=false allowed=true autoJoin=true resizable=true currentGroupTabs=0 currentGroupOnThisDesktop=false justSwitchedDesktop=false
+2026-12-24 07:29:04 +0000 make room hello - Google Chrome (22.0, 53.0, 980.0, 636.0) -> (22.0, 57.0, 980.0, 632.0)
+2026-12-24 07:29:11 +0000 strip tap button=0 at (212.0, 44.0)
+2026-12-24 07:29:11 +0000 mouseDown index=0 on=x
+2026-12-24 07:29:12 +0000 finish dragging=false exact=true
+2026-12-24 07:29:12 +0000 close hello - Google Chrome
+2026-12-24 07:29:12 +0000 quit Google Chrome
+2026-12-24 07:29:12 +0000 closed hello - Google Chrome, tab leaves group

@@ -1,0 +1,42 @@
+[]
+Firefox.app
+Google Chrome for Testing.app
+Google Chrome.app
+Microsoft Edge.app
+PowerShell.app
+Python 3.11
+Python 3.12
+Python 3.13
+Python 3.14
+Python 3.15
+Safari.app
+Utilities
+WindowTabs.app
+Xcode_26.0.1.app
+Xcode_26.0.app
+Xcode_26.1.1.app
+Xcode_26.1.app
+Xcode_26.2.0.app
+Xcode_26.2.app
+Xcode_26.3.0.app
+Xcode_26.3.app
+Xcode_26.4.1.app
+Xcode_26.4.app
+Xcode_26.5.0.app
+Xcode_26.5.app
+Xcode_26.6.0.app
+Xcode_26.6.app
+Xcode.app
+two tabs: tabs Kim|Kim2
+two tabs: after x on Kim -> RUNNING (want RUNNING), Kim2 tabs=1
+two tabs: after x on Kim2 -> QUIT (want QUIT)
+derived window without tab: tabs Kim
+derived window without tab: after x on Kim -> QUIT (want QUIT), Kim2 tabs=0
+TextEdit: x at 268 44 a.txt shown=True pinned=False -> QUIT finish dragging=false exact=true|close a.txt|closed a.txt, tab leaves group|quit TextEdit|
+Notes: x at 208 44 Notes_–_No_notes shown=True pinned=False -> QUIT finish dragging=false exact=true|close Notes – No notes|quit Notes|closed Notes – No notes, tab leaves group|
+Calendar: x at 279 44 Calendar shown=True pinned=False -> QUIT finish dragging=false exact=true|close Calendar|quit Calendar|closed Calendar, tab leaves group|
+Safari: x at 190 44 Untitled shown=True pinned=False -> QUIT finish dragging=false exact=true|close hello|closed hello, tab leaves group|quit Safari|
+Firefox: x at 190 44 hello shown=True pinned=False -> QUIT finish dragging=false exact=true|close hello|closed hello, tab leaves group|quit Firefox|
+Terminal: x at 230 44 runner_—_-bash_—_120×30 shown=True pinned=False -> QUIT finish dragging=false exact=true|close runner — -bash — 120×30|quit Terminal|closed runner — -bash — 120×30, tab leaves group|
+Microsoft Edge: x at 212 44 hello_-_Microsoft_Edge shown=True pinned=False -> QUIT mouseDown index=0 on=x|finish dragging=false exact=true|close hello - Microsoft Edge|quit Microsoft Edge|closed hello - Microsoft Edge, tab leaves group|
+Google Chrome: x at 212 44 hello_-_Google_Chrome shown=True pinned=False -> QUIT mouseDown index=0 on=x|finish dragging=false exact=true|close hello - Google Chrome|quit Google Chrome|closed hello - Google Chrome, tab leaves group|
