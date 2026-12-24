@@ -1,10 +1,8 @@
 #!/bin/bash
-# 要测标签上的鼠标操作时，把这个文件的内容放进 ci/job.sh（一直开着的测试机跑的是 ci/job.sh）
-# 现在做：测标签上的鼠标操作（×、–、右键菜单、拖标签合并），约 15 分钟，放到后台跑，跑完把结果推到 ci-clicks 分支；接着跑完整回归 ci/full.sh，结果推到 ci-full 分支
-cd "$(dirname "$0")/.."
-sha=$(git rev-parse --short HEAD)
-pkill -f ci/quit.sh; pkill -f ci/clicks; pkill -f ci/full.sh; pkill -f ci/test.sh; pkill -f ci/space.sh; sleep 1; pkill -f DummyWin; pkill -x WindowTabs   # 停掉上一次还没跑完的测试
-nohup bash -c "
-  pkill -x Tips; bash ci/dialogs.sh > /tmp/dialogs.txt 2>&1; pkill -x Tips
-  cd '$PWD' && rm -f shots/result.txt && bash ci/full.sh
-" > /dev/null 2>&1 &
+# 一直开着的测试机每次跑这个文件（ci/keep.sh 负责编译、开权限、开好桌面 2）
+# 现在做：标签上的鼠标操作（ci/clicks.sh）和完整回归（ci/full.sh）都已经通过，把这台机器上编好的 WindowTabs 换到 Releases 里（install.sh 装的就是它）
+cd "$(dirname "$0")/../build"
+codesign --verify --deep --strict WindowTabs.app && rm -f WindowTabs.zip && ditto -c -k --keepParent WindowTabs.app WindowTabs.zip \
+  && gh release upload latest WindowTabs.zip --clobber --repo Solomenn/mac-window-tabs \
+  && echo "release: uploaded, md5 $(md5 -q WindowTabs.app/Contents/MacOS/WindowTabs)" > ../shots/result.txt || echo "release: failed" > ../shots/result.txt
+# 发布的提交：fae47c5（固定成图标只固定一个窗口；⌘ 点标签改名；点 × 退出只看还有没有别的标签）
