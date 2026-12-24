@@ -5,10 +5,6 @@ cd "$(dirname "$0")/.."
 sha=$(git rev-parse --short HEAD)
 pkill -f ci/quit.sh; pkill -f ci/clicks; pkill -f ci/full.sh; pkill -f ci/test.sh; pkill -f ci/space.sh; sleep 1; pkill -f DummyWin; pkill -x WindowTabs   # 停掉上一次还没跑完的测试
 nohup bash -c "
-  bash ci/dialogs.sh > /tmp/dialogs.txt 2>&1
-  sed 's/; names; pinone; slide; slide pin; row; run; covered/; covered/' ci/clicks.sh > ci/clicks_covered.sh
-  bash ci/clicks_covered.sh > /tmp/clicks-trace.txt 2>&1
-  rm -rf /tmp/clicks; cp -R shots /tmp/clicks; rm -rf /tmp/clicks/.git; cp /tmp/dialogs.txt /tmp/clicks-trace.txt /tmp/clicks/
-  cd /tmp/clicks && git init -q -b ci-clicks && git add -A && git -c user.name='github-actions[bot]' -c user.email='github-actions[bot]@users.noreply.github.com' commit -qm 'clicks $sha' && git push -qf https://x-access-token:$GH_TOKEN@github.com/Solomenn/mac-window-tabs ci-clicks
+  pkill -x Tips; bash ci/dialogs.sh > /tmp/dialogs.txt 2>&1; pkill -x Tips
   cd '$PWD' && rm -f shots/result.txt && bash ci/full.sh
 " > /dev/null 2>&1 &
