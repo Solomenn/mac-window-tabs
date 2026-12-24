@@ -338,6 +338,35 @@ rare() {
   $B/Mouse ctrl 123 0 0; sleep 2.5; pkill -f DummyWin
 }
 
+# 衍生窗口（同一个软件的第二、第三个窗口）：只固定点的那一个；每个都能单独改名。用真实软件"文本编辑"和测试窗口各测一遍
+kids_of() {  # kids_of 主窗口 衍生窗口1 [衍生窗口2]
+  local m=$1 a=$2 b=$3
+  menu $m 固定成图标; check "$MODE kids of $m: pin the main window, only it is pinned" "$(pins)" "$m"
+  $B/Mouse cmdclick $(tab $a); sleep 0.8; type_in KidA; key 36
+  check "$MODE kids of $m: cmd-click renames a derived window only" "$(count KidA) $(count $a) $(count $m)" "1 0 1"
+  if [ -n "$b" ]; then menu $b 重命名标签; sleep 0.3; type_in KidB; key 36; check "$MODE kids of $m: right-click rename another one" "$(count KidB) $(count KidA) $(count $b)" "1 1 0"; fi
+  screencapture -x "$S/$MODE-kids-$m.png"
+  reopen; check "$MODE kids of $m: after WindowTabs restarts" "$(count KidA) $(pins)" "1 $m"
+  menu KidA 固定成图标; check "$MODE kids of $m: pin a derived window too" "$(pins)" "$(echo $m KidA | tr ' ' '\n' | LC_ALL=C sort | tr '\n' ' ' | sed 's/ $//')"
+  menu $m 取消固定; check "$MODE kids of $m: unpin the main window, the derived one stays pinned" "$(pins)" "KidA"
+  menu KidA 取消固定; menu KidA 恢复原名; check "$MODE kids of $m: original name is back" "$(count KidA) $(count $a) $(pins)" "0 1 none"
+}
+kids() {
+  fresh; pkill -f DummyWin; sleep 1.5; open_win Nu 300 436 700 243 green second; sleep 3
+  $B/WinCtl setframe Nu 300 57 700 275; $B/WinCtl setframe Nu2 210 400 400 280; sleep 1; front Nu
+  kids_of Nu Nu2
+  pkill -f DummyWin; for k in 1 2 3; do echo $k > /tmp/doc$k.txt; done; open -a TextEdit /tmp/doc1.txt; sleep 4; open -a TextEdit /tmp/doc2.txt; sleep 2.5; open -a TextEdit /tmp/doc3.txt; sleep 2.5
+  $B/WinCtl setframe doc1.txt 300 57 600 250; $B/WinCtl setframe doc2.txt 60 350 440 300; $B/WinCtl setframe doc3.txt 560 370 440 300; sleep 1.5
+  kids_of doc1.txt doc2.txt doc3.txt
+  # 衍生窗口在组里时
+  drag $(tab doc2.txt) $(tab doc1.txt); $B/Mouse cmdclick $(tab doc2.txt); sleep 0.8; type_in InGroup; key 36
+  check "$MODE kids: rename a derived window inside a group" "$(count InGroup) $(count doc2.txt)" "2 0"
+  # 固定着主窗口，再新开一个窗口
+  menu doc1.txt 固定成图标; echo 4 > /tmp/doc4.txt; open -a TextEdit /tmp/doc4.txt; sleep 3.5
+  check "$MODE kids: a window opened later is not pinned" "$(pins) $(count doc4.txt)" "doc1.txt 1"
+  pkill -9 -x TextEdit
+}
+
 # 固定成图标只管右键的那一个窗口：Nu 和 Nu2 是同一个程序的两个窗口
 pins() { python3 -c "import json;print(' '.join(sorted(t['title'] for g in json.load(open('$J'))['groups'] for t in g['tabs'] if t['pinned'])) or 'none')"; }
 pinone() {
@@ -384,7 +413,7 @@ lim 15 osascript -e 'tell application "System Events" to tell dock preferences t
 defaults write com.solomenn.windowtabs testNotch "452,572,38"
 defaults write com.solomenn.windowtabs testBandIgnoresMouse -bool true
 sleep 3
-MODE=band; if [ -n "$ONLY" ]; then eval "$ONLY"; else rare; jump; edge; ux; names; pinone; slide; slide pin; row; run; covered; fi
+MODE=band; if [ -n "$ONLY" ]; then eval "$ONLY"; else rare; kids; jump; edge; ux; names; pinone; slide; slide pin; row; run; covered; fi
 cp ~/Library/Logs/WindowTabs.log $S/band.log; rm -f ~/Library/Logs/WindowTabs.log
 # 3. 有刘海，但系统仍把菜单栏算在屏幕高度里：标签栏放在菜单栏上面一层（第 2 种里放在普通窗口那一层）
 lim 15 osascript -e 'tell application "System Events" to tell dock preferences to set autohide menu bar to false'
