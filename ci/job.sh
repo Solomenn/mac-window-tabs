@@ -1,19 +1,12 @@
 #!/bin/bash
 # 一直开着的测试机每次跑这个文件（ci/keep.sh 负责编译、开权限、开好桌面 2）
-# 现在做：给 WindowTabs 加了图标（程序本身没改）→ 装上，看系统显示的图标对不对、程序能不能正常打开 → 都对就换到 Releases 里
-cd "$(dirname "$0")/.."; S=$PWD/shots
-pkill -x WindowTabs; pkill -f DummyWin
-codesign --verify --deep --strict build/WindowTabs.app || { echo "bad signature" > $S/result.txt; exit 1; }
-( cd build && rm -f WindowTabs.zip && ditto -c -k --keepParent WindowTabs.app WindowTabs.zip )
-WT_ZIP=$PWD/build/WindowTabs.zip WT_NOOPEN=1 bash install.sh > $S/install.txt 2>&1
-cat > /tmp/icon.swift <<'W'
-import Cocoa
-let i = NSWorkspace.shared.icon(forFile: CommandLine.arguments[1]); i.size = NSSize(width: 256, height: 256)
-try! NSBitmapImageRep(data: i.tiffRepresentation!)!.representation(using: .png, properties: [:])!.write(to: URL(fileURLWithPath: CommandLine.arguments[2]))
-W
-swift /tmp/icon.swift /Applications/WindowTabs.app $S/icon-shown.png
-open build/WindowTabs.app; build/DummyWin Alpha 300 440 700 300 red > /dev/null 2>&1 & sleep 7
-n=$(python3 ci/state.py count Alpha); screencapture -x $S/run.png; pkill -f DummyWin
-echo "Alpha tabs: $n (want 1)" > $S/result.txt
-[ "$n" = 1 ] && [ -s build/WindowTabs.app/Contents/Resources/AppIcon.icns ] \
-  && gh release upload latest build/WindowTabs.zip --clobber --repo Solomenn/mac-window-tabs && echo "release: uploaded" >> $S/result.txt || echo "release: failed" >> $S/result.txt
+# 现在做：测标签上的鼠标操作（×、–、右键菜单、拖标签合并），约 15 分钟，放到后台跑，跑完把结果推到 ci-clicks 分支；接着跑完整回归 ci/full.sh，结果推到 ci-full 分支
+cd "$(dirname "$0")/.."
+sha=$(git rev-parse --short HEAD)
+pkill -f ci/clicks.sh; pkill -f ci/full.sh; pkill -f ci/test.sh; pkill -f ci/space.sh; sleep 1; pkill -f DummyWin; pkill -x WindowTabs   # 停掉上一次还没跑完的测试
+nohup bash -c "
+  bash ci/clicks.sh > /tmp/clicks-trace.txt 2>&1
+  rm -rf /tmp/clicks; cp -R shots /tmp/clicks; rm -rf /tmp/clicks/.git; cp /tmp/clicks-trace.txt /tmp/clicks/
+  cd /tmp/clicks && git init -q -b ci-clicks && git add -A && git -c user.name='github-actions[bot]' -c user.email='github-actions[bot]@users.noreply.github.com' commit -qm 'clicks $sha' && git push -qf https://x-access-token:$GH_TOKEN@github.com/Solomenn/mac-window-tabs ci-clicks
+  cd '$PWD' && rm -f shots/result.txt && bash ci/full.sh
+" > /dev/null 2>&1 &

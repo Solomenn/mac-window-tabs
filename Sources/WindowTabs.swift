@@ -192,8 +192,8 @@ struct TabItem: Equatable {
 
 @MainActor
 final class TabBarView: NSView {
-    var items: [TabItem] = [] { didSet { needsDisplay = true } }
-    var tabWidth: CGFloat = 160 { didSet { needsDisplay = true } }
+    var items: [TabItem] = [] { didSet { changed(oldValue.map { $0.id }) } }
+    var tabWidth: CGFloat = 160 { didSet { changed(nil) } }
     var onClick: ((CGWindowID) -> Void)?
     var onDrop: ((CGWindowID, NSPoint) -> Void)?
     var onDragMove: ((CGWindowID, NSPoint) -> Void)?
@@ -218,8 +218,135 @@ final class TabBarView: NSView {
     override func acceptsFirstMouse(for event: NSEvent?) -> Bool { true }
 
     // 标签栏横跨刘海时，前 gapAfter 个标签排在刘海左边，其余的跳过刘海（宽 gapWidth）排在右边
-    var gapAfter: Int? { didSet { needsDisplay = true } }
+    var gapAfter: Int? { didSet { changed(nil) } }
     var gapWidth: CGFloat = 0
+
+    // MARK: 拖着标签换位置、标签滑动
+
+    var onReorder: (([CGWindowID]) -> Void)?                  // 在这一排里换了位置：传入从左到右的新顺序
+    var overOther: ((CGWindowID, NSPoint) -> Bool)?           // 拖到屏幕上的点 p 时，是不是正在别的组的标签上
+    var rowMinX: CGFloat = 0, rowMaxX: CGFloat = 0            // 这个组的窗口左右两边在屏幕上的横坐标
+
+    private var inRow = false                                 // 正拖着的标签还留在这一排里（false：已经拉出去，变成跟着鼠标的半透明标签）
+    private var slotNow = 0                                   // 留在这一排里时，现在松手会排在第几个
+    private var shown: [CGWindowID: (x: CGFloat, w: CGFloat)] = [:]   // 每个标签现在画在哪、画多宽；滑动时一点点靠近该在的位置
+    private var slide: Timer?
+    private var slideAt = Date()
+    private var ghostOffset = NSPoint.zero                    // 半透明标签刚出现时离鼠标该在的位置差多少，很快缩到 0
+
+    // 按 list 的顺序从左排到右，每个标签该在哪、多宽
+    private func layout(_ list: [TabItem]) -> [CGWindowID: (x: CGFloat, w: CGFloat)] {
+        var r: [CGWindowID: (x: CGFloat, w: CGFloat)] = [:]
+        var x: CGFloat = 0
+        for (i, t) in list.enumerated() {
+            if i == gapAfter { x += gapWidth }
+            let w = t.pinned ? TabBarView.pinnedWidth : tabWidth
+            r[t.id] = (x, w)
+            x += w
+        }
+        return r
+    }
+
+    // 现在看上去的顺序：没在拖 → 就是 items；拖着的标签留在这一排里 → 它在第 slotNow 个；已经拉出去 → 没有它，后面的标签补上空位
+    //   只有一个标签时，拖的是整个窗口，它一直画在原处
+    private func order() -> [TabItem] {
+        guard dragging, items.count > 1, let id = downID, let t = items.first(where: { $0.id == id }) else { return items }
+        var list = items.filter { $0.id != id }
+        if inRow { list.insert(t, at: min(slotNow, list.count)) }
+        return list
+    }
+
+    // 拖着的标签左边在 x 时，离哪个位置最近，就排在哪个位置
+    private func nearestSlot(_ id: CGWindowID, _ x: CGFloat) -> Int {
+        guard let t = items.first(where: { $0.id == id }) else { return 0 }
+        let others = items.filter { $0.id != id }
+        var best = (0, CGFloat.infinity)
+        for k in 0...others.count {
+            var list = others
+            list.insert(t, at: k)
+            let d = abs((layout(list)[id]?.x ?? 0) - x)
+            if d < best.1 { best = (k, d) }
+        }
+        return best.0
+    }
+
+    // 鼠标在屏幕上的点 p 时，拖着的标签左边该在哪；拖过头时停在这一排的最边上
+    private func dragX(_ id: CGWindowID, _ p: NSPoint) -> CGFloat {
+        let w = items.first { $0.id == id }?.pinned == true ? TabBarView.pinnedWidth : tabWidth
+        return min(max(0, (local(p)?.x ?? 0) - grabX), max(0, bounds.width - w))
+    }
+
+    // 拖到屏幕上的点 p 时，标签算不算还留在这一排里：
+    //   这一排只有它一个，或者正在别的组的标签上 → 不算
+    //   现在留在这一排里 → 上下离开这一排超过 30 点，或者左右离开窗口超过 60 点，才算拉出去（手抖、拖过头都不会脱离组）
+    //   现在已经拉出去了 → 回到离这一排 12 点以内，才重新插进来（两个距离不一样，标签不会在边上来回跳）
+    private func staysInRow(_ id: CGWindowID, _ p: NSPoint, now: Bool) -> Bool {
+        guard items.count > 1, let f = window?.frame, !(overOther?(id, p) ?? false) else { return false }
+        let dy: CGFloat = now ? 30 : 12, dx: CGFloat = now ? 60 : 10
+        let l = min(rowMinX, f.minX), r = max(rowMaxX, f.maxX)
+        return p.y >= f.minY - dy && p.y <= f.maxY + dy && p.x >= l - dx && p.x <= r + dx
+    }
+
+    // 标签、宽度、刘海有变化后：
+    //   正拖着、正在滑动，或者标签的顺序、个数变了 → 滑到新位置
+    //   只是宽度变了（例如用户正在缩放窗口）→ 马上到新位置，紧跟着窗口
+    //   新来的标签直接出现在它的位置上
+    private func changed(_ oldIDs: [CGWindowID]?) {
+        let want = layout(order())
+        for (id, t) in want where shown[id] == nil { shown[id] = t }
+        shown = shown.filter { e in items.contains { $0.id == e.key } }
+        if dragging || slide != nil || oldIDs.map({ !$0.isEmpty && $0 != items.map { $0.id } }) ?? false {
+            startSlide()
+        } else {
+            for (id, t) in want { shown[id] = t }
+        }
+        needsDisplay = true
+    }
+
+    // 一次换掉标签、宽度和刘海；标签的顺序、个数变了时，宽度也一起慢慢变
+    func update(items new: [TabItem], tabWidth w: CGFloat, gapAfter g: Int?, gapWidth gw: CGFloat) {
+        if new.map({ $0.id }) != items.map({ $0.id }), !items.isEmpty { startSlide() }
+        if gapWidth != gw { gapWidth = gw }
+        if gapAfter != g { gapAfter = g }
+        if tabWidth != w { tabWidth = w }
+        if items != new { items = new }
+    }
+
+    private func startSlide() {
+        if slide != nil { return }
+        slideAt = Date()
+        let t = Timer(timeInterval: 1.0 / 120, target: self, selector: #selector(slideStep), userInfo: nil, repeats: true)
+        RunLoop.main.add(t, forMode: .common)
+        slide = t
+    }
+
+    // 每个标签往该在的位置靠近一点：离得远走得快、离得近走得慢，约 0.2 秒到位；系统设置里开了"减弱动态效果"时直接到位
+    //   用过去了多久来算走多远：WindowTabs 卡了一下时，标签不会变慢，只是少画几帧
+    @objc private func slideStep() {
+        let dt = min(0.1, Date().timeIntervalSince(slideAt))
+        slideAt = Date()
+        let k = NSWorkspace.shared.accessibilityDisplayShouldReduceMotion ? 1 : CGFloat(1 - exp(-dt * 20))
+        var moving = false
+        for (id, t) in layout(order()) {
+            if dragging, inRow, id == downID { continue }   // 拖着的标签由 track() 跟着鼠标走
+            guard var v = shown[id] else { shown[id] = t; continue }
+            v.x += (t.x - v.x) * k
+            v.w += (t.w - v.w) * k
+            if abs(t.x - v.x) < 0.4, abs(t.w - v.w) < 0.4 { v = t } else { moving = true }
+            shown[id] = v
+        }
+        needsDisplay = true
+        if !moving, !dragging {
+            slide?.invalidate()
+            slide = nil
+        }
+    }
+
+    // 第 i 个标签现在画在哪
+    private func shownRect(_ i: Int) -> NSRect {
+        guard let v = shown[items[i].id] else { return tabRect(i) }
+        return NSRect(x: v.x, y: 0, width: max(4, v.w - 2), height: bounds.height)
+    }
 
     // 固定成图标的标签宽多少；其他标签宽 tabWidth
     static let pinnedWidth: CGFloat = 36
@@ -248,10 +375,8 @@ final class TabBarView: NSView {
     }
 
     // 关闭按钮"×"在标签右端；当前标签一直显示，其他标签在鼠标停在上面时显示
-    func closeRect(_ i: Int) -> NSRect {
-        let r = tabRect(i)
-        return NSRect(x: r.maxX - 22, y: r.midY - 8, width: 16, height: 16)
-    }
+    func closeRect(_ i: Int) -> NSRect { closeRect(in: tabRect(i)) }
+    private func closeRect(in r: NSRect) -> NSRect { NSRect(x: r.maxX - 22, y: r.midY - 8, width: 16, height: 16) }
 
     // 隐藏键"–"在关闭按钮左边，和关闭按钮同时显示
     // 标签宽度不到 120 像素（一组里标签多、每个标签被挤窄）时不显示隐藏键：
@@ -279,7 +404,7 @@ final class TabBarView: NSView {
     }
 
     private func updateHover(_ p: NSPoint) {
-        let i = index(at: p)
+        let i = dragging ? nil : index(at: p)   // 拖着标签时，路过的标签不显示 × 和 –
         let onClose = i.map { closeRect($0).contains(p) } ?? false
         let onHide = i.map { showsHide($0) && hideRect($0).contains(p) } ?? false
         if i != hoverIndex || onClose != hoverClose || onHide != hoverHide {
@@ -313,8 +438,21 @@ final class TabBarView: NSView {
     }
 
     override func draw(_ dirtyRect: NSRect) {
-        for (i, item) in items.enumerated() {
-            let r = tabRect(i)
+        // 拖着的标签最后画，压在别的标签上面；它已经拉出去时不画
+        let held = dragging && items.count > 1 ? items.firstIndex { $0.id == downID } : nil
+        for i in items.indices.filter({ $0 != held }) + (inRow ? held.map { [$0] } ?? [] : []) {
+            let item = items[i]
+            let r = shownRect(i)
+            if i == held {
+                NSGraphicsContext.saveGraphicsState()
+                let sh = NSShadow()
+                sh.shadowColor = NSColor(white: 0, alpha: 0.45)
+                sh.shadowBlurRadius = 7
+                sh.set()
+                NSColor(white: 0.9, alpha: 1).setFill()
+                NSBezierPath(roundedRect: r, xRadius: 6, yRadius: 6).fill()
+                NSGraphicsContext.restoreGraphicsState()
+            }
             let path = NSBezierPath(roundedRect: r, xRadius: 6, yRadius: 6)
             let fill = item.active ? NSColor(white: 0.97, alpha: 1) : NSColor(white: 0.80, alpha: 1)
             fill.setFill()
@@ -352,7 +490,7 @@ final class TabBarView: NSView {
             (item.title as NSString).draw(in: textRect, withAttributes: attrs)
 
             if showsClose(i) {
-                let c = closeRect(i)
+                let c = closeRect(in: r)
                 if hoverIndex == i && hoverClose {
                     NSColor(white: 0, alpha: 0.14).setFill()
                     NSBezierPath(roundedRect: c, xRadius: 4, yRadius: 4).fill()
@@ -367,7 +505,7 @@ final class TabBarView: NSView {
                 x.stroke()
             }
             if showsHide(i) {
-                let h = hideRect(i)
+                let h = closeRect(in: r).offsetBy(dx: -18, dy: 0)
                 if hoverIndex == i && hoverHide {
                     NSColor(white: 0, alpha: 0.14).setFill()
                     NSBezierPath(roundedRect: h, xRadius: 4, yRadius: 4).fill()
@@ -386,9 +524,11 @@ final class TabBarView: NSView {
         (0..<items.count).first { tabRect($0).insetBy(dx: -1, dy: 0).contains(NSPoint(x: p.x, y: min(p.y, bounds.height - 1))) }
     }
 
-    // 按下标签后，每 0.02 秒看一次鼠标：
-    //   鼠标键还按着，且离按下的位置超过 4 像素 → 算拖动，半透明标签跟着鼠标走
-    //   鼠标键松开了 → 等系统发来的"松开"消息，它带着松手那一刻的位置；又查了 6 次还没来 → 用刚发现松开时鼠标的位置
+    // 按下标签后，每秒看 120 次鼠标：
+    //   鼠标键还按着，且离按下的位置超过 4 像素 → 算拖动：
+    //     还在这一排里 → 标签在这一排里跟着鼠标左右滑，别的标签滑开让出位置
+    //     拉出这一排了 → 变成半透明标签跟着鼠标走，这一排剩下的标签补上它的空位
+    //   鼠标键松开了 → 等系统发来的"松开"消息，它带着松手那一刻的位置；又查了 14 次还没来 → 用刚发现松开时鼠标的位置
     //     例：点完 × 马上把鼠标移走 → 不能用"现在鼠标在哪"来判断，要用松手那一刻的位置
     // 不只靠系统发来的"拖动""松开"消息，这些消息在有的 macOS 版本里发不到不在前台的程序
     private var tracker: Timer?
@@ -427,7 +567,7 @@ final class TabBarView: NSView {
     }
 
     // 点击没有直接送到标签栏（例如在刘海那一条里被菜单栏截走）时，WindowTabs 自己盯着鼠标，从这里进来：
-    //   左键按下 → 和直接按在标签上一样，之后的拖动、松开由 track() 每 0.02 秒查鼠标完成
+    //   左键按下 → 和直接按在标签上一样，之后的拖动、松开由 track() 每秒查 120 次鼠标完成
     //   右键 → 弹出右键菜单；中键 → 关闭这个标签
     //   左键松开 → 用松手那一刻的位置结束点击或拖动
     //   caught 为 true：这一下是 StripTap 拦下来的，系统和别的程序都没收到，所以"松开"也只会从 StripTap 来
@@ -456,6 +596,8 @@ final class TabBarView: NSView {
 
     private var grabX: CGFloat = 0              // 按下的地方离这个标签的左边多远；拖动时半透明标签和鼠标一直保持这个距离
 
+    private var grabY: CGFloat = 0              // 按下的地方离标签下边多远
+
     private var caught = false                  // 现在按着的这一下是 StripTap 拦下来的
 
     func press(atScreen p: NSPoint) {
@@ -469,13 +611,15 @@ final class TabBarView: NSView {
         downOnHide = !downOnClose && (i.map { showsHide($0) && pressRect(hideRect($0)).contains(q) } ?? false)
         downPoint = p
         grabX = i.map { q.x - tabRect($0).minX } ?? 0
+        grabY = q.y
         dragging = false
+        inRow = false
         released = nil
         log("mouseDown index=\(i.map(String.init) ?? "nil") on=\(downOnClose ? "x" : downOnHide ? "minus" : "tab")")
         tracker?.invalidate()
         tracker = nil
         if downID == nil { return }
-        let t = Timer(timeInterval: 0.02, target: self, selector: #selector(track), userInfo: nil, repeats: true)
+        let t = Timer(timeInterval: 1.0 / 120, target: self, selector: #selector(track), userInfo: nil, repeats: true)
         RunLoop.main.add(t, forMode: .common)
         tracker = t
     }
@@ -492,22 +636,53 @@ final class TabBarView: NSView {
             // 数次数、不数时间：WindowTabs 自己卡了一下时，"松开"的消息还在排队，两次检查之间它会先被处理
             let r = released ?? (NSEvent.mouseLocation, 0)
             released = (r.0, r.1 + 1)
-            if r.1 >= 6 { finish(at: r.0, exact: false) }
+            if r.1 >= 14 { finish(at: r.0, exact: false) }
             return
         }
         guard let item = items.first(where: { $0.id == id }) else { return }
         let now = NSEvent.mouseLocation
         if !dragging, !downOnClose, !downOnHide, hypot(now.x - downPoint.x, now.y - downPoint.y) > 4 {
             dragging = true
-            showGhost(item)
+            inRow = items.count > 1
+            slotNow = items.firstIndex { $0.id == id } ?? 0
+            hoverIndex = nil
+            startSlide()
         }
-        ghost?.setFrameOrigin(NSPoint(x: now.x - grabX, y: now.y - bounds.height / 2))
-        if dragging { onDragMove?(id, now) }
+        guard dragging else { return }
+        let stays = staysInRow(id, now, now: inRow)
+        if stays {
+            if !inRow {
+                inRow = true
+                ghost?.orderOut(nil)
+                ghost = nil
+                log("back in row")
+            }
+            let x = dragX(id, now)
+            slotNow = nearestSlot(id, x)
+            shown[id] = (x, shown[id]?.w ?? tabWidth)
+            needsDisplay = true
+        } else {
+            let to = NSPoint(x: now.x - grabX, y: now.y - grabY)
+            if ghost == nil {
+                // 从它现在画着的地方出发，很快追上鼠标
+                if inRow, let f = window?.frame, let v = shown[id] { ghostOffset = NSPoint(x: f.minX + v.x - to.x, y: f.minY - to.y) } else { ghostOffset = .zero }
+                if inRow { log("pulled out of row") }
+                inRow = false
+                showGhost(item)
+                ghostAt = Date()
+            }
+            let k = CGFloat(exp(-Date().timeIntervalSince(ghostAt) * 20))
+            ghost?.setFrameOrigin(NSPoint(x: to.x + ghostOffset.x * k, y: to.y + ghostOffset.y * k))
+        }
+        onDragMove?(id, now)
     }
+    private var ghostAt = Date.distantPast      // 半透明标签是什么时候出现的
 
     // 左键松开了，松手的位置是 p；exact 为 true 表示 p 是系统"松开"消息里带的、松手那一刻的位置
     //   按在 × 或 – 上 → 松手时还在这个按钮上才算；移出按钮再松开，什么也不做
-    //   拖动过，或者 p 离按下的位置超过 4 像素（拖得很快，track() 一次都没赶上）→ 算"放下"（交给 onDrop）
+    //   拖动过，或者 p 离按下的位置超过 4 像素（拖得很快，track() 一次都没赶上）→ 算"放下"：
+    //     松手时标签还在这一排里 → 排到离得最近的位置，滑进去（交给 onReorder）；顺序没变、又只挪了不到 12 像素 → 是手抖，算点击
+    //     已经拉出这一排 → 交给 onDrop
     //   否则 → 算"点击"（交给 onClick）
     private func finish(at p: NSPoint, exact: Bool) {
         tracker?.invalidate()
@@ -517,15 +692,29 @@ final class TabBarView: NSView {
         guard let id = downID else { return }
         let onClose = downOnClose, onHideButton = downOnHide
         let dropped = dragging || exact && !onClose && !onHideButton && hypot(p.x - downPoint.x, p.y - downPoint.y) > 4
+        // 趁 dragging、inRow 还没清掉，先算出松手时在不在这一排里、排在第几个
+        var newOrder: [TabItem]?
+        if dropped, staysInRow(id, p, now: dragging ? inRow : true), let t = items.first(where: { $0.id == id }) {
+            var list = items.filter { $0.id != id }
+            list.insert(t, at: min(nearestSlot(id, dragX(id, p)), list.count))
+            newOrder = list
+        }
         downID = nil
         dragging = false
+        inRow = false
         released = nil
+        startSlide()
         guard let i = items.firstIndex(where: { $0.id == id }) else { log("finish: tab is gone"); return }
         log("finish dragging=\(dropped) exact=\(exact)")
         if onClose || onHideButton {
             let r = pressRect(onClose ? closeRect(i) : hideRect(i)).insetBy(dx: -4, dy: -4)
             guard let q = local(p), r.contains(q) else { log("released outside the button"); return }
             if onClose { self.onClose?(id) } else { onHide?(id) }
+        } else if let list = newOrder {
+            onDragMove?(id, NSPoint(x: -9999, y: -9999))   // 收起可能还罩着的蓝色
+            if list.map({ $0.id }) == items.map({ $0.id }), hypot(p.x - downPoint.x, p.y - downPoint.y) < 12 { onClick?(id); return }
+            items = list
+            onReorder?(list.map { $0.id })
         } else if dropped {
             onDrop?(id, p)
         } else {
@@ -1219,6 +1408,15 @@ final class Controller: NSObject {
         g.panel.bar.onClick = { [weak self] id in self?.focus(id) }
         g.panel.bar.onDragMove = { [weak self] id, point in self?.hover(id, at: point) }
         g.panel.bar.onDrop = { [weak self] id, point in self?.drop(id, at: point) }
+        g.panel.bar.overOther = { [weak self] id, point in self.map { $0.target(for: id, at: toTopLeft(point)) != nil } ?? false }
+        g.panel.bar.onReorder = { [weak self, weak g] ids in
+            guard let self, let g else { return }
+            let rest = g.members.filter { !ids.contains($0) }   // 拖动时刚加进组、那排标签里还没有的窗口：排在最后
+            let new = ids.filter { g.members.contains($0) } + rest
+            if new != g.members { log("reorder \(new.map { self.title($0) })") }
+            g.members = new
+            self.tick()
+        }
         g.panel.bar.onClose = { [weak self] id in self?.closeTab(id) }
         // 点标签上的隐藏键"–"：隐藏这个窗口的程序（和 ⌘W、⌘H 一样），这个程序的标签从标签栏上消失，程序重新显示后回到原来的位置
         g.panel.bar.onHide = { [weak self] id in if let w = self?.wins[id] { hideApp(w.pid) } }
@@ -1550,16 +1748,14 @@ final class Controller: NSObject {
         let total = pins.reduce(0) { $0 + ($1 ? TabBarView.pinnedWidth : tabW) }
         let rect = CGRect(x: startX, y: y, width: total + gapWidth, height: tabHeight)
         g.barRect = rect
-        let bar0 = g.panel.bar
-        if bar0.gapWidth != gapWidth { bar0.gapWidth = gapWidth }
-        if bar0.gapAfter != gapAfter { bar0.gapAfter = gapAfter }
 
         let items = g.members.map { id in
             TabItem(id: id, title: title(id), icon: icon(id), active: id == front.id, pinned: isPinned(id))
         }
         let bar = g.panel.bar
-        if bar.tabWidth != tabW { bar.tabWidth = tabW }
-        if bar.items != items { bar.items = items }
+        bar.rowMinX = f.minX
+        bar.rowMaxX = f.maxX
+        bar.update(items: items, tabWidth: tabW, gapAfter: gapAfter, gapWidth: gapWidth)
         let r = toAppKit(rect)
         if g.panel.frame != r { g.panel.setFrame(r, display: true) }
 
@@ -1849,9 +2045,9 @@ final class Controller: NSObject {
     //   第 1 步：落点在某个组的标签栏上（四周放宽 8 像素）
     //   第 2 步：第 1 步没找到 → 落点在某个组的标签那一整排上，包括标签右边的空白
     //     例：组里 3 个标签都固定成图标，一共才 106 像素宽 → 在图标右边的空白处松手，也算放进这个组
-    //     自己这一排压在那个组前面，并且落点在自己这一排上 → 不算，这是在自己窗口头顶上拖
+    //     落点在自己这一排上，并且自己这一组有好几个标签，或者自己这一排压在那个组前面 → 不算，这是在自己窗口头顶上拖
     //   两步都一样：标签栏的这个地方被前面的窗口盖住了（用户看不见）→ 不算
-    //   落点在自己这排标签上，这排有好几个标签，并且压在那个组的标签栏上面 → 不算，这是在调整自己这排的顺序
+    //   落点在自己这排标签上，这排有好几个标签，并且这里没被那个组的标签压住 → 不算，这是在调整自己这排的顺序
     func target(for id: CGWindowID, at p: CGPoint) -> Group? {
         let src = groups.first { $0.members.contains(id) }
         let front = src?.active.flatMap { wins[$0] }   // 自己这一组最前面的窗口
@@ -1863,11 +2059,11 @@ final class Controller: NSObject {
                 if covered, g.panel.level != Controller.bandLevel { continue }
                 if onBar == nil || fw.z < onBar!.1 { onBar = (g, fw.z) }
             } else if !covered, tabRow(g, fw).insetBy(dx: 0, dy: -8).contains(p) {
-                if let src, let front, front.z < fw.z, tabRow(src, front).insetBy(dx: 0, dy: -8).contains(p) { continue }
+                if let src, let front, front.z < fw.z || src.members.count > 1, tabRow(src, front).insetBy(dx: 0, dy: -8).contains(p) { continue }
                 if onRow == nil || fw.z < onRow!.1 { onRow = (g, fw.z) }
             }
         }
-        if let b = onBar, let src, let front, src.members.count > 1, src.barRect.contains(p), front.z < b.1 { return nil }
+        if let b = onBar, let src, let front, src.members.count > 1, src.barRect.contains(p), front.z < b.1 || !b.0.barRect.contains(p) { return nil }
         return (onBar ?? onRow)?.0
     }
 

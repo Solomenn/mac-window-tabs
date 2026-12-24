@@ -144,24 +144,57 @@ row() {
   defaults delete com.solomenn.windowtabs pinnedApps
 }
 
+# 在一排里拖标签换位置：横着拖不脱离组，往下拉才脱离；$1 为 pin 时标签固定成图标
+ord() { python3 -c "import json;print(','.join(t['title'] for g in json.load(open('$J'))['groups'] if any(t['title']=='$1' for t in g['tabs']) for t in g['tabs']))"; }
+path() { local a=("$@"); local n=${#a[@]}; $B/Mouse down ${a[0]} ${a[1]}; for ((i=2;i<n;i+=2)); do $B/Mouse move ${a[i]} ${a[i+1]}; sleep 0.12; done; }
+slide() {
+  local P="$MODE slide ${1:-wide}"
+  [ "${1:-}" = pin ] && defaults write com.solomenn.windowtabs pinnedApps -array "$PWD/$B/DummyWin"
+  fresh
+  drag $(tab Sigma) $(tab Beta)
+  check "$P: three tabs" "$(ord Sigma)" "Alpha,Beta,Sigma"
+  read AX AY < <(tab Alpha); read BX BY < <(tab Beta); read SX SY < <(tab Sigma)
+  # 第一个标签往右拖过头、上下晃 20 点，松手时停在标签右边的空白处
+  path $AX $AY $((AX + 20)) $AY $BX $((AY + 20)) $BX $((AY + 20))
+  for i in 1 2 3; do screencapture -x "$S/$MODE-slide-${1:-wide}-$i.png"; sleep 0.05; done
+  path_end=$((SX + 30)); $B/Mouse move $SX $((AY + 18)); sleep 0.1; $B/Mouse move $path_end $((AY + 20)); sleep 0.4
+  $B/Mouse up $path_end $((AY + 20)); sleep 1.2
+  check "$P: drag first tab past the end" "$(ord Alpha)" "Beta,Sigma,Alpha"
+  # 很快地拖回最前面
+  $B/Mouse fastdrag $(tab Alpha) $(tab Beta); sleep 1.2
+  check "$P: fast drag back to front" "$(ord Alpha)" "Alpha,Beta,Sigma"
+  # 往下拉出去，再拖回来：还在组里
+  path $AX $AY $AX $((AY + 60)) $BX $((AY + 90)); sleep 0.3; screencapture -x "$S/$MODE-slide-${1:-wide}-out.png"
+  $B/Mouse move $SX $((AY + 40)); sleep 0.1; $B/Mouse move $SX $((AY + 5)); sleep 0.3; $B/Mouse up $SX $((AY + 5)); sleep 1.2
+  check "$P: pull out and back in" "$(ord Alpha)" "Beta,Sigma,Alpha"
+  # 手抖 6 点：算点击
+  read BX BY < <(tab Beta)
+  $B/Mouse down $BX $BY; $B/Mouse move $((BX + 4)) $((BY + 1)); $B/Mouse move $((BX + 6)) $((BY + 2)); $B/Mouse up $((BX + 6)) $((BY + 2)); sleep 1.2
+  check "$P: shaky click switches to Beta" "$($B/WinCtl front x) $(ord Beta)" "Beta Beta,Sigma,Alpha"
+  # 往下拉出 60 点以上松手：脱离组
+  drag $(tab Sigma) 200 $((AY + 400))
+  check "$P: pull down detaches" "$(grp Sigma) $(grp Alpha)" "Sigma Alpha,Beta"
+  [ "${1:-}" = pin ] && defaults delete com.solomenn.windowtabs pinnedApps
+}
+
 pkill -x WindowTabs; pkill -f DummyWin
 $B/WinCtl closeall com.apple.finder
 defaults write com.solomenn.windowtabs autoJoin -bool false
 defaults delete com.solomenn.windowtabs testNotch 2>/dev/null; defaults delete com.solomenn.windowtabs testBandIgnoresMouse 2>/dev/null
 # 1. 菜单栏一直显示，标签在菜单栏下面
-MODE=plain; row; run; covered
+MODE=plain; slide; slide pin; row; run; covered
 cp ~/Library/Logs/WindowTabs.log $S/plain.log; rm -f ~/Library/Logs/WindowTabs.log
 # 2. 和用户的 Mac 一样：菜单栏自动隐藏、有刘海、标签在刘海那一条里，点击被菜单栏截走
 lim 15 osascript -e 'tell application "System Events" to tell dock preferences to set autohide menu bar to true'
 defaults write com.solomenn.windowtabs testNotch "452,572,38"
 defaults write com.solomenn.windowtabs testBandIgnoresMouse -bool true
 sleep 3
-MODE=band; row; run; covered
+MODE=band; slide; slide pin; row; run; covered
 cp ~/Library/Logs/WindowTabs.log $S/band.log; rm -f ~/Library/Logs/WindowTabs.log
 # 3. 有刘海，但系统仍把菜单栏算在屏幕高度里：标签栏放在菜单栏上面一层（第 2 种里放在普通窗口那一层）
 lim 15 osascript -e 'tell application "System Events" to tell dock preferences to set autohide menu bar to false'
 sleep 4
-MODE=above; row; run; covered
+MODE=above; slide; slide pin; row; run; covered
 cp ~/Library/Logs/WindowTabs.log $S/above.log
 defaults delete com.solomenn.windowtabs testNotch; defaults delete com.solomenn.windowtabs testBandIgnoresMouse; defaults delete com.solomenn.windowtabs autoJoin
 lim 15 osascript -e 'tell application "System Events" to tell dock preferences to set autohide menu bar to false'
