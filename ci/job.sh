@@ -4,3 +4,4 @@
 cd "$(dirname "$0")/.."
 pkill -f ci/clicks; pkill -f ci/full.sh; sleep 1; pkill -f DummyWin; pkill -x WindowTabs; pkill -x Tips
 ONLY="top" bash ci/clicks.sh
+# 2

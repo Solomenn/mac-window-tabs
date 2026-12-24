@@ -382,7 +382,7 @@ let app = NSApplication.shared; app.setActivationPolicy(.accessory)
 let s = NSScreen.main!.frame, big = kind == "through"
 let r = big ? s : NSRect(x: 192, y: s.maxY - 190, width: 640, height: 190)
 let w = NSPanel(contentRect: r, styleMask: [.borderless, .nonactivatingPanel], backing: .buffered, defer: false)
-w.isOpaque = false; w.backgroundColor = .clear; w.ignoresMouseEvents = big
+w.isOpaque = false; w.backgroundColor = .clear; if big { w.ignoresMouseEvents = true }   // 不能写成 = false：明写过以后，透明的地方也会接住点击
 w.level = big ? .screenSaver : .mainMenu + 3; w.contentView = V(frame: NSRect(origin: .zero, size: r.size)); w.setFrameOrigin(r.origin); w.orderFrontRegardless()
 app.run()
 S
