@@ -325,7 +325,11 @@ final class TabBarView: NSView {
 
     // 点了标签 id：点到的标签马上亮起大半，剩下的一点再慢慢变；不能等动画，窗口的程序正忙时动画会晚一点才动
     func lightUp(_ id: CGWindowID) {
-        for t in items { looks[t.id]?.active = t.id == id ? max(0.75, looks[t.id]?.active ?? 0) : min(0.25, looks[t.id]?.active ?? 0) }
+        for t in items {
+            guard var v = looks[t.id] else { continue }
+            v.active = t.id == id ? max(0.75, v.active) : min(0.25, v.active)
+            looks[t.id] = v
+        }
         startSlide()
     }
 
