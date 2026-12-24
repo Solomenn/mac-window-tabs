@@ -301,6 +301,43 @@ edge() {  # 用真实软件"文本编辑"：测试窗口 DummyWin 没有菜单�
   pkill -x TextEdit; pkill -f "DummyWin Low"
 }
 
+# 重开 WindowTabs 后组还在、卡住的程序不跳出来、双击 × 只关一个、对话框没有标签、标签很多时都在屏幕里
+reopen() { pkill -x WindowTabs; sleep 1; open $B/WindowTabs.app; sleep 3.5; }
+rare() {
+  fresh; pkill -f "DummyWin Sigma"; sleep 1; open_win Gam 60 60 500 250 green; drag $(tab Gam) $(tab Alpha)
+  local r=$(row_of Alpha)
+  $B/WinCtl minimize Beta; sleep 1.5; $B/WinCtl hide Gam; sleep 1.5; reopen
+  check "$MODE restart: only Alpha is on screen" "$(row_of Alpha)" "Alpha"
+  $B/WinCtl restore Beta; sleep 2; $B/WinCtl unhide Gam; sleep 2.5
+  check "$MODE restart: the minimized and the hidden one are back in the group" "$(row_of Alpha)" "$r"
+  # 卡住的程序：点它的标签，再点别的标签，它缓过来以后不跳出来；再点它的标签，照样能用
+  front Alpha; local p=$(pgrep -f "DummyWin Beta "); kill -STOP $p; $B/Mouse click $(tab Beta); sleep 1; $B/Mouse click $(tab Gam); sleep 1.5; kill -CONT $p; sleep 2.5
+  check "$MODE stuck app: Gam stays in front after Beta wakes up" "$(sees)" "Gam"
+  $B/Mouse click $(tab Beta); sleep 1.5; check "$MODE stuck app: clicking Beta again works" "$(sees)" "Beta"
+  # 双击 ×
+  pkill -f DummyWin; sleep 1.5; open_win Alpha 300 440 700 300 red; open_win Beta 60 60 500 250 blue; drag $(tab Beta) $(tab Alpha)
+  local f=$(row_of Alpha); f=${f%%,*}; front $f; read X Y < <(btn $f 16); $B/Mouse clicks $X $Y $X $Y 250; sleep 3
+  check "$MODE double click x closes one tab only" "$(python3 -c "import json;print(sum(len(g['tabs']) for g in json.load(open('$J'))['groups']))")" "1"
+  read X Y < <(btn $(python3 -c "import json;print(json.load(open('$J'))['groups'][0]['tabs'][0]['title'])") 16); $B/Mouse click $X $Y; sleep 2
+  check "$MODE the next x click works as usual" "$(python3 -c "import json;print(sum(len(g['tabs']) for g in json.load(open('$J'))['groups']))")" "0"
+  # 打开文件的对话框
+  pkill -f DummyWin; echo hi > /tmp/dlg.txt; open -a TextEdit /tmp/dlg.txt; sleep 5; $B/Mouse cmd 31 0 0; sleep 3; screencapture -x $S/$MODE-open-dialog.png
+  check "$MODE open dialog has no tab" "$(count Open) $(count dlg.txt)" "0 1"
+  $B/Mouse key 53 0 0; sleep 1; pkill -9 -x TextEdit; sleep 1
+  # 14 个标签
+  open_win T1 300 440 500 300 blue; open_win T2 60 60 400 250 blue; drag $(tab T2) $(tab T1)
+  defaults write com.solomenn.windowtabs autoJoin -bool true; sleep 1; for i in 3 4 5 6 7 8 9 10 11 12 13 14; do open_win T$i 60 60 400 250 blue; done; defaults write com.solomenn.windowtabs autoJoin -bool false
+  $B/Mouse hover 60 650; sleep 1; screencapture -x $S/$MODE-many.png
+  check "$MODE 14 tabs all on screen" "$(python3 -c "import json;g=[g for g in json.load(open('$J'))['groups'] if len(g['tabs'])>2][0];print(len(g['tabs']),sum(t['x']+t['w']<=1024 for t in g['tabs']))")" "14 14"
+  $B/Mouse click $(tab T1); sleep 1.2; check "$MODE 14 tabs: the first is reachable" "$(sees)" "T1"; $B/Mouse click $(tab T13); sleep 1.2; check "$MODE 14 tabs: the 13th is reachable" "$(sees)" "T13"
+  $B/Mouse hover $(tab T9); sleep 1; screencapture -x $S/$MODE-many-name.png
+  # 整组在桌面 2 上
+  pkill -f DummyWin; sleep 2; $B/Mouse ctrl 124 0 0; sleep 3; open_win Alpha 300 440 700 300 red; open_win Beta 60 60 500 250 blue; drag $(tab Beta) $(tab Alpha); r=$(row_of Alpha)
+  $B/Mouse ctrl 123 0 0; sleep 3; reopen; $B/Mouse ctrl 124 0 0; sleep 3.5; screencapture -x $S/$MODE-desktop2.png
+  check "$MODE restart: the group on desktop 2 is still a group" "$(row_of Alpha)" "$r"
+  $B/Mouse ctrl 123 0 0; sleep 2.5; pkill -f DummyWin
+}
+
 # 固定成图标只管右键的那一个窗口：Nu 和 Nu2 是同一个程序的两个窗口
 pins() { python3 -c "import json;print(' '.join(sorted(t['title'] for g in json.load(open('$J'))['groups'] for t in g['tabs'] if t['pinned'])) or 'none')"; }
 pinone() {
@@ -347,7 +384,7 @@ lim 15 osascript -e 'tell application "System Events" to tell dock preferences t
 defaults write com.solomenn.windowtabs testNotch "452,572,38"
 defaults write com.solomenn.windowtabs testBandIgnoresMouse -bool true
 sleep 3
-MODE=band; if [ -n "$ONLY" ]; then eval "$ONLY"; else jump; edge; ux; names; pinone; slide; slide pin; row; run; covered; fi
+MODE=band; if [ -n "$ONLY" ]; then eval "$ONLY"; else rare; jump; edge; ux; names; pinone; slide; slide pin; row; run; covered; fi
 cp ~/Library/Logs/WindowTabs.log $S/band.log; rm -f ~/Library/Logs/WindowTabs.log
 # 3. 有刘海，但系统仍把菜单栏算在屏幕高度里：标签栏放在菜单栏上面一层（第 2 种里放在普通窗口那一层）
 lim 15 osascript -e 'tell application "System Events" to tell dock preferences to set autohide menu bar to false'
