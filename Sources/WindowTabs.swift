@@ -206,6 +206,9 @@ final class TabBarView: NSView {
     private var released: (NSPoint, Int)?       // track() 发现左键已经松开：那一刻鼠标在哪、之后又查了几次；还按着时是 nil
     private var downOnClose = false             // 按下的位置在关闭按钮上
     private var downOnHide = false              // 按下的位置在隐藏键上
+    private var downCmd = false                 // 按下时按着 ⌘
+    var onRename: ((CGWindowID) -> Void)?       // 按住 ⌘ 点标签：给这个标签改名
+    var onPress: (() -> Void)?                  // 鼠标左键按在标签栏上
     private var downPoint = NSPoint.zero
     private var dragging = false
     private var ghost: NSPanel?
@@ -533,7 +536,7 @@ final class TabBarView: NSView {
     // 不只靠系统发来的"拖动""松开"消息，这些消息在有的 macOS 版本里发不到不在前台的程序
     private var tracker: Timer?
 
-    override func mouseDown(with event: NSEvent) { press(atScreen: screenPoint(event)) }
+    override func mouseDown(with event: NSEvent) { press(atScreen: screenPoint(event), cmd: event.modifierFlags.contains(.command)) }
 
     // 鼠标消息 event 发生那一刻，鼠标在屏幕上的位置（AppKit，左下角为原点）
     private func screenPoint(_ event: NSEvent) -> NSPoint {
@@ -571,8 +574,8 @@ final class TabBarView: NSView {
     //   右键 → 弹出右键菜单；中键 → 关闭这个标签
     //   左键松开 → 用松手那一刻的位置结束点击或拖动
     //   caught 为 true：这一下是 StripTap 拦下来的，系统和别的程序都没收到，所以"松开"也只会从 StripTap 来
-    func externalLeftDown(atScreen p: NSPoint, caught: Bool = false) {
-        press(atScreen: p)
+    func externalLeftDown(atScreen p: NSPoint, cmd: Bool, caught: Bool = false) {
+        press(atScreen: p, cmd: cmd)
         self.caught = caught
     }
     func externalLeftUp(atScreen p: NSPoint) { finish(at: p, exact: true) }
@@ -600,15 +603,18 @@ final class TabBarView: NSView {
 
     private var caught = false                  // 现在按着的这一下是 StripTap 拦下来的
 
-    func press(atScreen p: NSPoint) {
+    func press(atScreen p: NSPoint, cmd: Bool = false) {
+        onPress?()
         guard let q = local(p) else { return }
         caught = false
         ghost?.orderOut(nil)
         ghost = nil
         let i = index(at: q)
         downID = i.map { items[$0].id }
-        downOnClose = i.map { showsClose($0) && pressRect(closeRect($0)).contains(q) } ?? false
-        downOnHide = !downOnClose && (i.map { showsHide($0) && pressRect(hideRect($0)).contains(q) } ?? false)
+        downCmd = cmd
+        // 按着 ⌘ 时，点在 × 和 – 上也算点标签（改名），不会误关、误藏
+        downOnClose = !cmd && (i.map { showsClose($0) && pressRect(closeRect($0)).contains(q) } ?? false)
+        downOnHide = !cmd && !downOnClose && (i.map { showsHide($0) && pressRect(hideRect($0)).contains(q) } ?? false)
         downPoint = p
         grabX = i.map { q.x - tabRect($0).minX } ?? 0
         grabY = q.y
@@ -712,14 +718,28 @@ final class TabBarView: NSView {
             if onClose { self.onClose?(id) } else { onHide?(id) }
         } else if let list = newOrder {
             onDragMove?(id, NSPoint(x: -9999, y: -9999))   // 收起可能还罩着的蓝色
-            if list.map({ $0.id }) == items.map({ $0.id }), hypot(p.x - downPoint.x, p.y - downPoint.y) < 12 { onClick?(id); return }
+            if list.map({ $0.id }) == items.map({ $0.id }), hypot(p.x - downPoint.x, p.y - downPoint.y) < 12 { clicked(id); return }
             items = list
             onReorder?(list.map { $0.id })
         } else if dropped {
             onDrop?(id, p)
         } else {
-            onClick?(id)
+            clicked(id)
         }
+    }
+
+    // 点了标签：按着 ⌘ → 改名；没按 → 切到这个窗口
+    private func clicked(_ id: CGWindowID) { downCmd ? onRename?(id) : onClick?(id) }
+
+    // 改名用的输入框摆在哪（屏幕上的位置，左下角为原点）：盖在标签上，至少 160 像素宽
+    //   标签比 160 窄 → 向右加宽；右边会碰到刘海 → 改成向左加宽
+    func nameRect(_ id: CGWindowID) -> NSRect? {
+        guard let w = window, let i = items.firstIndex(where: { $0.id == id }) else { return nil }
+        var r = w.convertToScreen(convert(tabRect(i), to: nil))
+        r.size.width = max(160, r.width)
+        if let k = gapAfter, i < k { r.origin.x = min(r.minX, w.frame.minX + base(k) - r.width) }
+        if let s = w.screen { r.origin.x = max(s.frame.minX, min(r.minX, s.frame.maxX - r.width)) }
+        return r
     }
 
     // 拖动时跟着鼠标走的半透明标签
@@ -975,14 +995,16 @@ final class StripTap: @unchecked Sendable {
     private let lock = NSLock()
     private var tabs: [(window: Int, rects: [CGRect])] = []   // 屏幕最顶上每个标签栏的窗口编号、它的每个标签在哪（左上角为原点）；fastTick() 每秒更新 60 次
     private var menuOpen = false                              // WindowTabs 自己有菜单打开着
+    private var nameBox: CGRect?                              // 改名用的输入框在哪（左上角为原点）；没在改名时是 nil。点在它上面不拦
     private var port: CFMachPort?
     private var caught: Set<Int64> = []                       // 哪几个鼠标键按下时被拦下来了（0 左键、1 右键、2 中键），松开时也要拦
     private var asRight = false                               // 按住 ⌃ 点左键，当成右键
-    // 拦下一次按下或松开后，在主线程上调用：什么键（0 左键、1 右键、2 中键）、按下还是松开、哪个标签栏的窗口编号（松开时是 nil）、位置（左上角为原点）
-    var handler: (@MainActor (Int64, Bool, Int?, CGPoint) -> Void)?
+    // 拦下一次按下或松开后，在主线程上调用：什么键（0 左键、1 右键、2 中键）、按下还是松开、哪个标签栏的窗口编号（松开时是 nil）、位置（左上角为原点）、是不是按着 ⌘
+    var handler: (@MainActor (Int64, Bool, Int?, CGPoint, Bool) -> Void)?
 
     func setTabs(_ t: [(window: Int, rects: [CGRect])]) { lock.lock(); tabs = t; lock.unlock() }
     func setMenuOpen(_ on: Bool) { lock.lock(); menuOpen = on; lock.unlock() }
+    func setNameBox(_ r: CGRect?) { lock.lock(); nameBox = r; lock.unlock() }
 
     // 点 q（左上角为原点）上看得见的、最上面的标签栏的窗口编号；numbers 是标签正好在点 q 上的那几个标签栏
     //   从前到后看点 q 上的每个窗口：先碰到标签栏 → 就是它；先碰到别的程序的普通窗口（第 0 到 3 层）或展开的菜单（第 101 层）→ 标签被盖住了，返回 nil
@@ -1049,12 +1071,12 @@ final class StripTap: @unchecked Sendable {
             caught.remove(button)
             guard button <= 2 else { return pass }
             lock.lock()
-            let hit = menuOpen ? [] : tabs.filter { $0.rects.contains { $0.contains(q) } }.map { $0.window }
+            let hit = menuOpen || nameBox?.contains(q) == true ? [] : tabs.filter { $0.rects.contains { $0.contains(q) } }.map { $0.window }
             lock.unlock()
             guard let w = StripTap.topmost(at: q, among: hit), !StripTap.otherMenuOpen() else { return pass }
             caught.insert(button)
             if button == 0 { asRight = event.flags.contains(.maskControl) }
-            send(button == 0 && asRight ? 1 : button, true, w, q)
+            send(button == 0 && asRight ? 1 : button, true, w, q, cmd: event.flags.contains(.maskCommand))
             return nil
         case .leftMouseDragged:
             if caught.contains(0) { event.type = .mouseMoved }
@@ -1068,8 +1090,8 @@ final class StripTap: @unchecked Sendable {
         }
     }
 
-    private func send(_ button: Int64, _ down: Bool, _ window: Int?, _ q: CGPoint) {
-        DispatchQueue.main.async { MainActor.assumeIsolated { self.handler?(button, down, window, q) } }
+    private func send(_ button: Int64, _ down: Bool, _ window: Int?, _ q: CGPoint, cmd: Bool = false) {
+        DispatchQueue.main.async { MainActor.assumeIsolated { self.handler?(button, down, window, q, cmd) } }
     }
 }
 
@@ -1086,7 +1108,18 @@ final class Controller: NSObject {
     var roomSetAt: [CGWindowID: Date] = [:]  // 每个窗口最近一次被往下挪的时间
     var roomHeld: Set<CGWindowID> = []       // 被往下挪之后，tick() 看到过窗口真的停在了挪到的位置上
     var snapTries: [CGWindowID: Int] = [:]   // 每个窗口被往上挪到贴着刘海那一条下沿过几次
-    var customNames: [CGWindowID: String] = [:]   // 用户在右键菜单里给标签改的名字
+    // 用户给标签改的名字：只改这一个窗口的标签。退出 WindowTabs 后还在；窗口关了就忘掉
+    var customNames: [CGWindowID: String] = {
+        var r: [CGWindowID: String] = [:]
+        for (id, n) in UserDefaults.standard.dictionary(forKey: "tabNames") as? [String: String] ?? [:] { if let k = UInt32(id) { r[k] = n } }
+        return r
+    }() {
+        didSet {
+            if customNames == oldValue { return }
+            UserDefaults.standard.set(Dictionary(uniqueKeysWithValues: customNames.map { (String($0.key), $0.value) }), forKey: "tabNames")
+        }
+    }
+    var nameBox: NameBox?                         // 正在改名时的输入框
     var lastState = ""
     let myPid = getpid()
     let tabHeight: CGFloat = 26
@@ -1285,6 +1318,7 @@ final class Controller: NSObject {
         customNames = customNames.filter { alive.contains($0.key) }
         fullScreen = fullScreen.filter { alive.contains($0.key) }
         updatePins(alive: alive)
+        if let b = nameBox, !groups.contains(where: { $0.members.contains(b.id) }) { b.finish(save: false) }   // 正在改名的窗口关了
 
         // 组里的窗口上次 tick() 还看得到、这次看不到了，并且是被最小化了（点了黄色按钮），或者它的程序被隐藏了（⌘H、点程序坞图标隐藏）？
         //   是 → 从组里拿出来，标签从标签栏上消失；记下它原来在哪一组、排第几个
@@ -1410,6 +1444,8 @@ final class Controller: NSObject {
         let g = Group(members)
         g.frame = members.first.flatMap { wins[$0]?.frame }
         g.panel.bar.onClick = { [weak self] id in self?.focus(id) }
+        g.panel.bar.onRename = { [weak self] id in self?.renameInPlace(id) }
+        g.panel.bar.onPress = { [weak self] in self?.nameBox?.finish(save: true) }
         g.panel.bar.onDragMove = { [weak self] id, point in self?.hover(id, at: point) }
         g.panel.bar.onDrop = { [weak self] id, point in self?.drop(id, at: point) }
         g.panel.bar.overOther = { [weak self] id, point in self.map { $0.target(for: id, at: toTopLeft(point)) != nil } ?? false }
@@ -1906,7 +1942,12 @@ final class Controller: NSObject {
         if let name = customNames[id] { return name }
         if let cached = titles[id], Date().timeIntervalSince(cached.1) < 1 || wins[id] == nil || ax.isSlow(wins[id]!.pid) { return cached.0 }
         var t = ""
-        if let w = wins[id], let e = ax.element(w) { t = ax.timed(w.pid) { axString(e, kAXTitleAttribute) } ?? "" }
+        if let w = wins[id] {
+            let now = ax.element(w).flatMap { e in ax.timed(w.pid) { axString(e, kAXTitleAttribute) } }
+            // 这次没读到（例如窗口正在消失）→ 接着用上次读到的，不换成程序名
+            if now == nil, let cached = titles[id] { titles[id] = (cached.0, Date()); return cached.0 }
+            t = now ?? ""
+        }
         if t.isEmpty, let w = wins[id] { t = NSRunningApplication(processIdentifier: w.pid)?.localizedName ?? "窗口" }
         titles[id] = (t, Date())
         return t
@@ -2017,7 +2058,7 @@ final class Controller: NSObject {
 
     // 开始拦按在屏幕最顶上标签上的点击；拦下来的每一下交给那个标签栏
     func startStripTap() {
-        stripTap.handler = { [weak self] button, down, window, q in
+        stripTap.handler = { [weak self] button, down, window, q, cmd in
             guard let self else { return }
             let p = NSPoint(x: q.x, y: primaryHeight() - q.y)
             if !down {
@@ -2027,7 +2068,7 @@ final class Controller: NSObject {
             guard let g = self.groups.first(where: { $0.panel.windowNumber == window }) else { return }
             log("strip tap button=\(button) at \(q)")
             switch button {
-            case 0: g.panel.bar.externalLeftDown(atScreen: p, caught: true)
+            case 0: g.panel.bar.externalLeftDown(atScreen: p, cmd: cmd, caught: true)
             case 1: g.panel.bar.externalRightDown(atScreen: p)
             default: g.panel.bar.externalMiddleDown(atScreen: p)
             }
@@ -2242,9 +2283,12 @@ final class Controller: NSObject {
             let type = event.type
             let button = event.buttonNumber
             let clicks = event.clickCount
+            let cmd = event.modifierFlags.contains(.command)
             let p = event.locationInWindow   // 发给别的程序的消息没有窗口，这里就是按下或松开那一刻在屏幕上的位置
             Task { @MainActor in
                 guard let self else { return }
+                // 正在改名，点了别的地方 → 用新名字。正在用输入法拼字时不算：点的可能是候选字
+                if type != .leftMouseUp, let b = self.nameBox, !b.composing { b.finish(save: true) }
                 if type == .leftMouseDown || type == .leftMouseUp { self.lastMouseActivity = Date() }
                 if type == .leftMouseDown {
                     let q = toTopLeft(p)
@@ -2260,7 +2304,7 @@ final class Controller: NSObject {
                 if type != .leftMouseUp, let g = self.stripBar(at: p) {
                     log("tab bar click taken over by WindowTabs type=\(type.rawValue)")
                     switch type {
-                    case .leftMouseDown: g.panel.bar.externalLeftDown(atScreen: p)
+                    case .leftMouseDown: g.panel.bar.externalLeftDown(atScreen: p, cmd: cmd)
                     case .rightMouseDown: g.panel.bar.externalRightDown(atScreen: p)
                     default: if button == 2 { g.panel.bar.externalMiddleDown(atScreen: p) }
                     }
@@ -2279,10 +2323,12 @@ final class Controller: NSObject {
             MainActor.assumeIsolated {
                 guard let self else { return event }
                 let p = NSEvent.mouseLocation
+                if let b = self.nameBox, event.window === b { return event }   // 点在改名的输入框里
                 guard let g = self.stripBar(at: p), event.window !== g.panel else { return event }
+                let cmd = event.modifierFlags.contains(.command)
                 log("tab bar click taken over from WindowTabs's own window type=\(event.type.rawValue)")
                 switch event.type {
-                case .leftMouseDown: g.panel.bar.externalLeftDown(atScreen: p)
+                case .leftMouseDown: g.panel.bar.externalLeftDown(atScreen: p, cmd: cmd)
                 case .rightMouseDown: g.panel.bar.externalRightDown(atScreen: p)
                 default: if event.buttonNumber == 2 { g.panel.bar.externalMiddleDown(atScreen: p) }
                 }
@@ -2664,6 +2710,7 @@ final class Controller: NSObject {
 
     // 右键标签弹出的菜单
     func menu(for id: CGWindowID) -> NSMenu? {
+        nameBox?.finish(save: true)
         guard let g = groups.first(where: { $0.members.contains(id) }), let i = g.members.firstIndex(of: id) else { return nil }
         let menu = NSMenu()
         menu.autoenablesItems = false
@@ -2683,6 +2730,26 @@ final class Controller: NSObject {
         menu.addItem(.separator())
         menu.addItem(ActionItem.make("从组里拆出来", enabled: g.members.count > 1) { [weak self] in self?.detach(id) })
         return menu
+    }
+
+    // 按住 ⌘ 点标签：标签变成输入框，现在的名字全选着，直接打字就是新名字
+    func renameInPlace(_ id: CGWindowID) {
+        nameBox?.finish(save: true)
+        guard let g = groups.first(where: { $0.members.contains(id) }), let r = g.panel.bar.nameRect(id) else { return }
+        let old = title(id)
+        log("rename in place \(old)")
+        nameBox = NameBox(id, name: old, frame: r) { [weak self] text in
+            guard let self else { return }
+            self.nameBox = nil
+            self.stripTap.setNameBox(nil)
+            guard let text else { return }
+            let name = text.trimmingCharacters(in: .whitespaces)
+            if name == old { return }   // 没改：窗口自己的标题以后变了，标签照样跟着变
+            self.customNames[id] = name.isEmpty ? nil : name
+            log("rename -> \(name)")
+            self.tick()
+        }
+        stripTap.setNameBox(CGRect(x: r.minX, y: primaryHeight() - r.maxY, width: r.width, height: r.height))
     }
 
     func rename(_ id: CGWindowID) {
@@ -2922,6 +2989,90 @@ enum Main {
 }
 
 // 拖动时跟着鼠标走的半透明标签：系统默认会把窗口挡在菜单栏下面，拖到屏幕最顶上时标签就对不准鼠标；原样保留程序给的位置
+// 改名用的输入框：盖在标签上的一个小窗口，能接收打字，但不会把 WindowTabs 叫到最前面，正在用的程序还在最前面
+//   回车 → 用新名字；esc → 不改；点别的地方 → 用新名字；清空再回车 → 恢复原名
+final class NameBox: NSPanel, NSTextFieldDelegate {
+    let id: CGWindowID                          // 给哪个窗口的标签改名
+    let field = NSTextField()
+    private var done: ((String?) -> Void)?      // 结束时调用一次：传入新名字；不改时传入 nil
+
+    init(_ id: CGWindowID, name: String, frame: NSRect, done: @escaping (String?) -> Void) {
+        self.id = id
+        self.done = done
+        super.init(contentRect: frame, styleMask: [.borderless, .nonactivatingPanel], backing: .buffered, defer: false)
+        isOpaque = false
+        backgroundColor = .clear
+        hasShadow = true
+        isReleasedWhenClosed = false
+        hidesOnDeactivate = false
+        level = NSWindow.Level(rawValue: Controller.bandLevel.rawValue + 1)
+        appearance = NSAppearance(named: .aqua)    // 标签一直是浅色的，输入框也一样
+        let back = NSView(frame: NSRect(origin: .zero, size: frame.size))
+        back.wantsLayer = true
+        back.layer?.backgroundColor = NSColor.white.cgColor
+        back.layer?.cornerRadius = 6
+        back.layer?.borderWidth = 2
+        back.layer?.borderColor = NSColor.controlAccentColor.cgColor
+        field.frame = NSRect(x: 6, y: (frame.height - 16) / 2, width: frame.width - 12, height: 16)
+        field.font = .systemFont(ofSize: 12)
+        field.isBordered = false
+        field.drawsBackground = false
+        field.focusRingType = .none
+        field.usesSingleLineMode = true
+        field.cell?.isScrollable = true
+        field.stringValue = name
+        field.delegate = self
+        back.addSubview(field)
+        contentView = back
+        makeKeyAndOrderFront(nil)
+        field.selectText(nil)
+    }
+
+    override var canBecomeKey: Bool { true }
+    override func constrainFrameRect(_ frameRect: NSRect, to screen: NSScreen?) -> NSRect { frameRect }
+
+    // 正在用输入法拼字，还没选字
+    var composing: Bool { (field.currentEditor() as? NSTextView)?.hasMarkedText() ?? false }
+
+    func finish(save: Bool) {
+        guard let d = done else { return }
+        done = nil
+        let name = field.stringValue
+        orderOut(nil)
+        d(save ? name : nil)
+    }
+
+    func control(_ control: NSControl, textView: NSTextView, doCommandBy command: Selector) -> Bool {
+        switch command {
+        case #selector(NSResponder.insertNewline(_:)): finish(save: true)
+        case #selector(NSResponder.cancelOperation(_:)): finish(save: false)
+        default: return false
+        }
+        return true
+    }
+
+    override func resignKey() {
+        super.resignKey()
+        finish(save: true)
+    }
+
+    // WindowTabs 没有"编辑"菜单，⌘A ⌘C ⌘V ⌘X ⌘Z 要自己接
+    override func performKeyEquivalent(with event: NSEvent) -> Bool {
+        guard event.modifierFlags.intersection([.command, .option, .control, .shift]) == .command, let t = field.currentEditor() else {
+            return super.performKeyEquivalent(with: event)
+        }
+        switch event.charactersIgnoringModifiers {
+        case "a": t.selectAll(nil)
+        case "c": t.copy(nil)
+        case "v": t.paste(nil)
+        case "x": t.cut(nil)
+        case "z": t.undoManager?.undo()
+        default: return super.performKeyEquivalent(with: event)
+        }
+        return true
+    }
+}
+
 final class GhostPanel: NSPanel {
     override func constrainFrameRect(_ frameRect: NSRect, to screen: NSScreen?) -> NSRect { frameRect }
 }

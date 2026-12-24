@@ -27,7 +27,7 @@ menu() {  # menu 标签 菜单项：右键点标签，再点菜单里的这一�
 open_win() { $B/DummyWin "$@" > /dev/null 2>&1 & sleep 2.5; }
 fresh() {  # 关掉上次的窗口，重新打开 WindowTabs；开 Alpha、Beta（合成一组），再开 Sigma 盖在上面
   pkill -f DummyWin; pkill -x WindowTabs; sleep 1.5
-  defaults delete com.solomenn.windowtabs savedGroups 2>/dev/null; defaults delete com.solomenn.windowtabs pinnedWindows 2>/dev/null
+  defaults delete com.solomenn.windowtabs savedGroups 2>/dev/null; defaults delete com.solomenn.windowtabs pinnedWindows 2>/dev/null; defaults delete com.solomenn.windowtabs tabNames 2>/dev/null
   open $B/WindowTabs.app; sleep 3
   open_win Alpha 300 440 700 300 red; open_win Beta 300 60 700 250 blue
   $B/Mouse hover 60 500
@@ -177,6 +177,40 @@ slide() {
   if [ "${1:-}" = pin ]; then defaults delete com.solomenn.windowtabs pinnedApps; defaults delete com.solomenn.windowtabs testPinAll; fi
 }
 
+# 按住 ⌘ 点标签改名
+type_in() { lim 20 osascript -e "tell application \"System Events\" to keystroke \"$1\"" > /dev/null 2>&1; sleep 0.3; }
+key() { $B/Mouse key $1 0 0; sleep 1.5; }     # 36 回车，53 esc，51 删除
+names() {
+  fresh
+  front Beta
+  local f0=$($B/WinCtl front x)
+  # 改后面那个标签的名字：不切换窗口
+  $B/Mouse cmdclick $(tab Alpha); sleep 0.8; screencapture -x $S/$MODE-name-box.png; type_in One; screencapture -x $S/$MODE-name-typed.png; key 36
+  check "$MODE name: cmd-click Alpha, type, return" "$(count One) $(count Alpha) $(count Beta)" "2 0 2"
+  check "$MODE name: front window unchanged" "$($B/WinCtl front x)" "$f0"
+  $B/Mouse cmdclick $(tab One); sleep 0.8; type_in Nope; key 53
+  check "$MODE name: esc keeps the name" "$(count One) $(count Nope)" "2 0"
+  # 点在 × 上也只是改名；点别的地方算完成
+  $B/Mouse cmdclick $(btn Beta 16); sleep 0.8; type_in Two; $B/Mouse click 60 650; sleep 1.5
+  check "$MODE name: cmd-click on x of Beta, click elsewhere" "$(count Two) $(alive Beta)" "2 yes"
+  # 点在输入框里：不结束，接着打字
+  front Beta
+  $B/Mouse cmdclick $(tab Two); sleep 0.8; $B/Mouse click $(tab Two); sleep 0.5; $B/Mouse cmd 0 0 0; sleep 0.3; type_in Three; key 36
+  check "$MODE name: click inside the box, select all, type" "$(count Three) $(count Two)" "2 0"
+  # 改着一个名字时点另一个标签：名字改好，并切到那个标签
+  $B/Mouse cmdclick $(tab Three); sleep 0.8; type_in Four; $B/Mouse click $(tab One); sleep 1.5
+  check "$MODE name: click another tab while typing" "$(count Four) $($B/WinCtl front x)" "2 Alpha"
+  pkill -x WindowTabs; sleep 1; open $B/WindowTabs.app; sleep 3.5
+  check "$MODE name: after WindowTabs restarts" "$(count One) $(count Four)" "2 2"
+  # 清空 → 恢复原名
+  $B/Mouse cmdclick $(tab Four); sleep 0.8; $B/Mouse key 51 0 0; sleep 0.2; key 36
+  check "$MODE name: empty restores Beta" "$(count Beta) $(count Four)" "2 0"
+  # 按着 ⌘ 之后，普通点击照样切换
+  $B/Mouse click $(tab Beta); sleep 1.2
+  check "$MODE name: plain click still switches" "$($B/WinCtl front x)" "Beta"
+  defaults delete com.solomenn.windowtabs tabNames 2>/dev/null
+}
+
 # 固定成图标只管右键的那一个窗口：Nu 和 Nu2 是同一个程序的两个窗口
 pins() { python3 -c "import json;print(' '.join(sorted(t['title'] for g in json.load(open('$J'))['groups'] for t in g['tabs'] if t['pinned'])) or 'none')"; }
 pinone() {
@@ -215,19 +249,19 @@ $B/WinCtl closeall com.apple.finder
 defaults write com.solomenn.windowtabs autoJoin -bool false
 defaults delete com.solomenn.windowtabs testNotch 2>/dev/null; defaults delete com.solomenn.windowtabs testBandIgnoresMouse 2>/dev/null
 # 1. 菜单栏一直显示，标签在菜单栏下面
-MODE=plain; pinone; slide; slide pin; row; run; covered
+MODE=plain; names; pinone; slide; slide pin; row; run; covered
 cp ~/Library/Logs/WindowTabs.log $S/plain.log; rm -f ~/Library/Logs/WindowTabs.log
 # 2. 和用户的 Mac 一样：菜单栏自动隐藏、有刘海、标签在刘海那一条里，点击被菜单栏截走
 lim 15 osascript -e 'tell application "System Events" to tell dock preferences to set autohide menu bar to true'
 defaults write com.solomenn.windowtabs testNotch "452,572,38"
 defaults write com.solomenn.windowtabs testBandIgnoresMouse -bool true
 sleep 3
-MODE=band; pinone; slide; slide pin; row; run; covered
+MODE=band; names; pinone; slide; slide pin; row; run; covered
 cp ~/Library/Logs/WindowTabs.log $S/band.log; rm -f ~/Library/Logs/WindowTabs.log
 # 3. 有刘海，但系统仍把菜单栏算在屏幕高度里：标签栏放在菜单栏上面一层（第 2 种里放在普通窗口那一层）
 lim 15 osascript -e 'tell application "System Events" to tell dock preferences to set autohide menu bar to false'
 sleep 4
-MODE=above; pinone; slide; slide pin; row; run; covered
+MODE=above; names; pinone; slide; slide pin; row; run; covered
 cp ~/Library/Logs/WindowTabs.log $S/above.log
 defaults delete com.solomenn.windowtabs testNotch; defaults delete com.solomenn.windowtabs testBandIgnoresMouse; defaults delete com.solomenn.windowtabs autoJoin
 lim 15 osascript -e 'tell application "System Events" to tell dock preferences to set autohide menu bar to false'
