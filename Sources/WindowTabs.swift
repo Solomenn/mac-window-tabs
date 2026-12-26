@@ -199,7 +199,10 @@ struct TabItem: Equatable {
     let title: String
     let icon: NSImage?
     let active: Bool
-    var pinned = false          // 固定成图标：标签只有 TabBarView.pinnedWidth 宽，只显示图标
+    var fixed: CGFloat? = nil   // 固定成图标的标签想要多宽；普通标签是 nil
+                                //   没改过名 → TabBarView.pinnedWidth，只显示图标
+                                //   改过名 → 放得下图标和新名字那么宽
+    var pinned: Bool { fixed != nil }
 }
 
 @MainActor
@@ -255,11 +258,11 @@ final class TabBarView: NSView {
     // 别的组的标签正拖在这一排上：要插到第几个标签前面（等于标签个数时是最后）；没有时是 nil。那里空出一块地方，旁边的标签滑开
     //   空位和其他标签的宽度都按"拖来的标签已经放进来"算（见 Controller 里的 placeRow），所以松手时标签不用再挪
     private(set) var hole: Int?
-    private(set) var holePinned = false          // 拖来的标签是不是固定成图标的（空位只要 36 宽）
-    func openHole(_ k: Int?, pinned: Bool = false) -> Bool {
+    private(set) var holeFixed: CGFloat?         // 拖来的标签固定成图标时，它想要多宽；普通标签是 nil
+    func openHole(_ k: Int?, fixed: CGFloat? = nil) -> Bool {
         if hole == k { return false }
         hole = k
-        holePinned = pinned
+        holeFixed = fixed
         recolorOnly = false
         startSlide()
         return true
@@ -280,18 +283,18 @@ final class TabBarView: NSView {
         var r: [CGWindowID: (x: CGFloat, w: CGFloat)] = [:]
         var free: (x: CGFloat, w: CGFloat)?
         var x: CGFloat = 0, n = 0
-        func add(_ pinned: Bool) -> (x: CGFloat, w: CGFloat) {
+        func add(_ fixed: CGFloat?) -> (x: CGFloat, w: CGFloat) {
             if n == gapAfter { x += gapWidth }
             n += 1
-            let w = pinned ? TabBarView.pinnedWidth : tabWidth
+            let w = TabBarView.width(fixed, tabWidth)
             defer { x += w }
             return (x, w)
         }
         for (i, t) in list.enumerated() {
-            if i == hole { free = add(holePinned) }
-            r[t.id] = add(t.pinned)
+            if i == hole { free = add(holeFixed) }
+            r[t.id] = add(t.fixed)
         }
-        if let k = hole, k >= list.count { free = add(holePinned) }
+        if let k = hole, k >= list.count { free = add(holeFixed) }
         return (r, free)
     }
 
@@ -320,7 +323,7 @@ final class TabBarView: NSView {
 
     // 鼠标在屏幕上的点 p 时，拖着的标签左边该在哪；拖过头时停在这一排的最边上
     private func dragX(_ id: CGWindowID, _ p: NSPoint) -> CGFloat {
-        let w = items.first { $0.id == id }?.pinned == true ? TabBarView.pinnedWidth : tabWidth
+        let w = TabBarView.width(items.first { $0.id == id }?.fixed, tabWidth)
         let end = layout(items).values.map { $0.x + $0.w }.max() ?? bounds.width
         return min(max(0, (local(p)?.x ?? 0) - grabX), max(0, end - w))
     }
@@ -482,11 +485,15 @@ final class TabBarView: NSView {
 
     // 标签宽度不到 46 像素时，放不下名字：只画图标，和固定成图标的标签一样，鼠标停上去显示名字，关它用右键菜单或中键
     static let iconOnlyBelow: CGFloat = 46
-    func iconOnly(_ i: Int) -> Bool { i < items.count && (items[i].pinned || tabWidth < TabBarView.iconOnlyBelow) }
+    func iconOnly(_ i: Int) -> Bool { i < items.count && iconOnly(items[i]) }
+    private func iconOnly(_ t: TabItem) -> Bool { TabBarView.width(t.fixed, tabWidth) < TabBarView.iconOnlyBelow }
 
-    // 固定成图标的标签宽多少；其他标签宽 tabWidth
+    // 固定成图标、没改过名的标签宽多少
     static let pinnedWidth: CGFloat = 36
-    func width(_ i: Int) -> CGFloat { i < items.count && items[i].pinned ? TabBarView.pinnedWidth : tabWidth }
+    // 一个标签宽多少：fixed 是 nil（普通标签）→ tabWidth；固定成图标的 → fixed，但不比普通标签宽，最窄 pinnedWidth
+    //   例：固定着、改名叫"工作"的标签想要 64 宽，普通标签宽 150 → 宽 64；标签太多、普通标签只剩 40 宽 → 它也宽 40，只显示图标
+    static func width(_ fixed: CGFloat?, _ tabWidth: CGFloat) -> CGFloat { fixed.map { min($0, max(pinnedWidth, tabWidth)) } ?? tabWidth }
+    func width(_ i: Int) -> CGFloat { i < items.count ? TabBarView.width(items[i].fixed, tabWidth) : tabWidth }
 
     // 前 i 个标签加起来多宽（不算刘海）
     //   例：tabWidth 150，第 1 个标签固定成图标 → base(0) = 0，base(1) = 36，base(2) = 186
@@ -523,7 +530,7 @@ final class TabBarView: NSView {
     // 标签宽度不到 120 像素时，当前标签也要鼠标停上去才显示 ×：一直显示会盖住名字
     //   例：一组 8 个标签、每个 60 像素宽 → 当前标签显示名字；鼠标停上去，名字右边出现 ×
     // 固定成图标的标签不显示 × 和 –（太窄，按钮会盖住图标）；要关它用中键或右键菜单
-    func showsClose(_ i: Int) -> Bool { i < items.count && !iconOnly(i) && (items[i].active && tabWidth >= 120 || hoverIndex == i) }
+    func showsClose(_ i: Int) -> Bool { i < items.count && !items[i].pinned && !iconOnly(i) && (items[i].active && tabWidth >= 120 || hoverIndex == i) }
 
     override func updateTrackingAreas() {
         super.updateTrackingAreas()
@@ -681,7 +688,7 @@ final class TabBarView: NSView {
         // 正在收拢的标签先画，压在别的标签下面
         for t in leaving {
             tab(t.item, NSRect(x: t.x, y: 0, width: max(1, t.w - 2), height: bounds.height), t.look,
-                iconOnly: t.item.pinned || tabWidth < TabBarView.iconOnlyBelow, hide: tabWidth >= 120, held: false, over: 0)
+                iconOnly: iconOnly(t.item), hide: tabWidth >= 120, held: false, over: 0)
         }
         // 拖着的标签最后画，压在别的标签上面；它已经拉出去时不画
         let held = dragging && items.count > 1 ? items.firstIndex { $0.id == downID } : nil
@@ -1055,7 +1062,7 @@ final class TabBarView: NSView {
 
     // 拖动时跟着鼠标走的半透明标签
     private func showGhost(_ item: TabItem) {
-        let w = item.pinned ? TabBarView.pinnedWidth : tabWidth
+        let w = TabBarView.width(item.fixed, tabWidth)
         let panel = GhostPanel(contentRect: NSRect(x: 0, y: 0, width: w, height: bounds.height),
                                styleMask: [.borderless, .nonactivatingPanel], backing: .buffered, defer: false)
         panel.isOpaque = false
@@ -1066,7 +1073,7 @@ final class TabBarView: NSView {
         panel.alphaValue = 0.85
         let view = TabBarView(frame: NSRect(x: 0, y: 0, width: w, height: bounds.height))
         view.tabWidth = tabWidth
-        view.items = [TabItem(id: item.id, title: item.title, icon: item.icon, active: true, pinned: item.pinned)]
+        view.items = [TabItem(id: item.id, title: item.title, icon: item.icon, active: true, fixed: item.fixed)]
         panel.contentView = view
         TabBarView.fadeIn(panel, to: 0.85)
         ghost = panel
@@ -2167,18 +2174,18 @@ final class Controller: NSObject {
             return
         }
 
-        var pins = g.members.map { isPinned($0) }
+        var pins = g.members.map { fixedWidth($0) }
         // 别的组的标签正拖在这一排上 → 按它已经放进来算宽度；已经放进来了 → 不重复算
-        if let k = g.panel.bar.hole, g.members == g.panel.bar.items.map({ $0.id }) { pins.insert(g.panel.bar.holePinned, at: min(k, pins.count)) }
+        if let k = g.panel.bar.hole, g.members == g.panel.bar.items.map({ $0.id }) { pins.insert(g.panel.bar.holeFixed, at: min(k, pins.count)) }
         let y = f.minY - tabHeight
         let (startX, tabW, gapAfter, gapWidth) = placeRow(pins: pins, from: f.minX + 6, to: f.maxX - 6, y: y, band: band,
             screenRight: (NSScreen.screens.first { $0.frame.contains(NSPoint(x: f.midX, y: primaryHeight() - f.midY)) }?.frame.maxX).map { $0 - 4 } ?? f.maxX - 6)
-        let total = pins.reduce(0) { $0 + ($1 ? TabBarView.pinnedWidth : tabW) }
+        let total = pins.reduce(0) { $0 + TabBarView.width($1, tabW) }
         let rect = CGRect(x: startX, y: y, width: total + gapWidth, height: tabHeight)
         g.barRect = rect
 
         let items = g.members.map { id in
-            TabItem(id: id, title: title(id), icon: icon(id), active: id == front.id, pinned: isPinned(id))
+            TabItem(id: id, title: title(id), icon: icon(id), active: id == front.id, fixed: fixedWidth(id))
         }
         let bar = g.panel.bar
         bar.rowMinX = f.minX
@@ -2218,21 +2225,20 @@ final class Controller: NSObject {
         }
     }
 
-    // 一排标签从 from 排到 to（pins 里每个标签一项：true 表示这个标签固定成图标）：
-    //   固定成图标的标签每个宽 TabBarView.pinnedWidth；其余标签平分剩下的宽度（最宽 maxTab，放不下时缩到只剩图标）
+    // 一排标签从 from 排到 to（pins 里每个标签一项：普通标签是 nil，固定成图标的是它想要的宽度）：
+    //   固定成图标的标签要多宽给多宽（没改过名的 36，改过名的放得下名字），但不比普通标签宽；其余标签平分剩下的宽度（最宽 maxTab，放不下时缩到只剩图标）
     //   碰到刘海时左右两段分开排，左边能放几个就放几个，其余放右边，右边放不下就把标签改窄 1 再试
     //   例：从 300 排到 1000，刘海 x 从 452 到 572，3 个标签 → 标签宽 146，第 1 个在 306 到 452，第 2、3 个在 572 到 864
     //   例：从 0 排到 600，4 个标签，第 1 个固定成图标 → 它宽 36，其余 3 个各宽 188
-    func placeRow(pins: [Bool], from: CGFloat, to: CGFloat, y: CGFloat, band: NotchBand?, screenRight: CGFloat = .infinity, maxTab: CGFloat = 200)
+    func placeRow(pins: [CGFloat?], from: CGFloat, to: CGFloat, y: CGFloat, band: NotchBand?, screenRight: CGFloat = .infinity, maxTab: CGFloat = 200)
         -> (CGFloat, CGFloat, Int?, CGFloat) {
-        let pw = TabBarView.pinnedWidth
         let count = pins.count
-        let pinned = CGFloat(pins.filter { $0 }.count)
+        let pinned = CGFloat(pins.filter { $0 != nil }.count)
         let others = max(1, CGFloat(count) - pinned)
         // 每个标签宽 w、右边最多到 end 时怎么排；放得下返回 true
         func row(_ w: CGFloat, _ end: CGFloat) -> (fits: Bool, startX: CGFloat, gapAfter: Int?, gapWidth: CGFloat) {
             // 前 k 个标签加起来多宽
-            func sum(_ k: Int) -> CGFloat { (0..<k).reduce(0) { $0 + (pins[$1] ? pw : w) } }
+            func sum(_ k: Int) -> CGFloat { (0..<k).reduce(0) { $0 + TabBarView.width(pins[$1], w) } }
             guard let b = band, y < b.bottom, from < b.notchMaxX, end > b.notchMinX else { return (from + sum(count) <= end, from, nil, 0) }
             // 刘海左边能整个放下前几个标签，其余的放刘海右边
             let leftW = max(0, b.notchMinX - from)
@@ -2246,7 +2252,7 @@ final class Controller: NSObject {
         //   先试着放在窗口的宽度里，最窄到 36（只剩图标，和固定成图标的标签一样宽）
         //   还放不下 → 允许伸到窗口右边外面、屏幕右边以内，最窄到 20
         //   例：窗口 500 宽、14 个标签 → 每个只剩图标，都在屏幕里
-        let room = max(80, to - from) - pinned * pw
+        let room = max(80, to - from) - pinned * TabBarView.pinnedWidth
         var w = floor(min(maxTab, max(36, room / others)))
         while w > 36, !row(w, max(to, from + 80)).fits { w -= 1 }
         let end = max(to, screenRight)
@@ -2398,7 +2404,7 @@ final class Controller: NSObject {
         guard let g = groups.first(where: { $0.members.contains(id) }), let w = wins[id] else { return }
         log("click \(title(id))")
         // 先让点到的标签亮起来，马上画到屏幕上，再去换窗口：窗口的程序正忙时，换窗口要等它回应
-        g.panel.bar.items = g.panel.bar.items.map { TabItem(id: $0.id, title: $0.title, icon: $0.icon, active: $0.id == id, pinned: $0.pinned) }
+        g.panel.bar.items = g.panel.bar.items.map { TabItem(id: $0.id, title: $0.title, icon: $0.icon, active: $0.id == id, fixed: $0.fixed) }
         g.panel.bar.lightUp(id)
         g.panel.displayIfNeeded()
         CATransaction.flush()
@@ -2566,7 +2572,7 @@ final class Controller: NSObject {
         }
         // 这一排里给拖来的标签空出地方：松手就插在那里
         closeHoles(except: g)
-        if g.panel.bar.openHole(g.panel.bar.holeIndex(atScreen: point), pinned: isPinned(id)) { tick() }
+        if g.panel.bar.openHole(g.panel.bar.holeIndex(atScreen: point), fixed: fixedWidth(id)) { tick() }
         // 蓝色淡入；从一个窗口移到另一个窗口时，蓝色滑过去
         let r = toAppKit(fw.frame.union(g.barRect))
         if highlightAt == r { return }
@@ -2977,7 +2983,7 @@ final class Controller: NSObject {
     }
 
     // 固定成图标：只固定右键选的那一个窗口，同一个程序的别的窗口（例如它弹出来的看图窗口、新开的窗口）照样是普通标签
-    //   标签只显示图标、宽 TabBarView.pinnedWidth，不显示 × 和 –，在组里的位置不变
+    //   标签只显示图标、宽 TabBarView.pinnedWidth；用户给它改过名 → 显示图标和新名字。都不显示 × 和 –，在组里的位置不变
     //   记两样东西，退出 WindowTabs 后都还在：
     //     pinnedWins：哪些窗口固定了（窗口编号 → 它的程序）。窗口还在，就一直固定着
     //     pinnedApps：哪些程序有窗口被固定过（bundle 编号；没有编号的程序用可执行文件的路径）
@@ -3007,6 +3013,17 @@ final class Controller: NSObject {
         }
     }
     var pinSeen: [CGWindowID: String] = [:]     // 见过的窗口和它的程序；窗口没了就去掉
+
+    // 固定成图标的标签想要多宽；没固定时返回 nil
+    //   用户给它改过名？
+    //     是 → 图标左边 28、名字的宽度、右边 10，最窄 48，最宽 200（更长的名字末尾用省略号）
+    //     否 → 只放图标，36
+    func fixedWidth(_ id: CGWindowID) -> CGFloat? {
+        guard isPinned(id) else { return nil }
+        guard let name = customNames[id] else { return TabBarView.pinnedWidth }
+        let text = (name as NSString).size(withAttributes: [.font: NSFont.systemFont(ofSize: 12, weight: .semibold)]).width
+        return min(200, max(48, ceil(text) + 39))
+    }
 
     func isPinned(_ id: CGWindowID) -> Bool {
         // 测试用：defaults write com.solomenn.windowtabs testPinAll -bool true，pinnedApps 里的程序的每个窗口都固定
@@ -3354,7 +3371,7 @@ final class Controller: NSObject {
                     "shown": wins[id] != nil,
                     "win": [Double(wf.minX), Double(wf.minY), Double(wf.width), Double(wf.height)],
                     "x": Double(g.barRect.minX + bar.tabX(i)), "y": Double(g.barRect.minY),
-                    "w": Double(isPinned(id) ? TabBarView.pinnedWidth : tw), "h": Double(g.barRect.height),
+                    "w": Double(TabBarView.width(fixedWidth(id), tw)), "h": Double(g.barRect.height),
                     "pinned": isPinned(id),
                 ])
             }

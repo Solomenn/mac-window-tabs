@@ -209,7 +209,18 @@ names() {
   # 固定成图标的标签改名：输入框里也有图标
   menu One 固定成图标; $B/Mouse cmdclick $(tab One); sleep 0.8; screencapture -x $S/$MODE-name-pinned.png; type_in Uno; key 36
   check "$MODE name: rename a pinned tab" "$(count Uno) $(count One)" "2 0"
-  menu Uno 取消固定
+  wid() { python3 -c "import json;[print(int(t['w'])) for g in json.load(open('$J'))['groups'] for t in g['tabs'] if t['title']=='$1']" | head -1; }
+  $B/Mouse hover 60 650; sleep 0.8; screencapture -x $S/$MODE-name-pinned-done.png
+  check "$MODE name: a renamed pinned tab is as wide as icon + name" "$(python3 -c "print(48 <= $(wid Uno) < 90)")" True
+  $B/Mouse click $(tab Beta); sleep 1.2; $B/Mouse click $(tab Uno); sleep 1.2
+  check "$MODE name: clicking it switches to it" "$($B/WinCtl front x)" "Alpha"
+  $B/Mouse cmdclick $(tab Uno); sleep 0.8; type_in "Avery long name that never ends and ends and ends"; key 36; $B/Mouse hover 60 650; sleep 0.8; screencapture -x $S/$MODE-name-pinned-long.png
+  check "$MODE name: long name stops at 200" "$(python3 -c "import json;print(max(int(t['w']) for g in json.load(open('$J'))['groups'] for t in g['tabs'] if t['pinned']) <= 200)")" True
+  local lg="Avery long name that never ends and ends and ends"; pkill -x WindowTabs; sleep 1; open $B/WindowTabs.app; sleep 3.5
+  check "$MODE name: pinned with a name after WindowTabs restarts" "$(pins)" "$lg"
+  menu "$lg" 恢复原名; $B/Mouse hover 60 650; sleep 0.8; screencapture -x $S/$MODE-name-pinned-back.png
+  check "$MODE name: original name back, icon only" "$(wid Alpha)" 36
+  menu Alpha 取消固定
   # 按着 ⌘ 之后，普通点击照样切换
   $B/Mouse click $(tab Beta); sleep 1.2
   check "$MODE name: plain click still switches" "$($B/WinCtl front x)" "Beta"
