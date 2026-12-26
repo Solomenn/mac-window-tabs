@@ -484,10 +484,16 @@ final class TabBarView: NSView {
         return NSRect(x: v.x, y: 0, width: max(1, v.w - 2), height: bounds.height)
     }
 
-    // 标签宽度不到 46 像素时，放不下名字：只画图标，和固定成图标的标签一样，鼠标停上去显示名字，关它用右键菜单或中键
-    static let iconOnlyBelow: CGFloat = 46
+    // 普通标签宽度不到 64 像素时只画图标，和固定成图标的标签一样：没有 ×，鼠标停上去显示名字，关它用右键菜单或中键
+    //   这么窄时名字只露得出一两个字母，× 又会压到标签正中间
+    //   例：9 个标签、每个 46 宽 → 以前点正中间想切换，却点到 × 把它关了
+    static let iconOnlyBelow: CGFloat = 64
+    // 固定着又改过名的标签本来就按名字的宽度排、没有 ×：被挤到不到 46 像素时才只画图标
+    static let namedIconBelow: CGFloat = 46
     func iconOnly(_ i: Int) -> Bool { i < items.count && iconOnly(items[i]) }
-    private func iconOnly(_ t: TabItem) -> Bool { TabBarView.width(t.fixed, tabWidth) < TabBarView.iconOnlyBelow }
+    private func iconOnly(_ t: TabItem) -> Bool {
+        TabBarView.width(t.fixed, tabWidth) < (t.pinned ? TabBarView.namedIconBelow : TabBarView.iconOnlyBelow)
+    }
 
     // 固定成图标、没改过名的标签宽多少
     static let pinnedWidth: CGFloat = 36
@@ -529,7 +535,7 @@ final class TabBarView: NSView {
     func showsHide(_ i: Int) -> Bool { showsClose(i) && tabWidth >= 120 }
 
     // 标签宽度不到 120 像素时，当前标签也要鼠标停上去才显示 ×：一直显示会盖住名字
-    //   例：一组 8 个标签、每个 60 像素宽 → 当前标签显示名字；鼠标停上去，名字右边出现 ×
+    //   例：一组 7 个标签、每个 80 像素宽 → 当前标签显示名字；鼠标停上去，名字右边出现 ×
     // 固定成图标的标签不显示 × 和 –（太窄，按钮会盖住图标）；要关它用中键或右键菜单
     func showsClose(_ i: Int) -> Bool { i < items.count && !items[i].pinned && !iconOnly(i) && (items[i].active && tabWidth >= 120 || hoverIndex == i) }
 
@@ -1965,8 +1971,17 @@ final class Controller: NSObject {
         if isFullScreen(a) { return }
         defer { g.seen = (a.id, f) }
         if g.frame == nil { g.frame = f }
-        // 有窗口刚加入组的头 3 秒：程序自己调整窗口（例如小红书启动时把窗口改小）不算用户缩放，组不变
-        if Date() < g.settleUntil { return }
+        // 有窗口刚加入组的头 3 秒，用户正按着鼠标拖这个窗口（按下以后鼠标移动了超过 3 像素）？
+        //   是 → 这 3 秒提前结束，从组的位置算起，组跟着走
+        //   否 → 程序自己调整窗口（例如小红书启动时把窗口改小）不算用户缩放，组不变
+        //   例：把计算器拖进组，1 秒后就拖它的标题栏往左 100 → 整组一起往左 100
+        if Date() < g.settleUntil {
+            let q = toTopLeft(NSEvent.mouseLocation)
+            guard NSEvent.pressedMouseButtons & 1 != 0, lastMouseDownWindow == a.id, let d = lastMouseDownAt, hypot(q.x - d.x, q.y - d.y) > 3,
+                  let gf = g.frame else { return }
+            g.settleUntil = .distantPast
+            g.seen = (a.id, CGRect(origin: gf.origin, size: f.size))
+        }
         // 只有用户用鼠标改的才算：鼠标左键按着（拖边角、拖标题栏），或者刚松开不到 0.6 秒，或者刚双击过不到 1.5 秒（双击标题栏放大）
         // 程序自己改大小、挪位置（例如小红书切换页面时把窗口改小）时，组和组里其他窗口都不动
         // 双击标题栏放大时，放大动画可能在松开鼠标 0.6 秒后才走完，所以双击之后 1.5 秒内都算
@@ -2817,6 +2832,7 @@ final class Controller: NSObject {
     var lastMouseActivity = Date.distantPast   // 用户最近一次按下或松开鼠标左键的时间
     var lastDoubleClick = Date.distantPast     // 用户最近一次双击鼠标左键（第二下松开）的时间
     var lastMouseDownWindow: CGWindowID?   // 用户最近一次按下鼠标左键时，鼠标下面最靠前的那个窗口（往外多算 10 像素，算上边框和边角）；按在空白处是 nil
+    var lastMouseDownAt: CGPoint?          // 用户最近一次按下鼠标左键的位置，左上角为原点
     var dockPending: (pid: pid_t, at: Date)?   // 按下鼠标时点的是哪个程序的图标、它当时在最前面
 
     func startDockWatch() {
@@ -2834,6 +2850,7 @@ final class Controller: NSObject {
                 if type == .leftMouseDown || type == .leftMouseUp { self.lastMouseActivity = Date() }
                 if type == .leftMouseDown {
                     let q = toTopLeft(p)
+                    self.lastMouseDownAt = q
                     // 点在哪个窗口上就是要用它，不再防着它的程序；点在程序坞、菜单栏、桌面上 → 都不再防着
                     if self.leftBehind.isEmpty || !self.isDockAppItem(at: q), let hit = self.wins.values.filter({ $0.frame.contains(q) }).min(by: { $0.z < $1.z }) {
                         self.leftBehind[hit.pid] = nil
@@ -3331,8 +3348,9 @@ final class Controller: NSObject {
         guard let g = groups.first(where: { $0.members.contains(id) }), let i = g.members.firstIndex(of: id) else { return nil }
         let menu = NSMenu()
         menu.autoenablesItems = false
-        let others = g.members.filter { $0 != id }
-        let right = Array(g.members[(i + 1)...])
+        // "关闭其他标签""关闭右侧标签"都跳过固定成图标的标签，和浏览器一样；"关闭这一组"全关
+        let others = g.members.filter { $0 != id && !isPinned($0) }
+        let right = g.members[(i + 1)...].filter { !isPinned($0) }
         menu.addItem(ActionItem.make("关闭标签") { [weak self] in self?.closeTabs([id]) })
         menu.addItem(ActionItem.make("关闭其他标签", enabled: !others.isEmpty) { [weak self] in self?.closeTabs(others) })
         menu.addItem(ActionItem.make("关闭右侧标签", enabled: !right.isEmpty) { [weak self] in self?.closeTabs(right) })

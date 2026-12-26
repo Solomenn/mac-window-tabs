@@ -458,7 +458,24 @@ keep() {
   $B/Mouse click $(tab Alpha); sleep 1.5; local a="$(xs)"; $B/Mouse click $(tab Calculator); sleep 1.5; screencapture -x $S/$MODE-calc.png
   check "$MODE keep: tabs stay put when the small window is in front" "$(xs)" "$a"
   $B/Mouse click $(tab Beta); sleep 1.5; check "$MODE keep: and the others can still be clicked" "$($B/WinCtl front x) $([ "$(xs)" = "$a" ] && echo same)" "Beta same"
+  # 刚放进组就拖它的标题栏：整组一起走，不错开
+  menu Calculator 从组里拆出来; $B/WinCtl setframe Calculator 40 300 230 400; sleep 1
+  $B/Mouse down $(tab Calculator); read X Y < <(after Beta); for i in 1 2 3 4 5; do $B/Mouse move $((X-40+i*8)) $Y; sleep 0.05; done; $B/Mouse up $X $Y; sleep 0.8
+  read a b c d < <($B/WinCtl frame Calculator); $B/Mouse glide $((a+165)) $((b+12)) $((a+105)) $((b+132)); sleep 1.5; read x y c d < <($B/WinCtl frame Calculator)
+  check "$MODE keep: drag the small window right after it joined: the group goes along" "$(grp Alpha) $([ $x -lt $((a-30)) ] && echo moved) $($B/WinCtl frame Alpha | cut -d' ' -f1,2)" "Alpha,Beta,Calculator moved $x $y"
   killall Calculator; pkill -f DummyWin
+  # 固定的标签：关闭其他、关闭右侧时留下，关闭这一组时一起关
+  fresh; pkill -f "DummyWin Sigma"; open_win Gam 60 60 500 250 green; drag $(tab Gam) $(after Beta); menu Beta 固定成图标
+  menu Alpha 关闭右侧标签; sleep 1; check "$MODE keep: close right keeps the pinned tab" "$(grp Alpha) $(alive Gam)" "Alpha,Beta no"
+  open_win Gam 60 60 500 250 green; drag $(tab Gam) $(tab Alpha); menu Gam 关闭其他标签; sleep 1; check "$MODE keep: close others keeps the pinned tab" "$(grp Gam) $(alive Alpha)" "Beta,Gam no"
+  menu Gam 关闭这一组; sleep 1; check "$MODE keep: close group closes the pinned tab too" "$(count Beta) $(alive Beta) $(alive Gam)" "0 no no"
+  defaults delete com.solomenn.windowtabs pinnedApps
+  # 标签很多：点正中间是切换，不是关闭
+  fresh; pkill -f "DummyWin Sigma"; $B/WinCtl setframe Alpha 300 57 600 300; $B/WinCtl setframe Beta 300 57 600 300; local k; for k in 3 4 5 6 7 8 9; do open_win T$k 60 60 400 250 green; drag $(tab T$k) $(after Beta); done
+  $B/Mouse hover $(tab T4); sleep 1; screencapture -x $S/$MODE-nine.png; $B/Mouse click $(tab T4); sleep 1.5
+  check "$MODE keep: nine tabs, the middle of a tab switches to it" "$($B/WinCtl front x) $(count T4)" "T4 9"
+  $B/Mouse mclick $(tab T4); sleep 1.5; check "$MODE keep: middle click still closes it" "$(count T4) $(alive T4)" "0 no"
+  pkill -f DummyWin
 }
 
 # 固定成图标只管右键的那一个窗口：Nu 和 Nu2 是同一个程序的两个窗口
