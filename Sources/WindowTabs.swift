@@ -758,7 +758,7 @@ final class TabBarView: NSView {
         tipTimer?.invalidate()
         tipTimer = nil
         hideTip()
-        guard let i = hoverIndex, nameHidden(i) else { return }
+        guard let i = hoverIndex else { return }   // 看不看得到全名每次现看：鼠标停着没动时，名字也可能变长（例如刚改完名）
         let id = items[i].id
         let t = Timer(timeInterval: 0.3, repeats: true) { [weak self] t in
             MainActor.assumeIsolated {
