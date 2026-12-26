@@ -206,6 +206,10 @@ names() {
   # 清空 → 恢复原名
   $B/Mouse cmdclick $(tab Four); sleep 0.8; $B/Mouse key 51 0 0; sleep 0.2; key 36
   check "$MODE name: empty restores Beta" "$(count Beta) $(count Four)" "2 0"
+  # 固定成图标的标签改名：输入框里也有图标
+  menu One 固定成图标; $B/Mouse cmdclick $(tab One); sleep 0.8; screencapture -x $S/$MODE-name-pinned.png; type_in Uno; key 36
+  check "$MODE name: rename a pinned tab" "$(count Uno) $(count One)" "2 0"
+  menu Uno 取消固定
   # 按着 ⌘ 之后，普通点击照样切换
   $B/Mouse click $(tab Beta); sleep 1.2
   check "$MODE name: plain click still switches" "$($B/WinCtl front x)" "Beta"

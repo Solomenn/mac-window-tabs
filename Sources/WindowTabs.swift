@@ -3299,7 +3299,7 @@ final class Controller: NSObject {
         guard let g = groups.first(where: { $0.members.contains(id) }), let r = g.panel.bar.nameRect(id) else { return }
         let old = title(id)
         log("rename in place \(old)")
-        nameBox = NameBox(id, name: old, frame: r) { [weak self] text in
+        nameBox = NameBox(id, name: old, icon: icon(id), frame: r) { [weak self] text in
             guard let self else { return }
             self.nameBox = nil
             self.stripTap.setNameBox(nil)
@@ -3550,7 +3550,7 @@ final class NameBox: NSPanel, NSTextFieldDelegate {
     let field = NSTextField()
     private var done: ((String?) -> Void)?      // 结束时调用一次：传入新名字；不改时传入 nil
 
-    init(_ id: CGWindowID, name: String, frame: NSRect, done: @escaping (String?) -> Void) {
+    init(_ id: CGWindowID, name: String, icon: NSImage?, frame: NSRect, done: @escaping (String?) -> Void) {
         self.id = id
         self.done = done
         super.init(contentRect: frame, styleMask: [.borderless, .nonactivatingPanel], backing: .buffered, defer: false)
@@ -3567,7 +3567,16 @@ final class NameBox: NSPanel, NSTextFieldDelegate {
         back.layer?.cornerRadius = 6
         back.layer?.borderWidth = 2
         back.layer?.borderColor = NSColor.controlAccentColor.cgColor
-        field.frame = NSRect(x: 6, y: (frame.height - 16) / 2, width: frame.width - 12, height: 16)
+        // 左边照样放程序的图标，图标和名字的位置都和标签上的一样；没有图标时名字从最左边开始
+        var x: CGFloat = 6
+        if let icon {
+            let pic = NSImageView(frame: NSRect(x: 7, y: (frame.height - 16) / 2, width: 16, height: 16))
+            pic.imageScaling = .scaleProportionallyUpOrDown
+            pic.image = icon
+            back.addSubview(pic)
+            x = 26
+        }
+        field.frame = NSRect(x: x, y: (frame.height - 16) / 2, width: frame.width - x - 6, height: 16)
         field.font = .systemFont(ofSize: 12)
         field.isBordered = false
         field.drawsBackground = false
