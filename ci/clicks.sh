@@ -28,7 +28,7 @@ after() { python3 -c "import json;[print(int(min(t['x']+t['w']*1.6,985)),int(t['
 open_win() { $B/DummyWin "$@" > /dev/null 2>&1 & sleep 2.5; }
 fresh() {  # 关掉上次的窗口，重新打开 WindowTabs；开 Alpha、Beta（合成一组），再开 Sigma 盖在上面
   pkill -f DummyWin; pkill -x WindowTabs; sleep 1.5
-  defaults delete com.solomenn.windowtabs savedGroups 2>/dev/null; defaults delete com.solomenn.windowtabs pinnedWindows 2>/dev/null; defaults delete com.solomenn.windowtabs tabNames 2>/dev/null
+  defaults delete com.solomenn.windowtabs savedGroups 2>/dev/null; defaults delete com.solomenn.windowtabs pinnedWindows 2>/dev/null; defaults delete com.solomenn.windowtabs tabNames 2>/dev/null; defaults delete com.solomenn.windowtabs pinnedNames 2>/dev/null
   open $B/WindowTabs.app; sleep 3
   open_win Alpha 300 440 700 300 red; open_win Beta 300 60 700 250 blue
   $B/Mouse hover 60 500
@@ -440,6 +440,27 @@ P
   pkill -f DummyWin
 }
 
+# 固定的标签改的名字，程序退出再打开还在；组里有大小固定的小窗口时，点它，别的标签不动
+keep() {
+  pkill -x WindowTabs; pkill -9 -x TextEdit; sleep 1; for k in pinnedApps pinnedWindows pinnedNames; do defaults delete com.solomenn.windowtabs $k 2>/dev/null; done
+  fresh; pkill -f DummyWin; sleep 1.5; echo m > /tmp/mail.txt; open -a TextEdit /tmp/mail.txt; sleep 4
+  menu mail.txt 固定成图标; $B/Mouse cmdclick $(tab mail.txt); sleep 0.8; type_in Work; key 36
+  reopen_mail() { osascript -e 'tell application "TextEdit" to quit'; sleep 3; open -a TextEdit /tmp/mail.txt; sleep 5; }
+  reopen_mail; check "$MODE keep: name after the app restarts" "$(count Work) $(pins)" "1 Work"
+  osascript -e 'tell application "TextEdit" to quit'; pkill -x WindowTabs; sleep 3; open -a TextEdit /tmp/mail.txt; sleep 4; open $B/WindowTabs.app; sleep 4
+  check "$MODE keep: name after both restart" "$(count Work) $(pins)" "1 Work"
+  menu Work 恢复原名; reopen_mail; check "$MODE keep: original name stays original" "$(count mail.txt) $(pins)" "1 mail.txt"
+  $B/Mouse cmdclick $(tab mail.txt); sleep 0.8; type_in Work; key 36; menu Work 取消固定; check "$MODE keep: unpinned keeps its name" "$(count Work) $(pins)" "1 none"
+  reopen_mail; check "$MODE keep: unpinned, then restarted: plain tab" "$(count mail.txt) $(pins)" "1 none"
+  pkill -9 -x TextEdit
+  fresh; pkill -f "DummyWin Sigma"; open -a Calculator; sleep 4; $B/WinCtl setframe Calculator 40 300 230 400; sleep 1; drag $(tab Calculator) $(after Beta)
+  xs() { python3 -c "import json;print([(t['title'],int(t['x']),int(t['w'])) for g in json.load(open('$J'))['groups'] if len(g['tabs'])>1 for t in g['tabs']])"; }
+  $B/Mouse click $(tab Alpha); sleep 1.5; local a="$(xs)"; $B/Mouse click $(tab Calculator); sleep 1.5; screencapture -x $S/$MODE-calc.png
+  check "$MODE keep: tabs stay put when the small window is in front" "$(xs)" "$a"
+  $B/Mouse click $(tab Beta); sleep 1.5; check "$MODE keep: and the others can still be clicked" "$($B/WinCtl front x) $([ "$(xs)" = "$a" ] && echo same)" "Beta same"
+  killall Calculator; pkill -f DummyWin
+}
+
 # 固定成图标只管右键的那一个窗口：Nu 和 Nu2 是同一个程序的两个窗口
 pins() { python3 -c "import json;print(' '.join(sorted(t['title'] for g in json.load(open('$J'))['groups'] for t in g['tabs'] if t['pinned'])) or 'none')"; }
 pinone() {
@@ -486,7 +507,7 @@ lim 15 osascript -e 'tell application "System Events" to tell dock preferences t
 defaults write com.solomenn.windowtabs testNotch "452,572,38"
 defaults write com.solomenn.windowtabs testBandIgnoresMouse -bool true
 sleep 3
-MODE=band; if [ -n "$ONLY" ]; then eval "$ONLY"; else top; rare; kids; jump; edge; ux; names; pinone; slide; slide pin; row; run; covered; fi
+MODE=band; if [ -n "$ONLY" ]; then eval "$ONLY"; else top; keep; rare; kids; jump; edge; ux; names; pinone; slide; slide pin; row; run; covered; fi
 cp ~/Library/Logs/WindowTabs.log $S/band.log; rm -f ~/Library/Logs/WindowTabs.log
 # 3. 有刘海，但系统仍把菜单栏算在屏幕高度里：标签栏放在菜单栏上面一层（第 2 种里放在普通窗口那一层）
 lim 15 osascript -e 'tell application "System Events" to tell dock preferences to set autohide menu bar to false'

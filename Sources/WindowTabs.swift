@@ -247,6 +247,7 @@ final class TabBarView: NSView {
     var onReorder: (([CGWindowID]) -> Void)?                  // 在这一排里换了位置：传入从左到右的新顺序
     var overOther: ((CGWindowID, NSPoint) -> Bool)?           // 拖到屏幕上的点 p 时，是不是正在别的组的标签上
     var rowMinX: CGFloat = 0, rowMaxX: CGFloat = 0            // 这个组的窗口左右两边在屏幕上的横坐标
+    var notchMinX: CGFloat?                                   // 这一排标签在刘海那一条里时，刘海左边缘在屏幕上的横坐标；不在时是 nil
 
     private var inRow = false                                 // 正拖着的标签还留在这一排里（false：已经拉出去，变成跟着鼠标的半透明标签）
     private var slotNow = 0                                   // 留在这一排里时，现在松手会排在第几个
@@ -739,18 +740,31 @@ final class TabBarView: NSView {
     private var tip: NSPanel?          // 固定成图标的标签下面显示名字的小窗口；没显示时是 nil
     private var tipTimer: Timer?
 
-    // 鼠标停在哪个标签上变了：先收起上一个名字；停在固定成图标的标签上 → 0.3 秒后还停着，就在图标下面显示这个标签的名字
+    // 鼠标停在哪个标签上变了：先收起上一个名字；停在看不到全名的标签上 → 0.3 秒后还停着，就在标签下面显示全名
+    // 第 i 个标签上看不看得到全名：只显示图标，或者名字放不下、末尾是省略号 → 看不到
+    //   鼠标停在普通标签上时右端有 × 和 –，名字能用的地方要减掉它们
+    private func nameHidden(_ i: Int) -> Bool {
+        if iconOnly(i) { return true }
+        let font = NSFont.systemFont(ofSize: 12, weight: items[i].active ? .semibold : .regular)
+        let need = (items[i].title as NSString).size(withAttributes: [.font: font]).width
+        let right: CGFloat = items[i].pinned ? 8 : tabWidth >= 120 ? 44 : 26
+        return ceil(need) > tabRect(i).width - (items[i].icon == nil ? 8 : 28) - right
+    }
+
+    // 正在改名：输入框就盖在标签上，不再显示旧名字
+    private var renaming: Bool { hotKeyController?.nameBox != nil }
+
     private func nameTip() {
         tipTimer?.invalidate()
         tipTimer = nil
         hideTip()
-        guard let i = hoverIndex, iconOnly(i) else { return }
+        guard let i = hoverIndex, nameHidden(i) else { return }
         let id = items[i].id
         let t = Timer(timeInterval: 0.3, repeats: true) { [weak self] t in
             MainActor.assumeIsolated {
                 guard let self else { t.invalidate(); return }
-                // 鼠标已经不在这个标签上、标签正按着、标签栏收起来了、标签不再是图标 → 收起名字
-                guard let j = self.items.firstIndex(where: { $0.id == id }), self.iconOnly(j), self.hoverIndex == j, self.downID == nil,
+                // 鼠标已经不在这个标签上、标签正按着、标签栏收起来了、看得到全名了、正在改名 → 收起名字
+                guard let j = self.items.firstIndex(where: { $0.id == id }), self.nameHidden(j), !self.renaming, self.hoverIndex == j, self.downID == nil,
                       let w = self.window as? TabBarPanel, w.shownHere,
                       let q = self.local(NSEvent.mouseLocation), self.tabRect(j).insetBy(dx: -1, dy: -1).contains(q) else {
                     self.hideTip()
@@ -763,7 +777,7 @@ final class TabBarView: NSView {
         tipTimer = t
     }
 
-    private func hideTip() {
+    func hideTip() {
         TabBarView.fadeOut(tip)
         tip = nil
     }
@@ -794,7 +808,7 @@ final class TabBarView: NSView {
         label.font = .systemFont(ofSize: 12)
         label.lineBreakMode = .byTruncatingTail
         label.sizeToFit()
-        let w = min(320, ceil(label.frame.width)), h = ceil(label.frame.height)
+        let w = min(600, ceil(label.frame.width)), h = ceil(label.frame.height)
         var f = NSRect(x: r.minX, y: r.minY - h - 12, width: w + 16, height: h + 8)
         if let s = window?.screen { f.origin.x = max(s.frame.minX, min(f.minX, s.frame.maxX - f.width)) }
         let panel = GhostPanel(contentRect: f, styleMask: [.borderless, .nonactivatingPanel], backing: .buffered, defer: false)
@@ -1050,12 +1064,12 @@ final class TabBarView: NSView {
     private func clicked(_ id: CGWindowID) { downCmd ? onRename?(id) : onClick?(id) }
 
     // 改名用的输入框摆在哪（屏幕上的位置，左下角为原点）：盖在标签上，至少 160 像素宽
-    //   标签比 160 窄 → 向右加宽；右边会碰到刘海 → 改成向左加宽
+    //   标签比 160 窄 → 向右加宽；右边会碰到刘海 → 往左挪，刚好不碰到为止
     func nameRect(_ id: CGWindowID) -> NSRect? {
         guard let w = window, let i = items.firstIndex(where: { $0.id == id }) else { return nil }
         var r = w.convertToScreen(convert(tabRect(i), to: nil))
         r.size.width = max(160, r.width)
-        if let k = gapAfter, i < k { r.origin.x = min(r.minX, w.frame.minX + base(k) - r.width) }
+        if let n = notchMinX, r.minX < n { r.origin.x = min(r.minX, max(n, r.minX + tabRect(i).width) - r.width) }
         if let s = w.screen { r.origin.x = max(s.frame.minX, min(r.minX, s.frame.maxX - r.width)) }
         return r
     }
@@ -2174,12 +2188,17 @@ final class Controller: NSObject {
             return
         }
 
+        // 整排标签按多宽的窗口排：
+        //   最前面的窗口大小固定、比组窄（例如计算器）→ 按组的宽度排：点到它时，别的标签不缩、不挪位置
+        //   否则 → 就是最前面那个窗口的宽度
+        //   例：组宽 688，计算器宽 230 → 标签排在 688 宽里，点计算器前后每个标签都在原来的地方
+        let rowMaxX = g.members.count > 1 && !ax.isResizable(front) ? max(f.maxX, f.minX + (g.frame?.width ?? 0)) : f.maxX
         var pins = g.members.map { fixedWidth($0) }
         // 别的组的标签正拖在这一排上 → 按它已经放进来算宽度；已经放进来了 → 不重复算
         if let k = g.panel.bar.hole, g.members == g.panel.bar.items.map({ $0.id }) { pins.insert(g.panel.bar.holeFixed, at: min(k, pins.count)) }
         let y = f.minY - tabHeight
-        let (startX, tabW, gapAfter, gapWidth) = placeRow(pins: pins, from: f.minX + 6, to: f.maxX - 6, y: y, band: band,
-            screenRight: (NSScreen.screens.first { $0.frame.contains(NSPoint(x: f.midX, y: primaryHeight() - f.midY)) }?.frame.maxX).map { $0 - 4 } ?? f.maxX - 6)
+        let (startX, tabW, gapAfter, gapWidth) = placeRow(pins: pins, from: f.minX + 6, to: rowMaxX - 6, y: y, band: band,
+            screenRight: (NSScreen.screens.first { $0.frame.contains(NSPoint(x: f.midX, y: primaryHeight() - f.midY)) }?.frame.maxX).map { $0 - 4 } ?? rowMaxX - 6)
         let total = pins.reduce(0) { $0 + TabBarView.width($1, tabW) }
         let rect = CGRect(x: startX, y: y, width: total + gapWidth, height: tabHeight)
         g.barRect = rect
@@ -2189,7 +2208,8 @@ final class Controller: NSObject {
         }
         let bar = g.panel.bar
         bar.rowMinX = f.minX
-        bar.rowMaxX = f.maxX
+        bar.rowMaxX = rowMaxX
+        bar.notchMinX = band.flatMap { y < $0.bottom ? $0.notchMinX : nil }
         bar.update(items: items, tabWidth: tabW, gapAfter: gapAfter, gapWidth: gapWidth)
         // 标签正在收拢、滑动时，标签栏先保持能画下它们的宽度，播完再缩回来；多出来的地方是透明的，点得到下面的东西
         let r = toAppKit(CGRect(x: rect.minX, y: rect.minY, width: max(rect.width, bar.extent), height: rect.height))
@@ -2754,7 +2774,7 @@ final class Controller: NSObject {
         let now = allOwners(), was = UserDefaults.standard.dictionary(forKey: "savedOwners") as? [String: Int]
         // 旧版本没记过进程（was 是 nil）时，只看窗口还在不在
         func same(_ id: CGWindowID) -> Bool { alive.contains(id) && (was.map { $0[String(id)].map { pid_t($0) } == now[id] } ?? true) }
-        if was != nil { customNames = customNames.filter { same($0.key) } }
+        if was != nil { customNames = customNames.filter { same($0.key) || namedByPin.contains($0.key) } }
         guard let saved = UserDefaults.standard.array(forKey: "savedGroups") as? [[Int]] else { return }
         for list in saved {
             let all = list.map { CGWindowID($0) }.filter { id in
@@ -2984,9 +3004,10 @@ final class Controller: NSObject {
 
     // 固定成图标：只固定右键选的那一个窗口，同一个程序的别的窗口（例如它弹出来的看图窗口、新开的窗口）照样是普通标签
     //   标签只显示图标、宽 TabBarView.pinnedWidth；用户给它改过名 → 显示图标和新名字。都不显示 × 和 –，在组里的位置不变
-    //   记两样东西，退出 WindowTabs 后都还在：
+    //   记三样东西，退出 WindowTabs 后都还在：
     //     pinnedWins：哪些窗口固定了（窗口编号 → 它的程序）。窗口还在，就一直固定着
     //     pinnedApps：哪些程序有窗口被固定过（bundle 编号；没有编号的程序用可执行文件的路径）
+    //     pinnedNames：固定着的标签改的名字（程序的编号 → 名字）
     //   窗口没了以后，这个程序再打开窗口时？
     //     固定过的窗口都没了，并且这个程序没有别的窗口 → 新出现的这个就是它的主窗口，自动固定
     //     否则 → 不固定
@@ -2995,6 +3016,22 @@ final class Controller: NSObject {
         get { UserDefaults.standard.stringArray(forKey: "pinnedApps") ?? [] }
         set { UserDefaults.standard.set(newValue, forKey: "pinnedApps") }
     }
+
+    // 固定着的标签改的名字，按程序记（和 pinnedApps 一样的编号 → 名字）；这个程序退出再打开，自动固定的那个窗口接着用这个名字
+    //   什么时候改：给固定着的标签改名、恢复原名，或者固定、取消固定时。窗口关了、程序退出时不动
+    //   同一个程序固定着好几个窗口 → 记最先打开的那个的名字，因为重新打开后自动固定的也是最先打开的
+    //   例：固定微信、改名叫"工作" → {"com.tencent.xinWeChat": "工作"} → 退出微信再打开，标签还是图标加"工作"
+    var pinnedNames: [String: String] {
+        get { UserDefaults.standard.dictionary(forKey: "pinnedNames") as? [String: String] ?? [:] }
+        set { UserDefaults.standard.set(newValue, forKey: "pinnedNames") }
+    }
+    func rememberPinnedName(_ id: CGWindowID) {
+        guard let w = wins[id] ?? lastSeen[id] else { return }
+        let k = pinKey(w.pid)
+        if k.isEmpty { return }
+        pinnedNames[k] = pinnedWins.filter { $0.value == k }.keys.min().flatMap { customNames[$0] }
+    }
+    var namedByPin: Set<CGWindowID> = []   // 这次运行里，自动固定时接着用了记下的名字的窗口
 
     func pinKey(_ pid: pid_t) -> String {
         let b = bundle(pid)
@@ -3046,6 +3083,7 @@ final class Controller: NSObject {
             if apps.contains(k), !pinnedWins.values.contains(k), !pinSeen.values.contains(k) {
                 pinnedWins[id] = k
                 log("pin first window of \(k)")
+                if let name = pinnedNames[k] { customNames[id] = name; namedByPin.insert(id) }
             }
             pinSeen[id] = k
         }
@@ -3064,6 +3102,7 @@ final class Controller: NSObject {
             if !k.isEmpty, !list.contains(k) { list.append(k) }
         }
         pinnedApps = list
+        rememberPinnedName(id)
         log("pinned \(title(id)) = \(pinnedWins[id] != nil)")
         log("pinnedApps = \(list)")
         tick()
@@ -3123,7 +3162,10 @@ final class Controller: NSObject {
             guard wins[m] == nil, let old = lastSeen[m], old.pid == w.pid else { return false }
             if keepsTab(old) { return false }
             log("drop leftover tab \(title(m))")
-            if pinnedWins[m] != nil { pinnedWins[id] = pinnedWins[m]; pinnedWins[m] = nil }   // 旧窗口固定着 → 换成新窗口固定
+            if pinnedWins[m] != nil {   // 旧窗口固定着 → 换成新窗口固定，名字也接着用
+                pinnedWins[id] = pinnedWins[m]; pinnedWins[m] = nil
+                if customNames[id] == nil { customNames[id] = customNames[m] }
+            }
             return true
         }
         g.members.insert(id, at: before.flatMap { g.members.firstIndex(of: $0) } ?? g.members.count)
@@ -3302,6 +3344,7 @@ final class Controller: NSObject {
         })
         menu.addItem(ActionItem.make("恢复原名", enabled: customNames[id] != nil) { [weak self] in
             self?.customNames[id] = nil
+            self?.rememberPinnedName(id)
             self?.tick()
         })
         menu.addItem(ActionItem.make(isPinned(id) ? "取消固定" : "固定成图标") { [weak self] in self?.togglePinned(id) })
@@ -3315,7 +3358,8 @@ final class Controller: NSObject {
         nameBox?.finish(save: true)
         guard let g = groups.first(where: { $0.members.contains(id) }), let r = g.panel.bar.nameRect(id) else { return }
         let old = title(id)
-        log("rename in place \(old)")
+        g.panel.bar.hideTip()   // 收起标签下面显示着的旧名字
+        log("rename in place \(old) at \(r)")
         nameBox = NameBox(id, name: old, icon: icon(id), frame: r) { [weak self] text in
             guard let self else { return }
             self.nameBox = nil
@@ -3324,6 +3368,7 @@ final class Controller: NSObject {
             let name = text.trimmingCharacters(in: .whitespaces)
             if name == old { return }   // 没改：窗口自己的标题以后变了，标签照样跟着变
             self.customNames[id] = name.isEmpty ? nil : name
+            self.rememberPinnedName(id)
             log("rename -> \(name)")
             self.tick()
         }

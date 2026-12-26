@@ -13,7 +13,7 @@ type_in() { lim 20 osascript -e "tell application \"System Events\" to keystroke
 drag() { $B/Mouse down $1 $2; for i in 1 2 3 4 5 6; do $B/Mouse move $(( $1 + ($3 - $1) * i / 6 )) $(( $2 + ($4 - $2) * i / 6 )); sleep 0.05; done; [ -n "$5" ] && { sleep 0.4; shot "$5"; }; [ "$6" = esc ] && { $B/Mouse key 53 0 0; sleep 0.5; shot "$5-esc"; }; $B/Mouse up $3 $4; sleep 1.5; }
 menu() { $B/Mouse rclick $(tab "$1"); sleep 0.8; [ -n "$3" ] && shot "$3"; local at=$(lim 20 $B/WinCtl menuitem "$2"); [ -z "$at" ] || [ "$at" = none ] && { say "no item $2"; $B/Mouse key 53 0 0; return; }; $B/Mouse click $at; sleep 1.2; }
 pkill -f DummyWin; pkill -x WindowTabs; pkill -x TextEdit; sleep 1
-for k in savedGroups pinnedWindows pinnedApps testPinAll tabNames testNotch noAutoJoin noTabDerived; do defaults delete com.solomenn.windowtabs $k 2>/dev/null; done
+for k in pinnedNames savedGroups pinnedWindows pinnedApps testPinAll tabNames testNotch noAutoJoin noTabDerived; do defaults delete com.solomenn.windowtabs $k 2>/dev/null; done
 $B/WinCtl closeall com.apple.finder
 $B/WinCtl closeall com.apple.finder; defaults write com.solomenn.windowtabs testNotch "452,572,38"
 lim 15 osascript -e 'tell application "System Events" to tell dock preferences to set autohide menu bar to true'; sleep 3
@@ -21,7 +21,7 @@ rm -f ~/Library/Logs/WindowTabs.log; open $B/WindowTabs.app; sleep 3
 run() { pgrep -x "$1" > /dev/null && echo RUNNING || echo QUIT; }
 fr() { $B/WinCtl front x; }
 key() { $B/Mouse key $1 0 0; sleep ${2:-1}; }
-quitall() { pkill -f DummyWin; pkill -9 -x TextEdit; sleep 1.5; }
+quitall() { pkill -f DummyWin; pkill -9 -x TextEdit; pkill -x WindowTabs; sleep 1.5; for k in pinnedNames pinnedWindows pinnedApps savedGroups tabNames; do defaults delete com.solomenn.windowtabs $k 2>/dev/null; done; open $B/WindowTabs.app; sleep 3; }
 three() { win Alpha 300 440 700 300 red; win Beta 60 100 500 250 blue; drag $(tab Beta) $(tab Alpha); win Gam 60 100 500 250 green; drag $(tab Gam) $(tab Alpha); }
 echo one > /tmp/one.txt; echo two > /tmp/two.txt
 defaults write com.apple.TextEdit NSQuitAlwaysKeepsWindows -bool false; defaults write com.apple.TextEdit ApplePersistenceIgnoreState -bool true; rm -rf ~/Library/Saved\ Application\ State/com.apple.TextEdit.savedState ~/Library/Containers/com.apple.TextEdit/Data/Library/Saved\ Application\ State; defaults delete com.solomenn.windowtabs pinnedApps 2>/dev/null
@@ -44,3 +44,6 @@ say "== 5 大小固定的窗口拖进组"; three; open -a Calculator; sleep 4; s
 say "== 6 固定又改过名的程序退出再打开"; echo m > /tmp/mail.txt; open -a TextEdit /tmp/mail.txt; sleep 4; menu mail.txt 固定成图标; rename mail.txt Work; away; shot 6a; say "$(geo)"; osascript -e 'tell application "TextEdit" to quit'; sleep 3; open -a TextEdit /tmp/mail.txt; sleep 5; away; shot 6b; say "$(geo)"; quitall
 say "== 7 很多标签时固定又改过名的"; win T1 300 440 600 300 blue; for i in 2 3 4 5 6 7 8 9; do win T$i 60 60 400 250 blue; drag $(tab T$i) $(tab T1); done; menu T1 固定成图标; rename T1 "Main window"; away; shot 7a; say "$(geo)"; for i in 10 11 12 13 14; do win T$i 60 60 400 250 blue; drag $(tab T$i) $(tab T9); done; away; shot 7b; say "$(geo)"; quitall
 say "== 8 深色"; lim 15 osascript -e 'tell application "System Events" to tell appearance preferences to set dark mode to true'; three; menu Gam 固定成图标; rename Gam Mail; away; shot 8a; $B/Mouse cmdclick $(tab Mail); sleep 0.8; shot 8b; key 53; lim 15 osascript -e 'tell application "System Events" to tell appearance preferences to set dark mode to false'; quitall
+say "== 9 刘海左边的固定标签改名"; three; menu Gam 固定成图标; menu Alpha 固定成图标; away; shot 9a; say "$(geo)"; $B/Mouse cmdclick $(tab Gam); sleep 0.8; shot 9b; key 53; sleep 0.5; $B/Mouse cmdclick $(tab Alpha); sleep 0.8; shot 9c; type_in Notes; key 36; away; shot 9d; quitall
+say "== 10 大小固定的窗口在最前面时拖标题栏、拖别的标签"; three; open -a Calculator; sleep 4; $B/WinCtl setframe Calculator 40 300 230 400; sleep 1; drag $(tab Calculator) $(tab Beta); say "$(geo)"; shot 10a; read a b c d < <($B/WinCtl frame Calculator); drag $((a+120)) $((b+12)) $((a+20)) $((b+92)); say "moved: $(geo) calc $($B/WinCtl frame Calculator) Alpha $($B/WinCtl frame Alpha)"; shot 10b; $B/Mouse click $(tab Alpha); sleep 1; shot 10c; say "$(geo)"; read X Y < <(tab Calculator); drag $X $Y $((X-200)) $((Y+300)); say "out: $(geo) calc $($B/WinCtl frame Calculator)"; shot 10d; killall Calculator; quitall
+say "== 11 空桌面：没有任何窗口时点菜单栏图标"; pkill -x Calculator; away; shot 11a; P=$(python3 -c "print()"); shot 11b
