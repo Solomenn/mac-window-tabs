@@ -471,7 +471,7 @@ keep() {
   menu Gam 关闭这一组; sleep 1; check "$MODE keep: close group closes the pinned tab too" "$(count Beta) $(alive Beta) $(alive Gam)" "0 no no"
   defaults delete com.solomenn.windowtabs pinnedApps
   # 标签很多：点正中间是切换，不是关闭
-  fresh; pkill -f "DummyWin Sigma"; $B/WinCtl setframe Alpha 300 57 600 300; $B/WinCtl setframe Beta 300 57 600 300; local k; for k in 3 4 5 6 7 8 9; do open_win T$k 60 60 400 250 green; drag $(tab T$k) $(after Beta); done
+  fresh; pkill -f "DummyWin Sigma"; $B/WinCtl setframe Alpha 300 57 600 300; $B/WinCtl setframe Beta 300 57 600 300; local k; for k in 3 4 5 6 7 8 9; do open_win T$k 60 60 400 250 green; drag $(tab T$k) $(tab Beta); done
   $B/Mouse hover $(tab T4); sleep 1; screencapture -x $S/$MODE-nine.png; $B/Mouse click $(tab T4); sleep 1.5
   check "$MODE keep: nine tabs, the middle of a tab switches to it" "$($B/WinCtl front x) $(count T4)" "T4 9"
   $B/Mouse mclick $(tab T4); sleep 1.5; check "$MODE keep: middle click still closes it" "$(count T4) $(alive T4)" "0 no"
