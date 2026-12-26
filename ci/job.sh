@@ -1,7 +1,8 @@
 #!/bin/bash
 # 一直开着的测试机每次跑这个文件（ci/keep.sh 负责编译、开权限、开好桌面 2）
-# 现在做：测以前的功能没被扰乱，再把操作走一遍截图
-cd "$(dirname "$0")/.."
-pkill -f ci/clicks; pkill -f ci/full.sh; pkill -f ci/test.sh; pkill -f ci/space.sh; sleep 1; pkill -f DummyWin; pkill -x WindowTabs; pkill -x Tips
-defaults write com.apple.universalaccess reduceMotion -bool false; killall -HUP cfprefsd universalaccessd
-ONLY="ux; slide; run; jump; edge; kids" bash ci/clicks.sh; cp shots/result.txt /tmp/r1.txt; bash ci/walk6.sh; cp /tmp/r1.txt shots/result.txt
+# 现在做：标签上的鼠标操作（ci/clicks.sh）和完整回归（ci/full.sh）都已经通过，把这台机器上编好的 WindowTabs 换到 Releases 里（install.sh 装的就是它）
+cd "$(dirname "$0")/../build"
+codesign --verify --deep --strict WindowTabs.app && rm -f WindowTabs.zip && ditto -c -k --keepParent WindowTabs.app WindowTabs.zip \
+  && gh release upload latest WindowTabs.zip --clobber --repo Solomenn/mac-window-tabs \
+  && echo "release: uploaded, md5 $(md5 -q WindowTabs.app/Contents/MacOS/WindowTabs)" > ../shots/result.txt || echo "release: failed" > ../shots/result.txt
+# 发布的提交：4b3d23a（固定成图标的标签改过名后，显示图标和新名字）

@@ -368,6 +368,8 @@ kids_of() {  # kids_of 主窗口 衍生窗口1 [衍生窗口2]
   menu KidA 取消固定; menu KidA 恢复原名; check "$MODE kids of $m: original name is back" "$(count KidA) $(count $a) $(pins)" "0 1 none"
 }
 kids() {
+  # 前面几组测试固定过的程序不要带过来
+  pkill -x WindowTabs; sleep 1; for k in pinnedApps pinnedWindows; do defaults delete com.solomenn.windowtabs $k 2>/dev/null; done
   fresh; pkill -f DummyWin; sleep 1.5; open_win Nu 300 436 700 243 green second; sleep 3
   $B/WinCtl setframe Nu 300 57 700 275; $B/WinCtl setframe Nu2 210 400 400 280; sleep 1; front Nu
   kids_of Nu Nu2
