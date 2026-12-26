@@ -28,7 +28,7 @@ after() { python3 -c "import json;[print(int(min(t['x']+t['w']*1.6,985)),int(t['
 open_win() { $B/DummyWin "$@" > /dev/null 2>&1 & sleep 2.5; }
 fresh() {  # 关掉上次的窗口，重新打开 WindowTabs；开 Alpha、Beta（合成一组），再开 Sigma 盖在上面
   pkill -f DummyWin; pkill -x WindowTabs; sleep 1.5
-  defaults delete com.solomenn.windowtabs savedGroups 2>/dev/null; defaults delete com.solomenn.windowtabs pinnedWindows 2>/dev/null; defaults delete com.solomenn.windowtabs tabNames 2>/dev/null; defaults delete com.solomenn.windowtabs pinnedNames 2>/dev/null
+  defaults delete com.solomenn.windowtabs savedGroups 2>/dev/null; defaults delete com.solomenn.windowtabs pinnedWindows 2>/dev/null; defaults delete com.solomenn.windowtabs tabNames 2>/dev/null; defaults delete com.solomenn.windowtabs pinnedNames 2>/dev/null; defaults delete com.solomenn.windowtabs pinnedApps 2>/dev/null
   open $B/WindowTabs.app; sleep 3
   open_win Alpha 300 440 700 300 red; open_win Beta 300 60 700 250 blue
   $B/Mouse hover 60 500
