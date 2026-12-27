@@ -20,11 +20,11 @@ bars=[tuple(map(int,x)) for x in re.findall(r'(-?\d+),(-?\d+),(\d+),(\d+)',sys.a
 sys.exit(0 if any(abs(y+h-f[1])<=2 and x<f[0]+f[2] and x+w>f[0] for x,y,w,h in bars) else 1)
 P
   done
-  say "[$1] Alpha $($B/WinCtl frame Alpha) | Gam $($B/WinCtl frame Gam) | bars $b${miss:+  <<<<< MISSING:$miss}"
+  say "[$1] Alpha $($B/WinCtl frame Alpha) | Beta $($B/WinCtl frame Beta) | Gam $($B/WinCtl frame Gam) | bars $b${miss:+  <<<<< MISSING:$miss}"
   tail -n +$((N+1)) $L | grep -vE "mouseDown|finish dragging|screen frame" | cut -c21- | tail -8 | sed 's/^/      /' >> $R
   N=$(wc -l < $L); screencapture -x "$S/top-$1.png"
 }
-title() { local f=($($B/WinCtl frame $1)); echo $((${f[0]%.*}+${f[2]%.*}/2)) $((${f[1]%.*}+14)); }
+title() { [ "$($B/WinCtl frame $1)" = "not found" ] && { echo 300 740; return; }; local f=($($B/WinCtl frame $1)); echo $((${f[0]%.*}+${f[2]%.*}/2)) $((${f[1]%.*}+14)); }
 pkill -f DummyWin; pkill -x WindowTabs; sleep 1
 for k in savedGroups pinnedWindows pinnedApps tabNames testNotch noAutoJoin; do defaults delete com.solomenn.windowtabs $k 2>/dev/null; done
 $B/WinCtl closeall com.apple.finder
@@ -44,11 +44,11 @@ say "== 3 推到顶边停 1.5 秒（系统自动铺满），松手"; drag $(titl
 st 3-tile-later 4
 drag $(title Alpha) 400 350; $B/Mouse hover 300 700; st 3-back
 say "== 4 再来 3 遍铺满"; for k in 1 2 3; do drag $(title Alpha) 400 0 1.5; $B/Mouse hover 300 600; st 4-tile-$k; drag $(title Alpha) 400 350; $B/Mouse hover 300 700; sleep 1; done
-say "== 5 推到左边、右边（系统自动占左半、右半）"; drag $(title Alpha) 0 300 0.5; $B/Mouse hover 300 600; st 5-left
-drag $(title Gam) 1023 300 0.5; $B/Mouse hover 300 600; st 5-right
-say "== 6 左上角"; drag $(title Alpha) 0 0 0.5; $B/Mouse hover 300 600; st 6-topleft
+say "== 5 推到左边、右边（系统自动占左半、右半）"; drag $(title Alpha) 0 300 0.15; $B/Mouse hover 300 600; st 5-left
+drag $(title Gam) 1023 300 0.15; $B/Mouse hover 300 600; st 5-right
+say "== 6 左上角"; drag $(title Alpha) 0 0 0.15; $B/Mouse hover 300 600; st 6-topleft
 say "== 7 双击标题栏放大"; drag $(title Alpha) 400 300; sleep 1; $B/Mouse dclick $(title Alpha); $B/Mouse hover 300 600; st 7-zoom
-say "== 8 程序自己把窗口摆到 y=0、20、32、38、46"; for y in 0 20 32 38 46; do $B/WinCtl setframe Alpha 100 $y 500 300; $B/WinCtl setframe Gam 560 $y 400 260; st 8-y$y 2.5; done
+say "== 8 程序自己把窗口摆到 y=0、20、32、38、46"; for y in 0 20 32 38 46; do $B/WinCtl raise Alpha; $B/WinCtl setframe Alpha 100 $y 400 300; $B/WinCtl setframe Gam 560 $y 400 260; st 8-y$y 2.5; done
 say "== 9 鼠标碰顶边叫出菜单栏，再移开"; $B/Mouse hover 1000 0; st 9-menu 1.5; $B/Mouse hover 300 600; st 9-after 2.5
 say "== 10 拖到右边缘停 2.5 秒：窗口被带到桌面 2，标签栏要跟过去"; $B/WinCtl setframe Gam 400 300 400 260; sleep 1; drag $(title Gam) 1023 400 2.5; $B/Mouse hover 300 700; st 10-other-desktop 4
 $B/Mouse ctrl 123 0 0; st 10-back-to-1 2.5
