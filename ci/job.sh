@@ -1,16 +1,21 @@
 #!/bin/bash
-# 试：双击放大后的窗口，高度怎样才改得成 673（不开 WindowTabs，只看系统）
-cd "$(dirname "$0")/.."; B=$PWD/build; R=$PWD/shots/probe.txt; : > $R
-defaults write com.apple.WindowManager EnableTiledWindowMargins -bool false; killall WindowManager; sleep 2
+cd "$(dirname "$0")/.."
+bash ci/top.sh; mkdir -p shots/m0; mv shots/top* shots/m0/
+MARGIN=true bash ci/top.sh
+# 第 5 次：看同组两个窗口的大小
+mkdir -p shots/m1; mv shots/top* shots/m1/
+# 现在测：完整回归 ci/test.sh。它要跑十几分钟，超过 ci/keep.sh 给的 15 分钟上限，所以放到后台跑，跑完自己把结果推到 ci-full 分支
+# 先关掉前面的测试留下的访达窗口：留着会盖住测试窗口，点击和拖动都落到访达上
+build/WinCtl closeall com.apple.finder; sleep 2
+bash ci/space.sh   # 先跑切换桌面的测试（3 分多钟），再跑完整回归
 pkill -x WindowTabs; pkill -f DummyWin; sleep 1
-$B/DummyWin Zed 200 300 500 300 red > /dev/null 2>&1 & sleep 3
-z() { $B/WinCtl setframe Zed 200 300 500 300; sleep 0.8; $B/Mouse dclick 450 314; $B/Mouse hover 300 650; sleep 1.5; echo "放大后 $($B/WinCtl frame Zed)" >> $R; }
-s() { $B/WinCtl setframe Zed $1 $2 $3 $4; sleep ${5:-0.4}; echo "  要 $* → $($B/WinCtl frame Zed)" >> $R; }
-z; s 0 38 1024 673; s 0 38 1024 673
-z; s 0 38 1024 672; z; s 0 38 1024 670; z; s 0 38 1024 660; z; s 0 38 1024 640
-z; s 0 38 1023 673; z; s 0 38 1020 673; z; s 1 38 1022 673
-z; s 0 38 1024 600; s 0 38 1024 673
-z; s 0 38 1000 600; s 0 38 1024 673
-z; s 0 38 1024 600 1.5; s 0 38 1024 673
-z; s 100 100 500 300; s 0 38 1024 673
-pkill -f DummyWin
+perl -e 'alarm shift; exec @ARGV' 15 osascript -e 'tell application "System Events" to tell dock preferences to set autohide menu bar to false'
+defaults delete com.solomenn.windowtabs 2>/dev/null
+rm -f /tmp/windowtabs-state.json
+sleep 3
+sha=$(git rev-parse --short HEAD)
+nohup bash -c "
+  bash ci/test.sh > /tmp/full-trace.txt 2>&1
+  rm -rf /tmp/full; cp -R shots /tmp/full; rm -rf /tmp/full/.git; cp /tmp/full-trace.txt ~/Library/Logs/WindowTabs.log /tmp/full/
+  cd /tmp/full && git init -q -b ci-full && git add -A && git -c user.name='github-actions[bot]' -c user.email='github-actions[bot]@users.noreply.github.com' commit -qm 'full $sha' && git push -qf https://x-access-token:$GH_TOKEN@github.com/Solomenn/mac-window-tabs ci-full
+" > /dev/null 2>&1 &

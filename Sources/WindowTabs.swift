@@ -64,6 +64,13 @@ func axString(_ e: AXUIElement, _ attr: String) -> String? {
 func axSetFrame(_ e: AXUIElement, _ r: CGRect) {
     var origin = r.origin
     var size = r.size
+    // 新的大小不比现在大（例如放大到贴着程序坞的窗口要往下挪 38、矮 38）→ 先改小再挪：
+    //   先挪的话，窗口底边会先伸到程序坞下面，这时系统不让改高度，底边就一直压在程序坞下面
+    if let now = axFrame(e), size.width <= now.width + 1, size.height <= now.height + 1 {
+        if let v = AXValueCreate(.cgSize, &size) { AXUIElementSetAttributeValue(e, kAXSizeAttribute as CFString, v) }
+        if let v = AXValueCreate(.cgPoint, &origin) { AXUIElementSetAttributeValue(e, kAXPositionAttribute as CFString, v) }
+        return
+    }
     if let v = AXValueCreate(.cgPoint, &origin) { AXUIElementSetAttributeValue(e, kAXPositionAttribute as CFString, v) }
     if let v = AXValueCreate(.cgSize, &size) { AXUIElementSetAttributeValue(e, kAXSizeAttribute as CFString, v) }
     // 先改大小可能把窗口推出屏幕边缘被系统挪回来，所以位置再设一次
