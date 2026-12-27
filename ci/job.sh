@@ -3,4 +3,4 @@
 # 现在做：开着菜单栏管理软件时，标签给菜单栏让路以后回不回得来
 cd "$(dirname "$0")/.."
 pkill -f ci/clicks; pkill -f ci/top.sh; sleep 1; pkill -f DummyWin; pkill -x WindowTabs
-ONLY="bartool" bash ci/clicks.sh
+ONLY="bartool; edge" bash ci/clicks.sh

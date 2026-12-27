@@ -2377,7 +2377,20 @@ final class Controller: NSObject {
         return v
     }
 
+    var barTools: [pid_t: Bool] = [:]       // 在菜单栏那一层放了窗口的程序：true 是别的软件，false 是系统自己的
+    // pid 这个程序是不是别的软件（不是系统的）：系统的菜单栏由 WindowServer 或 com.apple. 开头的程序画，WindowServer 不是普通程序，查不到
+    func isBarTool(_ pid: pid_t) -> Bool {
+        if let v = barTools[pid] { return v }
+        guard let app = NSRunningApplication(processIdentifier: pid) else { return false }   // 查不到时不记下来，下次再查
+        let v = !(app.bundleIdentifier ?? "").hasPrefix("com.apple.")
+        if v { log("not the menu bar: a window of \(app.localizedName ?? "") on the menu bar level") }
+        barTools[pid] = v
+        return v
+    }
+
     // 菜单栏这个窗口现在在不在屏幕上：找菜单栏那一层、横跨屏幕顶边的窗口；一个都找不到时返回 nil（不下结论）
+    //   那一层的窗口是别的软件的（例如 Thaw 一直放着一个 1470 宽、38 高的窗口）→ 不是菜单栏，跳过
+    //     不跳过的话，会一直以为菜单栏弹出来着：鼠标碰一次屏幕顶边，标签给菜单栏让路以后就再也不回来
     func menuBarOnScreen() -> Bool? {
         let level = Int(CGWindowLevelForKey(.mainMenuWindow))
         guard let all = CGWindowListCopyWindowInfo([.excludeDesktopElements], kCGNullWindowID) as? [[String: Any]] else { return nil }
@@ -2385,6 +2398,7 @@ final class Controller: NSObject {
         for d in all where (d[kCGWindowLayer as String] as? Int) == level {
             guard let b = d[kCGWindowBounds as String] as? [String: Any],
                   let r = CGRect(dictionaryRepresentation: b as CFDictionary), r.width > 300 else { continue }
+            if let pid = d[kCGWindowOwnerPID as String] as? Int, isBarTool(pid_t(pid)) { continue }
             found = true
             let onScreen = (d[kCGWindowIsOnscreen as String] as? Bool) ?? false
             if onScreen && r.minY >= -1 { return true }
