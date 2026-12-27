@@ -42,6 +42,7 @@ say "== 2 拖标题栏一直推到屏幕顶边，马上松手"; drag $(title Alp
 drag $(title Alpha) 400 300; $B/Mouse hover 300 700; st 2-back
 say "== 3 推到顶边停 1.5 秒（系统自动铺满），松手"; drag $(title Alpha) 400 0 1.5; st 3-tile-mouse-at-top 1.5; $B/Mouse hover 300 600; st 3-tile
 st 3-tile-later 4
+say "   直接改大小试试：Beta 现在 $($B/WinCtl frame Beta)"; $B/WinCtl setframe Beta 0 38 1024 673; sleep 0.5; say "   改成高 673 → $($B/WinCtl frame Beta)"; $B/WinCtl setframe Beta 0 38 1000 600; sleep 0.5; say "   改成 1000x600 → $($B/WinCtl frame Beta)"
 drag $(title Alpha) 400 350; $B/Mouse hover 300 700; st 3-back
 say "== 4 再来 3 遍铺满"; for k in 1 2 3; do drag $(title Alpha) 400 0 1.5; $B/Mouse hover 300 600; st 4-tile-$k; drag $(title Alpha) 400 350; $B/Mouse hover 300 700; sleep 1; done
 say "== 5 推到左边、右边（系统自动占左半、右半）"; drag $(title Alpha) 0 300 0.15; $B/Mouse hover 300 600; st 5-left
