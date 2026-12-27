@@ -298,6 +298,32 @@ came() {  # came 做什么 参数…：移完鼠标后，菜单栏拉下来过�
 }
 up() { $B/Mouse hover $1 200; sleep 0.2; $B/Mouse hover $1 30; $B/Mouse hover $1 0; sleep 0.3; $B/Mouse hover $(($1+3)) 0; sleep 0.8; }
 top_drag() { $B/Mouse down $1 $2; for d in 10 20 30 40; do $B/Mouse move $(($1+d)) $(($2-d/2)); sleep 0.05; done; $B/Mouse move $(($1+50)) 0; sleep 0.3; $B/Mouse move $(($1+30)) 0; sleep 0.8; $B/Mouse move $1 $2; $B/Mouse up $1 $2; }
+# 菜单栏管理软件（例如 Thaw）在菜单栏那一层一直放着一个横跨屏幕顶边的透明窗口：不能当成菜单栏弹出来了，
+# 不然鼠标碰一次屏幕顶边，标签让路以后就再也不回来
+bartool() {
+  local A=/tmp/BarTool.app; rm -rf $A; mkdir -p $A/Contents/MacOS
+  cat > /tmp/bartool.swift <<'S'
+import AppKit
+let app = NSApplication.shared; app.setActivationPolicy(.accessory)
+let s = NSScreen.main!.frame
+let w = NSPanel(contentRect: NSRect(x: 0, y: s.maxY - 38, width: s.width, height: 38), styleMask: [.borderless, .nonactivatingPanel], backing: .buffered, defer: false)
+w.isOpaque = false; w.backgroundColor = .clear; w.ignoresMouseEvents = true
+w.level = .mainMenu; w.collectionBehavior = [.canJoinAllSpaces, .stationary]
+w.setFrameOrigin(NSPoint(x: 0, y: s.maxY - 38)); w.orderFrontRegardless()
+app.run()
+S
+  swiftc -o $A/Contents/MacOS/BarTool /tmp/bartool.swift 2>/dev/null
+  /usr/libexec/PlistBuddy -c "Add CFBundleIdentifier string test.bartool" -c "Add CFBundleExecutable string BarTool" -c "Add CFBundlePackageType string APPL" $A/Contents/Info.plist > /dev/null
+  vis() { python3 -c "import json;print(sorted(set(str(g.get('visible')) for g in json.load(open('$J'))['groups'] for t in g['tabs'] if t['title']=='bar.txt')))"; }
+  pkill -f DummyWin; pkill -x WindowTabs; pkill -9 -x TextEdit; sleep 1.5; defaults delete com.solomenn.windowtabs savedGroups 2>/dev/null
+  open $A; sleep 2; open $B/WindowTabs.app; sleep 3; echo hello > /tmp/bar.txt; open -a TextEdit /tmp/bar.txt; sleep 5; $B/WinCtl setframe bar.txt 300 38 700 400; sleep 2
+  $B/Mouse hover 300 600; sleep 1; check "$MODE bar tool running: tabs show" "$(vis)" "['True']"
+  $B/Mouse hover 850 20; $B/Mouse hover 850 0; sleep 1.5; screencapture -x $S/$MODE-bartool-menu.png; check "$MODE bar tool running: menu bar pulled down, tabs make way" "$(vis)" "['False']"
+  $B/Mouse hover 300 600; sleep 2.5; screencapture -x $S/$MODE-bartool-after.png; check "$MODE bar tool running: mouse gone, tabs come back" "$(vis)" "['True']"
+  local x y; read x y < <(tab bar.txt); $B/Mouse path $x 200 $x 0 2>/dev/null || $B/Mouse hover $x 0; sleep 1; check "$MODE bar tool running: pushing up over a tab keeps the menu bar away" "$(vis)" "['True']"
+  pkill -x BarTool; pkill -9 -x TextEdit; $B/Mouse hover 300 600
+}
+
 edge() {  # 用真实软件"文本编辑"：测试窗口 DummyWin 没有菜单，它在最前面时系统不会拉下菜单栏
   pkill -f DummyWin; pkill -x WindowTabs; sleep 1.5; defaults delete com.solomenn.windowtabs savedGroups 2>/dev/null
   open $B/WindowTabs.app; sleep 3; echo hello > /tmp/edge.txt; open -a TextEdit /tmp/edge.txt; sleep 5
@@ -524,7 +550,7 @@ lim 15 osascript -e 'tell application "System Events" to tell dock preferences t
 defaults write com.solomenn.windowtabs testNotch "452,572,38"
 defaults write com.solomenn.windowtabs testBandIgnoresMouse -bool true
 sleep 3
-MODE=band; if [ -n "$ONLY" ]; then eval "$ONLY"; else top; keep; rare; kids; jump; edge; ux; names; pinone; slide; slide pin; row; run; covered; fi
+MODE=band; if [ -n "$ONLY" ]; then eval "$ONLY"; else top; keep; rare; kids; jump; edge; bartool; ux; names; pinone; slide; slide pin; row; run; covered; fi
 cp ~/Library/Logs/WindowTabs.log $S/band.log; rm -f ~/Library/Logs/WindowTabs.log
 # 3. 有刘海，但系统仍把菜单栏算在屏幕高度里：标签栏放在菜单栏上面一层（第 2 种里放在普通窗口那一层）
 lim 15 osascript -e 'tell application "System Events" to tell dock preferences to set autohide menu bar to false'
