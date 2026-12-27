@@ -1,8 +1,8 @@
 #!/bin/bash
-# 一直开着的测试机每次跑这个文件（ci/keep.sh 负责编译、开权限、开好桌面 2）
-# 现在做：贴顶边的测试（ci/top.sh）、切换桌面（ci/space.sh）和完整回归（ci/full.sh）都已经通过，把这台机器上编好的 WindowTabs 换到 Releases 里（install.sh 装的就是它）
-cd "$(dirname "$0")/../build"
-codesign --verify --deep --strict WindowTabs.app && rm -f WindowTabs.zip && ditto -c -k --keepParent WindowTabs.app WindowTabs.zip \
-  && gh release upload latest WindowTabs.zip --clobber --repo Solomenn/mac-window-tabs \
-  && echo "release: uploaded, md5 $(md5 -q WindowTabs.app/Contents/MacOS/WindowTabs)" > ../shots/result.txt || echo "release: failed" > ../shots/result.txt
-# 发布的提交：ed6fa9c（窗口贴到屏幕顶边后标签栏照样出来；拖到另一个桌面后标签栏跟过去；放大后底边不压到程序坞下面）
+# 试 diag.sh：开一个贴在顶上的窗口，跑一遍，看每一项都打印得出来
+cd "$(dirname "$0")/.."; B=$PWD/build
+pkill -f DummyWin; pkill -x WindowTabs; sleep 1; defaults write com.solomenn.windowtabs testNotch "452,572,38"
+rm -rf /Applications/WindowTabs.app; cp -R $B/WindowTabs.app /Applications/
+open $B/WindowTabs.app; sleep 3; $B/DummyWin Alpha 100 300 500 300 red > /dev/null 2>&1 & sleep 7
+perl -e 'alarm shift; exec @ARGV' 60 bash diag.sh > shots/diag.txt 2>&1
+pkill -f DummyWin; pkill -x WindowTabs; defaults delete com.solomenn.windowtabs testNotch; rm -rf /Applications/WindowTabs.app
