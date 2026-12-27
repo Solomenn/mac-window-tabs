@@ -2398,7 +2398,7 @@ final class Controller: NSObject {
         for d in all where (d[kCGWindowLayer as String] as? Int) == level {
             guard let b = d[kCGWindowBounds as String] as? [String: Any],
                   let r = CGRect(dictionaryRepresentation: b as CFDictionary), r.width > 300 else { continue }
-            if let pid = d[kCGWindowOwnerPID as String] as? Int, isBarTool(pid_t(pid)) { continue }
+            if let pid = d[kCGWindowOwnerPID as String] as? Int, false && isBarTool(pid_t(pid)) { continue }
             found = true
             let onScreen = (d[kCGWindowIsOnscreen as String] as? Bool) ?? false
             if onScreen && r.minY >= -1 { return true }
@@ -2425,6 +2425,9 @@ final class Controller: NSObject {
         let center = NSPoint(x: f.midX, y: primaryHeight() - f.midY)
         let screen = NSScreen.screens.first { $0.frame.contains(center) } ?? NSScreen.main
         guard let s = screen else { return 0 }
+        // 测试用：defaults write com.solomenn.windowtabs testTop 38，模拟真刘海屏：菜单栏自动隐藏着，系统仍把刘海那一条算在可用范围外面
+        let t = UserDefaults.standard.integer(forKey: "testTop")
+        if t > 0, s == NSScreen.screens.first { return CGFloat(t) }
         return primaryHeight() - s.visibleFrame.maxY
     }
 
