@@ -314,13 +314,13 @@ app.run()
 S
   swiftc -o $A/Contents/MacOS/BarTool /tmp/bartool.swift 2>/dev/null
   /usr/libexec/PlistBuddy -c "Add CFBundleIdentifier string test.bartool" -c "Add CFBundleExecutable string BarTool" -c "Add CFBundlePackageType string APPL" $A/Contents/Info.plist > /dev/null
-  vis() { python3 -c "import json;print(sorted(set(str(g.get('visible')) for g in json.load(open('$J'))['groups'] for t in g['tabs'] if t['title']=='bar.txt')))"; }
+  vis() { case "$($B/Bars)" in 0:*) echo no;; *) echo yes;; esac; }   # 屏幕上有没有看得见的标签栏（透明度大于 0）
   pkill -f DummyWin; pkill -x WindowTabs; pkill -9 -x TextEdit; sleep 1.5; defaults delete com.solomenn.windowtabs savedGroups 2>/dev/null
   open $A; sleep 2; open $B/WindowTabs.app; sleep 3; echo hello > /tmp/bar.txt; open -a TextEdit /tmp/bar.txt; sleep 5; $B/WinCtl setframe bar.txt 300 38 700 400; sleep 2
-  $B/Mouse hover 300 600; sleep 1; check "$MODE bar tool running: tabs show" "$(vis)" "['True']"
-  $B/Mouse hover 850 20; $B/Mouse hover 850 0; sleep 1.5; screencapture -x $S/$MODE-bartool-menu.png; check "$MODE bar tool running: menu bar pulled down, tabs make way" "$(vis)" "['False']"
-  $B/Mouse hover 300 600; sleep 2.5; screencapture -x $S/$MODE-bartool-after.png; check "$MODE bar tool running: mouse gone, tabs come back" "$(vis)" "['True']"
-  local x y; read x y < <(tab bar.txt); $B/Mouse path $x 200 $x 0 2>/dev/null || $B/Mouse hover $x 0; sleep 1; check "$MODE bar tool running: pushing up over a tab keeps the menu bar away" "$(vis)" "['True']"
+  $B/Mouse hover 300 600; sleep 1; check "$MODE bar tool running: tabs show" "$(vis)" yes
+  $B/Mouse hover 850 20; $B/Mouse hover 850 0; sleep 1.5; screencapture -x $S/$MODE-bartool-menu.png; check "$MODE bar tool running: menu bar pulled down, tabs make way" "$(vis)" no
+  $B/Mouse hover 300 600; sleep 2.5; screencapture -x $S/$MODE-bartool-after.png; check "$MODE bar tool running: mouse gone, tabs come back" "$(vis)" yes
+  local x y; read x y < <(tab bar.txt); $B/Mouse path $x 200 $x 0 2>/dev/null || $B/Mouse hover $x 0; sleep 1; check "$MODE bar tool running: pushing up over a tab keeps the menu bar away" "$(vis)" yes
   pkill -x BarTool; pkill -9 -x TextEdit; $B/Mouse hover 300 600
 }
 
