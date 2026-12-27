@@ -1491,6 +1491,8 @@ final class Controller: NSObject {
     var titles: [CGWindowID: (String, Date)] = [:]
     var lastSeen: [CGWindowID: Win] = [:]   // 每个窗口最后一次出现在屏幕上时的样子；程序被隐藏后靠它找回进程号
     var roomTries: [CGWindowID: Int] = [:]   // 每个窗口被往下挪过几次
+    var frameLastTick: [CGWindowID: CGRect] = [:]    // 上次 tick() 时每个窗口的位置和大小
+    var frameChangedAt: [CGWindowID: Date] = [:]     // 每个窗口上次被 tick() 看到位置或大小变了的时间；一直没变过的没有
     var roomSetAt: [CGWindowID: Date] = [:]  // 每个窗口最近一次被往下挪的时间
     var roomHeld: Set<CGWindowID> = []       // 被往下挪之后，tick() 看到过窗口真的停在了挪到的位置上
     var snapTries: [CGWindowID: Int] = [:]   // 每个窗口被往上挪到贴着刘海那一条下沿过几次
@@ -1697,6 +1699,21 @@ final class Controller: NSObject {
         // 上次 tick() 看不到、这次又出现的窗口：重新找一次它的窗口对象；这时找不到就接着用记下的（例如桌面还在滑动，系统还没把它列出来）
         //   例：在微信里点红色按钮 → 窗口藏起来 → 点微信的标签 → 窗口又出现，原来记下的窗口对象已经不能用了，要换成新的
         for (id, w) in wins where !shownLastTick.contains(id) { ax.refresh(w) }
+        // 哪些窗口的位置或大小和上次 tick() 不一样：记下变化的时间（layoutBar 等窗口停稳了才往下挪它）
+        //   而且是用户正按着鼠标拖它 → 它被往下挪过几次从头算起：用户又把它拖到顶上，不是程序自己弹回去的
+        for (id, w) in wins {
+            if let old = frameLastTick[id], old != w.frame {
+                frameChangedAt[id] = Date()
+                if NSEvent.pressedMouseButtons & 1 != 0, lastMouseDownWindow == id {
+                    roomTries[id] = 0
+                    snapTries[id] = 0
+                    roomSetAt[id] = nil
+                    roomHeld.remove(id)
+                }
+            }
+        }
+        frameLastTick = wins.mapValues { $0.frame }
+        frameChangedAt = frameChangedAt.filter { wins[$0.key] != nil }
         roomTries = roomTries.filter { wins[$0.key] != nil }
         roomSetAt = roomSetAt.filter { wins[$0.key] != nil }
         roomHeld = roomHeld.filter { wins[$0] != nil }
@@ -1878,7 +1895,11 @@ final class Controller: NSObject {
         if let t = g.elsewhereSince, Date().timeIntervalSince(t) > 1.5, Date().timeIntervalSince(spaceSwitchedAt) > 1 {
             g.elsewhereSince = nil
             log("tab bar of \(title(front.id)) is on another desktop, bring it here")
+            // 只收起来再放出来，系统还是把它放回原来的桌面；要先告诉系统"放出来时挪到当前桌面"，挪完再改回去
             g.panel.orderOut(nil)
+            g.panel.collectionBehavior.insert(.moveToActiveSpace)
+            g.panel.orderFront(nil)
+            g.panel.collectionBehavior.remove(.moveToActiveSpace)
             g.lastOrder = nil
         }
         let quiet = Date() < g.quietUntil
@@ -2128,7 +2149,9 @@ final class Controller: NSObject {
         //   鼠标左键还按着（用户正拖着窗口）时先不挪，等松手
         //   例：系统设置顶边在 y = 32、标签在 y = 6；Qoder 顶边在 y = 41、标签在 y = 15，压住系统设置的标题栏
         //       → Qoder 挪到 y = 32，两组标签都在 y = 6
-        if let b = band, !fromFast, f.minY > b.bottom + 1, f.minY - tabHeight < b.bottom - 1,
+        //   窗口的位置或大小还在变（系统正播着动画）时也先不挪，停稳 0.25 秒再挪
+        let settled = frameChangedAt[front.id].map { Date().timeIntervalSince($0) >= 0.25 } ?? true
+        if let b = band, !fromFast, settled, f.minY > b.bottom + 1, f.minY - tabHeight < b.bottom - 1,
            NSEvent.pressedMouseButtons & 1 == 0, snapTries[front.id, default: 0] < 3, let e = ax.element(front) {
             snapTries[front.id, default: 0] += 1
             let resizable = ax.isResizable(front)
@@ -2181,6 +2204,11 @@ final class Controller: NSObject {
             if f.maxY < 60 || f.minY > primaryHeight() - 60 { return }
             // 用户刚双击过（多半是双击标题栏放大窗口）：等 0.6 秒放大的动画播完再挪；动画中间挪，动画结束时窗口会被系统摆到别的位置
             if Date().timeIntervalSince(lastDoubleClick) < 0.6 { return }
+            // 窗口的位置或大小还在变（例如拖到屏幕顶边，系统正播着把它放大铺满的动画）？
+            //   是 → 等它停稳 0.25 秒再挪；动画中间挪，会马上被动画盖掉，3 次机会用完以后标签栏就再也不出来了
+            //   否 → 马上挪
+            //   例：窗口被拖到顶边 → 系统用 0.4 秒把它放大成 (0, 0, 1024, 711) → 停稳后挪成 (0, 38, 1024, 673) → 标签栏出现在它上面
+            if !settled { return }
             if tries < 3, let e = ax.element(front) {
                 roomTries[front.id] = tries + 1
                 roomSetAt[front.id] = Date()

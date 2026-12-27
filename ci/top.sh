@@ -44,10 +44,12 @@ say "== 3 推到顶边停 1.5 秒（系统自动铺满），松手"; drag $(titl
 st 3-tile-later 4
 drag $(title Alpha) 400 350; $B/Mouse hover 300 700; st 3-back
 say "== 4 再来 3 遍铺满"; for k in 1 2 3; do drag $(title Alpha) 400 0 1.5; $B/Mouse hover 300 600; st 4-tile-$k; drag $(title Alpha) 400 350; $B/Mouse hover 300 700; sleep 1; done
-say "== 5 推到左边、右边（系统自动占左半、右半）"; drag $(title Alpha) 0 300 1.5; $B/Mouse hover 300 600; st 5-left
-drag $(title Gam) 1023 300 1.5; $B/Mouse hover 300 600; st 5-right
-say "== 6 左上角"; drag $(title Alpha) 0 0 1.5; $B/Mouse hover 300 600; st 6-topleft
+say "== 5 推到左边、右边（系统自动占左半、右半）"; drag $(title Alpha) 0 300 0.5; $B/Mouse hover 300 600; st 5-left
+drag $(title Gam) 1023 300 0.5; $B/Mouse hover 300 600; st 5-right
+say "== 6 左上角"; drag $(title Alpha) 0 0 0.5; $B/Mouse hover 300 600; st 6-topleft
 say "== 7 双击标题栏放大"; drag $(title Alpha) 400 300; sleep 1; $B/Mouse dclick $(title Alpha); $B/Mouse hover 300 600; st 7-zoom
 say "== 8 程序自己把窗口摆到 y=0、20、32、38、46"; for y in 0 20 32 38 46; do $B/WinCtl setframe Alpha 100 $y 500 300; $B/WinCtl setframe Gam 560 $y 400 260; st 8-y$y 2.5; done
 say "== 9 鼠标碰顶边叫出菜单栏，再移开"; $B/Mouse hover 1000 0; st 9-menu 1.5; $B/Mouse hover 300 600; st 9-after 2.5
+say "== 10 拖到右边缘停 2.5 秒：窗口被带到桌面 2，标签栏要跟过去"; $B/WinCtl setframe Gam 400 300 400 260; sleep 1; drag $(title Gam) 1023 400 2.5; $B/Mouse hover 300 700; st 10-other-desktop 4
+$B/Mouse ctrl 123 0 0; st 10-back-to-1 2.5
 pkill -x WindowTabs; pkill -f DummyWin
