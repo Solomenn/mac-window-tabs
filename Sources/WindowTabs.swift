@@ -1150,6 +1150,7 @@ final class Group {
     var barRect = CGRect.zero        // 标签栏的位置，左上角为原点
     var lastOrder: (CGWindowID, Int)?
     var placed: (NSRect, Date) = (.zero, .distantPast)   // 上次 tick() 看到的标签栏位置（WindowTabs 自己放的），和它变成这个位置的时间
+    var alignedTo: CGRect?           // 上次把组里后面的窗口往哪个位置和大小摆；还没摆过时是 nil
     var elsewhereSince: Date?        // 窗口在当前桌面上、标签栏却在别的桌面上，这种情况从什么时候开始；没有这种情况时是 nil
     let panel: TabBarPanel
 
@@ -1899,7 +1900,8 @@ final class Controller: NSObject {
             g.panel.orderOut(nil)
             g.panel.collectionBehavior.insert(.moveToActiveSpace)
             g.panel.orderFront(nil)
-            g.panel.collectionBehavior.remove(.moveToActiveSpace)
+            let panel = g.panel
+            DispatchQueue.main.asyncAfter(deadline: .now() + 0.5) { panel.collectionBehavior.remove(.moveToActiveSpace) }
             g.lastOrder = nil
         }
         let quiet = Date() < g.quietUntil
@@ -1964,6 +1966,13 @@ final class Controller: NSObject {
     //       → Chromium 被摆回 (153, 41)、变成和组一样大，不再从 Qoder 左边露出一截
     func alignMembers(_ g: Group, active a: Win) {
         guard g.members.count > 1, let gf = g.frame, NSEvent.pressedMouseButtons & 1 == 0 else { return }
+        // active 窗口还在变（系统正播着铺满的动画）→ 等它停稳再摆后面的窗口：动画中间摆的位置都是半路上的
+        if !isSettled(a.id) { return }
+        // 组换了位置或大小 → 每个窗口都可以重新摆一次（"摆不动的窗口不反复摆"只对同一个位置算）
+        if g.alignedTo != gf {
+            g.alignedTo = gf
+            for id in g.members { aligned[id] = nil }
+        }
         var activeFull: Bool?   // active 窗口是不是全屏：有窗口要摆时才去问系统，平时不多花这一次查询
         for id in g.members where id != a.id {
             guard let w = wins[id] else { continue }
@@ -2110,6 +2119,12 @@ final class Controller: NSObject {
         axSetFrame(e, f)
     }
 
+    // 窗口停稳了吗：位置和大小 0.25 秒没变，而且不是用户刚拖完它（松手不到 0.4 秒）
+    func isSettled(_ id: CGWindowID) -> Bool {
+        if let t = frameChangedAt[id], Date().timeIntervalSince(t) < 0.25 { return false }
+        return !(lastMouseDownWindow == id && Date().timeIntervalSince(lastMouseActivity) < 0.4)
+    }
+
     // 标签栏总是放在当前窗口的正上方，不压窗口自己的内容：
     //   标签栏最高能放到哪：
     //     屏幕有刘海，并且菜单栏设成了自动隐藏 → 屏幕顶边；窗口顶边最高到刘海那一条的下沿
@@ -2150,7 +2165,8 @@ final class Controller: NSObject {
         //   例：系统设置顶边在 y = 32、标签在 y = 6；Qoder 顶边在 y = 41、标签在 y = 15，压住系统设置的标题栏
         //       → Qoder 挪到 y = 32，两组标签都在 y = 6
         //   窗口的位置或大小还在变（系统正播着动画）时也先不挪，停稳 0.25 秒再挪
-        let settled = frameChangedAt[front.id].map { Date().timeIntervalSince($0) >= 0.25 } ?? true
+        //   用户刚把它拖到这里、松手不到 0.4 秒时也先不挪：系统的动画要过一会儿才开始播
+        let settled = isSettled(front.id)
         if let b = band, !fromFast, settled, f.minY > b.bottom + 1, f.minY - tabHeight < b.bottom - 1,
            NSEvent.pressedMouseButtons & 1 == 0, snapTries[front.id, default: 0] < 3, let e = ax.element(front) {
             snapTries[front.id, default: 0] += 1
@@ -2208,7 +2224,8 @@ final class Controller: NSObject {
             //   是 → 等它停稳 0.25 秒再挪；动画中间挪，会马上被动画盖掉，3 次机会用完以后标签栏就再也不出来了
             //   否 → 马上挪
             //   例：窗口被拖到顶边 → 系统用 0.4 秒把它放大成 (0, 0, 1024, 711) → 停稳后挪成 (0, 38, 1024, 673) → 标签栏出现在它上面
-            if !settled { return }
+            //   每秒 60 次的 fastTick() 不挪：它看到的位置变化还没被 tick() 记下，不知道窗口停稳了没有
+            if fromFast || !settled { return }
             if tries < 3, let e = ax.element(front) {
                 roomTries[front.id] = tries + 1
                 roomSetAt[front.id] = Date()
