@@ -2398,7 +2398,7 @@ final class Controller: NSObject {
         for d in all where (d[kCGWindowLayer as String] as? Int) == level {
             guard let b = d[kCGWindowBounds as String] as? [String: Any],
                   let r = CGRect(dictionaryRepresentation: b as CFDictionary), r.width > 300 else { continue }
-            if let pid = d[kCGWindowOwnerPID as String] as? Int, false && isBarTool(pid_t(pid)) { continue }
+            if let pid = d[kCGWindowOwnerPID as String] as? Int, isBarTool(pid_t(pid)) { continue }
             found = true
             let onScreen = (d[kCGWindowIsOnscreen as String] as? Bool) ?? false
             if onScreen && r.minY >= -1 { return true }
