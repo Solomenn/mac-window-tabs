@@ -1128,6 +1128,12 @@ final class TabBarPanel: NSPanel {
     // 系统默认会把窗口挪出菜单栏和刘海那一条；标签栏要放进那一条，所以原样保留程序给的位置
     override func constrainFrameRect(_ frameRect: NSRect, to screen: NSScreen?) -> NSRect { frameRect }
 
+    // 标签栏收起时顺便收起它下面显示着的名字小窗：组被清掉后标签栏会释放，靠它自己的定时器就再也收不起来了
+    override func orderOut(_ sender: Any?) {
+        bar.hideTip()
+        super.orderOut(sender)
+    }
+
     override var canBecomeKey: Bool { false }
     override var canBecomeMain: Bool { false }
 
