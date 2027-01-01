@@ -1956,9 +1956,10 @@ final class Controller: NSObject {
         //   但标签栏就在当前桌面上、窗口却看不到，连续 1 秒都这样，并且离上次切换桌面超过 2 秒？
         //     是 → 程序把窗口关掉了、只是没销毁，标签栏下面已经没有窗口：收起标签栏；窗口再出现时标签栏跟着回来
         //     否 → 不动
+        //     正在调度中心里时不算：太小的缩略图 scan() 会跳过，看起来像窗口没了
         //     例：RoxyChrome 的窗口"金枝"单独一组 → 窗口关了、系统里还留着它 → 1 秒后那条空标签栏收起来
         guard let front = ms.min(by: { $0.z < $1.z }) else {
-            guard g.panel.isVisible, g.panel.isOnActiveSpace, Date().timeIntervalSince(spaceSwitchedAt) > 2 else { g.unseenSince = nil; return }
+            guard drawnAway.isEmpty, g.panel.isVisible, g.panel.isOnActiveSpace, Date().timeIntervalSince(spaceSwitchedAt) > 2 else { g.unseenSince = nil; return }
             let since = g.unseenSince ?? Date()
             g.unseenSince = since
             if Date().timeIntervalSince(since) > 1 {
