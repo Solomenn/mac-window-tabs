@@ -1,0 +1,2 @@
+2027-01-01 12:26:33 +0000 strip tap started
+2027-01-01 12:26:33 +0000 cmd-W tap started
