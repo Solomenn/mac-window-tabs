@@ -1,7 +1,7 @@
 #!/bin/bash
 # 要测调度中心时，把 ci/job.sh 写成运行这个文件（一直开着的测试机跑的是 ci/job.sh）
 # 现在测：
-#   1. Alpha、Beta、Gam 合成一组 → 打开调度中心 → 点其中一个缩略图回来 → 每个窗口的位置和大小都要和进去之前一样；每个窗口连着点两次：第二次点的是当前窗口的缩略图，旧版就是这样把组改成缩略图大小的
+#   1. Alpha、Beta、Gam 合成一组 → 打开调度中心 → 点其中一个缩略图回来 → 每个窗口的位置和大小都要和进去之前一样；每个窗口点三次，每次先点一下窗口里面再进调度中心：旧版就是这样把组改成缩略图大小的
 #      先用这次的新版跑，再用 Releases 里现在的旧版跑一遍（看能不能重现问题）
 #   2. 一个单独成组的窗口被程序藏起来（不销毁）→ 空标签栏要收起来 → 窗口再出现，标签栏要回来
 #   3. 拖标题栏、拖边角，整组照样跟着走
@@ -28,7 +28,10 @@ round() {  # round 名字 程序路径
   check "$1 setup: one group" "$(python3 ci/state.py count Alpha)" 3
   F0=$(frames); P0=$(bar Alpha)
   say "== $1: grouped $(python3 ci/state.py count Alpha) tabs, frames $F0, bar $P0"
-  for w in Alpha Beta Gam; do for k in 1 2; do
+  for w in Alpha Beta Gam; do for k in 1 2 3; do
+    # 先点标签切到这个窗口、再点一下窗口里面：调度中心里的点击 WindowTabs 只收得到松开，它记着的"鼠标按在哪个窗口上"是进去之前的这一下
+    $B/Mouse click $(tab $w); sleep 1.2; read X Y W H <<< "$($B/WinCtl frame $w)"
+    $B/Mouse click $((X + W / 2)) $((Y + H / 2)); sleep 1.2
     open -a "Mission Control"; sleep 1.8
     D=$($B/WinCtl drawn $w)
     [ $k$w = 1Beta ] && screencapture -x $S/$1-mission.png
@@ -39,6 +42,7 @@ round() {  # round 名字 程序路径
     [ "$(frames)" != "$F0" ] && screencapture -x $S/$1-bad-$k$w.png
   done; done
   screencapture -x $S/$1-end.png
+  say "$1 taps: started $(grep -c 'tap started' $L), not created $(grep -c 'tap not created' $L)"
   cp $L $S/$1.log
 }
 rm -rf /tmp/old && mkdir -p /tmp/old && curl -fsSL -o /tmp/old/w.zip https://github.com/Solomenn/mac-window-tabs/releases/latest/download/WindowTabs.zip && ditto -x -k /tmp/old/w.zip /tmp/old
