@@ -1,0 +1,4 @@
+2027-01-01 12:26:33 +0000 start trusted=true
+2027-01-01 12:26:33 +0000 strip tap started
+2027-01-01 12:26:33 +0000 cmd-W tap started
+2027-01-01 12:26:33 +0000 screen frame=(0.0, 0.0, 1024.0, 768.0) visible=(0.0, 63.0, 1024.0, 674.0) safeTop=0.0 left=nil right=nil _HIHideMenuBar=Optional(0) menuBarOnScreen=Optional(true) autoHide=false
