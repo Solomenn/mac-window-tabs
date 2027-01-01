@@ -1164,6 +1164,8 @@ final class Group {
     var lastOrder: (CGWindowID, Int)?
     var placed: (NSRect, Date) = (.zero, .distantPast)   // 上次 tick() 看到的标签栏位置（WindowTabs 自己放的），和它变成这个位置的时间
     var alignedTo: CGRect?           // 上次把组里后面的窗口往哪个位置和大小摆；还没摆过时是 nil
+    var unseenSince: Date?           // 标签栏在当前桌面上、组里的窗口却一个都看不到，这种情况从什么时候开始；没有这种情况时是 nil
+    var frozen = false               // 组里有窗口被系统临时画到了别处（见 Controller 的 drawnAway），组先不动
     var elsewhereSince: Date?        // 窗口在当前桌面上、标签栏却在别的桌面上，这种情况从什么时候开始；没有这种情况时是 nil
     let panel: TabBarPanel
 
@@ -1651,6 +1653,58 @@ final class Controller: NSObject {
     // 辅助功能权限从有变成没有（传 false）、从没有变成有（传 true）时调用；菜单栏图标用它切换成警告样子、再切回来
     var onTrustChange: ((Bool) -> Void)?
 
+    // 系统有没有把窗口临时画到别处（例如进了调度中心，窗口被缩小排开；窗口自己其实没动）：
+    //   系统的窗口列表报的是画出来的位置和大小，辅助功能接口报的是窗口真正的位置和大小，两个对不上 → 是临时画到别处
+    //   例：Edge 真正在 (47, 81)、大小 1317 x 812 → 进调度中心 → 窗口列表报 (311, 478)、372 x 241，辅助功能接口报的还是 1317 x 812
+    //       → Edge 记进 drawnAway，它那一组先不动 → 退出调度中心，两个又对上了 → 从 drawnAway 去掉，照常
+    var drawnAway: Set<CGWindowID> = []
+    var agreed: [CGWindowID: CGRect] = [:]      // 每个窗口上次两个对得上时，窗口列表报的位置和大小
+    var awaySince: [CGWindowID: Date] = [:]     // drawnAway 里的每个窗口，从什么时候开始对不上
+
+    // 每次 tick() 拿到窗口列表后调用一次，更新 drawnAway。组里每个看得到的窗口：
+    //   窗口列表报的和上次对得上时一样 → 没动，不用问它的程序
+    //   它的程序正在卡、问不到 → 保持原来的结论
+    //   相差不到 1 → 对得上
+    //   对不上 → 记进 drawnAway；鼠标左键按着时只看大小（拖标题栏时窗口列表会比程序快一点，位置本来就会差一些）
+    //     从来没对上过的窗口（有的程序两边一直报得不一样）→ 只有同时还有别的窗口对不上时才记
+    //     对不上超过 5 秒，而别的窗口都对得上 → 是这个程序自己报得不一样，不是调度中心，去掉
+    func checkDrawnAway() {
+        let down = NSEvent.pressedMouseButtons & 1 != 0
+        agreed = agreed.filter { wins[$0.key] != nil }
+        drawnAway = drawnAway.filter { wins[$0] != nil }
+        var off: [CGWindowID] = [], on = 0
+        for id in groups.flatMap({ $0.members }) {
+            guard let w = wins[id] else { continue }
+            if agreed[id] == w.frame { drawnAway.remove(id); on += 1; continue }
+            if ax.isSlow(w.pid) { continue }
+            guard let e = ax.element(w), let real = ax.timed(w.pid, { axFrame(e) }) else { continue }
+            let sizeOff = abs(real.width - w.frame.width) > 1 || abs(real.height - w.frame.height) > 1
+            let placeOff = abs(real.minX - w.frame.minX) > 1 || abs(real.minY - w.frame.minY) > 1
+            if sizeOff || placeOff && !down { off.append(id) } else if !placeOff {
+                agreed[id] = w.frame
+                drawnAway.remove(id)
+                on += 1
+            }
+        }
+        if !drawnAway.isEmpty || off.contains(where: { agreed[$0] != nil }) { drawnAway.formUnion(off) }
+        awaySince = awaySince.filter { drawnAway.contains($0.key) }
+        for id in drawnAway {
+            let since = awaySince[id] ?? Date()
+            awaySince[id] = since
+            if on > 0, Date().timeIntervalSince(since) > 5 {
+                log("\(title(id)) keeps reporting another frame than the window list, stop waiting for it")
+                agreed[id] = nil
+                drawnAway.remove(id)
+            }
+        }
+    }
+
+    // 窗口真正的位置和大小；问不到时用窗口列表报的
+    func realFrame(_ w: Win) -> CGRect {
+        if ax.isSlow(w.pid) { return w.frame }
+        return ax.element(w).flatMap { e in ax.timed(w.pid) { axFrame(e) } } ?? w.frame
+    }
+
     @objc func tick() {
         // 有没有辅助功能权限？
         //   没有 → 所有标签栏先收起来（读不到窗口，留着的标签栏不会再更新，哪个标签亮着也不对）；什么也不做
@@ -1851,6 +1905,7 @@ final class Controller: NSObject {
 
         // 桌面正在滑动：组都不更新（窗口位置是滑到一半的，按它摆会收起标签栏、把窗口拉走）
         if !sliding {
+            checkDrawnAway()
             for g in groups { update(g) }
             orderBandBars()
         }
@@ -1860,7 +1915,7 @@ final class Controller: NSObject {
 
     func makeGroup(_ members: [CGWindowID]) -> Group {
         let g = Group(members)
-        g.frame = members.first.flatMap { wins[$0]?.frame }
+        g.frame = members.first.flatMap { wins[$0] }.map { realFrame($0) }
         g.panel.bar.onClick = { [weak self] id in self?.focus(id) }
         g.panel.bar.onRename = { [weak self] id in self?.renameInPlace(id) }
         g.panel.bar.onPress = { [weak self] in self?.focusTurn += 1; self?.nameBox?.finish(save: true) }
@@ -1898,7 +1953,24 @@ final class Controller: NSObject {
         let ms = g.members.compactMap { wins[$0] }
         // 组里的窗口一个都看不到（多半是在别的桌面上；被藏起来、最小化、关掉的窗口已经被拿出组了）：
         //   标签栏不动，留在它自己的桌面上；切回那个桌面时，它跟着桌面一起出现，不用重新摆
-        guard let front = ms.min(by: { $0.z < $1.z }) else { return }
+        //   但标签栏就在当前桌面上、窗口却看不到，连续 1 秒都这样，并且离上次切换桌面超过 2 秒？
+        //     是 → 程序把窗口关掉了、只是没销毁，标签栏下面已经没有窗口：收起标签栏；窗口再出现时标签栏跟着回来
+        //     否 → 不动
+        //     例：RoxyChrome 的窗口"金枝"单独一组 → 窗口关了、系统里还留着它 → 1 秒后那条空标签栏收起来
+        guard let front = ms.min(by: { $0.z < $1.z }) else {
+            guard g.panel.isVisible, g.panel.isOnActiveSpace, Date().timeIntervalSince(spaceSwitchedAt) > 2 else { g.unseenSince = nil; return }
+            let since = g.unseenSince ?? Date()
+            g.unseenSince = since
+            if Date().timeIntervalSince(since) > 1 {
+                log("no window under the tab bar of \(g.members.map { title($0) }), hide the bar")
+                g.unseenSince = nil
+                g.panel.orderOut(nil)
+                g.lastOrder = nil
+                g.barRect = .zero
+            }
+            return
+        }
+        g.unseenSince = nil
         // 窗口在当前桌面上，标签栏却还留在别的桌面上（窗口被挪到了这个桌面），并且不是刚切换完桌面？
         //   是 → 先把标签栏收起来，下面重新摆，它就出现在当前桌面上
         //   否 → 不动（刚切换完桌面的 1 秒内，系统可能还没把"当前桌面"换过来）
@@ -1942,7 +2014,20 @@ final class Controller: NSObject {
             return
         }
 
-        follow(g, a, a.frame, quiet: quiet)
+        // 组里有窗口被系统临时画到了别处（例如进了调度中心）？
+        //   是 → 组的位置和大小不变，窗口一个都不挪，标签栏留在原位；等窗口回来再照常
+        //   否 → 照常往下做
+        //   刚点了标签、刚有窗口加入组时不等：那时窗口正被 WindowTabs 自己挪过去，下面都按组的位置算，不看窗口列表报的
+        let placing = g.members.count > 1 && (quiet || Date() < g.settleUntil)
+        let away = placing ? nil : ms.first { drawnAway.contains($0.id) }
+        if (away != nil) != g.frozen {
+            g.frozen = away != nil
+            if let w = away { log("\(title(w.id)) is drawn at \(w.frame) for now (Mission Control?), leave group at \(g.frame ?? .zero)") }
+            else { log("windows of \(title(a.id)) are back, group at \(g.frame ?? .zero)") }
+        }
+        if away != nil { return }
+
+        if !drawnAway.contains(a.id) { follow(g, a, a.frame, quiet: quiet) }
         if !quiet { alignMembers(g, active: a) }
         layoutBar(g, front: a)
     }
@@ -2008,6 +2093,7 @@ final class Controller: NSObject {
     //     是，但 a 大小固定（例如系统设置） → 只改组的位置；其余组员只挪位置，大小不变
     //     否（换了 active 窗口，或者没变） → 组不变
     //   例：组里是 Edge 和 VS Code，系统设置被拖进组 → 系统设置还是原来的大小，Edge 和 VS Code 也不变小
+    var followLoggedAt = Date.distantPast   // 上次组跟着窗口改位置的时间
     func follow(_ g: Group, _ a: Win, _ f: CGRect, quiet: Bool) {
         if quiet { return }
         // active 窗口全屏了：组里其他窗口不跟着变成全屏那么大；退出全屏后窗口回到原来的位置和大小，组也不变
@@ -2053,6 +2139,8 @@ final class Controller: NSObject {
                 if let e = ax.element(a) { axSetFrame(e, target) }
             }
         }
+        if Date().timeIntervalSince(followLoggedAt) > 1 { log("group follows \(title(a.id)) \(old) -> \(target)") }   // 拖动时一秒几十次，只记每一串的第一次
+        followLoggedAt = Date()
         g.frame = target
         for id in g.members where id != a.id {
             if let w = wins[id], w.frame != target, let e = ax.element(w) { axSetFrame(e, target) }

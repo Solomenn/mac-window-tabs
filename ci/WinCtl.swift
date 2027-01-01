@@ -36,6 +36,15 @@ enum Main {
             print("none")
             return
         }
+        // drawn 标题：打印系统现在把这个窗口画在哪、多大（调度中心里是缩略图的位置和大小；frame 打印的是窗口真正的）
+        if cmd == "drawn" {
+            let list = CGWindowListCopyWindowInfo([.optionOnScreenOnly], kCGNullWindowID) as? [[String: Any]] ?? []
+            for w in list where w[kCGWindowName as String] as? String == title && w[kCGWindowOwnerName as String] as? String != "WindowTabs" {
+                guard let b = w[kCGWindowBounds as String] as? [String: Any], let r = CGRect(dictionaryRepresentation: b as CFDictionary) else { continue }
+                print(Int(r.minX), Int(r.minY), Int(r.width), Int(r.height)); return
+            }
+            print("none"); return
+        }
         for app in NSWorkspace.shared.runningApplications {
             let el = AXUIElementCreateApplication(app.processIdentifier)
             var v: CFTypeRef?

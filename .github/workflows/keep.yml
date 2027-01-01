@@ -1,6 +1,6 @@
 name: keep
 
-# 一直开着的测试机：手动开一次，最多开 6 小时；期间 main 上的 ci/job.sh 或程序一变就马上测，结果推到 ci-keep 分支
+# 一直开着的测试机：手动开一次，最多开 6 小时；期间所选分支上的 ci/job.sh 或程序一变就马上测，结果推到 ci-keep 分支
 on:
   workflow_dispatch:
     inputs:
@@ -26,5 +26,6 @@ jobs:
       - name: 一直等新的测试
         env:
           GH_TOKEN: ${{ github.token }}
+          WATCH_BRANCH: ${{ github.ref_name }}
           KEEP_BRANCH: ci-keep-${{ inputs.os || 'macos-26' }}
         run: cp ci/keep.sh /tmp/keep.sh && bash /tmp/keep.sh "$PWD"
