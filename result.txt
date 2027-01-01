@@ -1,0 +1,61 @@
+PASS new setup: one group: 3
+== new: grouped 3 tabs, frames 100 118 700 482|100 118 700 482|100 118 700 482, bar [[106, 92, 600, 26]]
+PASS new 1 click Alpha thumbnail (drawn at 338 488 307 212): 100 118 700 482|100 118 700 482|100 118 700 482
+PASS new 1 bar after Alpha: [[106, 92, 600, 26]]
+PASS new 2 click Alpha thumbnail (drawn at 338 488 307 212): 100 118 700 482|100 118 700 482|100 118 700 482
+PASS new 2 bar after Alpha: [[106, 92, 600, 26]]
+PASS new 3 click Alpha thumbnail (drawn at 338 488 307 212): 100 118 700 482|100 118 700 482|100 118 700 482
+PASS new 3 bar after Alpha: [[106, 92, 600, 26]]
+PASS new 4 click Alpha thumbnail (drawn at 338 488 307 212): 100 118 700 482|100 118 700 482|100 118 700 482
+PASS new 4 bar after Alpha: [[106, 92, 600, 26]]
+PASS new 5 click Alpha thumbnail (drawn at 338 488 307 212): 100 118 700 482|100 118 700 482|100 118 700 482
+PASS new 5 bar after Alpha: [[106, 92, 600, 26]]
+PASS new 1 click Beta thumbnail (drawn at 338 488 307 212): 100 118 700 482|100 118 700 482|100 118 700 482
+PASS new 1 bar after Beta: [[106, 92, 600, 26]]
+PASS new 2 click Beta thumbnail (drawn at 338 488 307 212): 100 118 700 482|100 118 700 482|100 118 700 482
+PASS new 2 bar after Beta: [[106, 92, 600, 26]]
+PASS new 3 click Beta thumbnail (drawn at 338 488 307 212): 100 118 700 482|100 118 700 482|100 118 700 482
+PASS new 3 bar after Beta: [[106, 92, 600, 26]]
+PASS new 4 click Beta thumbnail (drawn at 338 488 307 212): 100 118 700 482|100 118 700 482|100 118 700 482
+PASS new 4 bar after Beta: [[106, 92, 600, 26]]
+PASS new 5 click Beta thumbnail (drawn at 338 488 307 212): 100 118 700 482|100 118 700 482|100 118 700 482
+PASS new 5 bar after Beta: [[106, 92, 600, 26]]
+PASS new 1 click Gam thumbnail (drawn at 338 488 307 212): 100 118 700 482|100 118 700 482|100 118 700 482
+PASS new 1 bar after Gam: [[106, 92, 600, 26]]
+PASS new 2 click Gam thumbnail (drawn at 338 488 307 212): 100 118 700 482|100 118 700 482|100 118 700 482
+PASS new 2 bar after Gam: [[106, 92, 600, 26]]
+PASS new 3 click Gam thumbnail (drawn at 338 488 307 212): 100 118 700 482|100 118 700 482|100 118 700 482
+PASS new 3 bar after Gam: [[106, 92, 600, 26]]
+PASS new 4 click Gam thumbnail (drawn at 338 488 307 212): 100 118 700 482|100 118 700 482|100 118 700 482
+PASS new 4 bar after Gam: [[106, 92, 600, 26]]
+PASS new 5 click Gam thumbnail (drawn at 338 488 307 212): 100 118 700 482|100 118 700 482|100 118 700 482
+PASS new 5 bar after Gam: [[106, 92, 600, 26]]
+new taps: started 2, not created 0
+== drag and resize still move the group
+PASS title bar drag: others follow Gam: 170 164 700 482|170 164 700 482|170 164 700 482
+PASS corner drag: others follow Gam: 170 164 606 482|170 164 606 482|170 164 606 482
+== window hidden by its own app
+bars with window: 1: 206,110,200,26 | wins 
+PASS empty bar hidden: 0
+PASS bar back with the window: 1
+PASS old setup: one group: 3
+== old: grouped 3 tabs, frames 100 118 700 482|100 118 700 482|100 118 700 482, bar [[106, 92, 600, 26]]
+PASS old 1 click Alpha thumbnail (drawn at 338 488 307 212): 100 118 700 482|100 118 700 482|100 118 700 482
+PASS old 1 bar after Alpha: [[106, 92, 600, 26]]
+PASS old 2 click Alpha thumbnail (drawn at 338 488 307 212): 100 118 700 482|100 118 700 482|100 118 700 482
+PASS old 2 bar after Alpha: [[106, 92, 600, 26]]
+PASS old 3 click Alpha thumbnail (drawn at 338 488 307 212): 100 118 700 482|100 118 700 482|100 118 700 482
+PASS old 3 bar after Alpha: [[106, 92, 600, 26]]
+PASS old 1 click Beta thumbnail (drawn at 338 488 307 212): 100 118 700 482|100 118 700 482|100 118 700 482
+PASS old 1 bar after Beta: [[106, 92, 600, 26]]
+PASS old 2 click Beta thumbnail (drawn at 338 488 307 212): 100 118 700 482|100 118 700 482|100 118 700 482
+PASS old 2 bar after Beta: [[106, 92, 600, 26]]
+PASS old 3 click Beta thumbnail (drawn at 338 488 307 212): 100 118 700 482|100 118 700 482|100 118 700 482
+PASS old 3 bar after Beta: [[106, 92, 600, 26]]
+PASS old 1 click Gam thumbnail (drawn at 338 488 307 212): 100 118 700 482|100 118 700 482|100 118 700 482
+PASS old 1 bar after Gam: [[106, 92, 600, 26]]
+PASS old 2 click Gam thumbnail (drawn at 338 488 307 212): 100 118 700 482|100 118 700 482|100 118 700 482
+PASS old 2 bar after Gam: [[106, 92, 600, 26]]
+FAIL old 3 click Gam thumbnail (drawn at 338 488 307 212): got 338 488 307 212|338 488 307 212|100 118 700 482, want 100 118 700 482|100 118 700 482|100 118 700 482
+PASS old 3 bar after Gam: [[106, 92, 600, 26]]
+old taps: started 0, not created 48

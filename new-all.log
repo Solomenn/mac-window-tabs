@@ -1,0 +1,110 @@
+2027-01-01 12:21:27 +0000 start trusted=true
+2027-01-01 12:21:27 +0000 strip tap started
+2027-01-01 12:21:27 +0000 cmd-W tap started
+2027-01-01 12:21:27 +0000 screen frame=(0.0, 0.0, 1024.0, 768.0) visible=(0.0, 57.0, 1024.0, 680.0) safeTop=0.0 left=nil right=nil _HIHideMenuBar=Optional(0) menuBarOnScreen=Optional(true) autoHide=false
+2027-01-01 12:21:30 +0000 mouseDown index=0 on=tab
+2027-01-01 12:21:31 +0000 finish dragging=true exact=true
+2027-01-01 12:21:31 +0000 join Gam -> Alpha
+2027-01-01 12:21:35 +0000 mouseDown index=0 on=tab
+2027-01-01 12:21:37 +0000 finish dragging=true exact=true
+2027-01-01 12:21:37 +0000 join Beta -> Gam
+2027-01-01 12:21:43 +0000 mouseDown index=0 on=tab
+2027-01-01 12:21:43 +0000 finish dragging=false exact=true
+2027-01-01 12:21:43 +0000 click Alpha
+2027-01-01 12:21:44 +0000 click Alpha result: frontmost=true
+2027-01-01 12:21:47 +0000 Alpha is drawn at (338.0, 488.0, 307.0, 212.0) for now (Mission Control?), leave group at (100.0, 118.0, 700.0, 482.0)
+2027-01-01 12:21:49 +0000 windows of Alpha are back, group at (100.0, 118.0, 700.0, 482.0)
+2027-01-01 12:21:52 +0000 mouseDown index=0 on=tab
+2027-01-01 12:21:52 +0000 finish dragging=false exact=true
+2027-01-01 12:21:52 +0000 click Alpha
+2027-01-01 12:21:52 +0000 click Alpha result: frontmost=true
+2027-01-01 12:21:55 +0000 Alpha is drawn at (338.0, 488.0, 307.0, 212.0) for now (Mission Control?), leave group at (100.0, 118.0, 700.0, 482.0)
+2027-01-01 12:21:58 +0000 windows of Alpha are back, group at (100.0, 118.0, 700.0, 482.0)
+2027-01-01 12:22:01 +0000 mouseDown index=0 on=tab
+2027-01-01 12:22:01 +0000 finish dragging=false exact=true
+2027-01-01 12:22:01 +0000 click Alpha
+2027-01-01 12:22:01 +0000 click Alpha result: frontmost=true
+2027-01-01 12:22:04 +0000 Alpha is drawn at (338.0, 488.0, 307.0, 212.0) for now (Mission Control?), leave group at (100.0, 118.0, 700.0, 482.0)
+2027-01-01 12:22:06 +0000 windows of Alpha are back, group at (100.0, 118.0, 700.0, 482.0)
+2027-01-01 12:22:10 +0000 mouseDown index=0 on=tab
+2027-01-01 12:22:10 +0000 finish dragging=false exact=true
+2027-01-01 12:22:10 +0000 click Alpha
+2027-01-01 12:22:11 +0000 click Alpha result: frontmost=true
+2027-01-01 12:22:14 +0000 Alpha is drawn at (338.0, 488.0, 307.0, 212.0) for now (Mission Control?), leave group at (100.0, 118.0, 700.0, 482.0)
+2027-01-01 12:22:16 +0000 windows of Alpha are back, group at (100.0, 118.0, 700.0, 482.0)
+2027-01-01 12:22:19 +0000 mouseDown index=0 on=tab
+2027-01-01 12:22:19 +0000 finish dragging=false exact=true
+2027-01-01 12:22:19 +0000 click Alpha
+2027-01-01 12:22:20 +0000 click Alpha result: frontmost=true
+2027-01-01 12:22:23 +0000 Alpha is drawn at (338.0, 488.0, 307.0, 212.0) for now (Mission Control?), leave group at (100.0, 118.0, 700.0, 482.0)
+2027-01-01 12:22:25 +0000 windows of Alpha are back, group at (100.0, 118.0, 700.0, 482.0)
+2027-01-01 12:22:28 +0000 mouseDown index=1 on=tab
+2027-01-01 12:22:28 +0000 finish dragging=false exact=true
+2027-01-01 12:22:28 +0000 click Beta
+2027-01-01 12:22:29 +0000 click Beta result: frontmost=true
+2027-01-01 12:22:32 +0000 Alpha is drawn at (18.0, 331.0, 307.0, 212.0) for now (Mission Control?), leave group at (100.0, 118.0, 700.0, 482.0)
+2027-01-01 12:22:34 +0000 windows of Beta are back, group at (100.0, 118.0, 700.0, 482.0)
+2027-01-01 12:22:38 +0000 mouseDown index=1 on=tab
+2027-01-01 12:22:38 +0000 finish dragging=false exact=true
+2027-01-01 12:22:38 +0000 click Beta
+2027-01-01 12:22:38 +0000 click Beta result: frontmost=true
+2027-01-01 12:22:41 +0000 Alpha is drawn at (18.0, 331.0, 307.0, 212.0) for now (Mission Control?), leave group at (100.0, 118.0, 700.0, 482.0)
+2027-01-01 12:22:43 +0000 windows of Beta are back, group at (100.0, 118.0, 700.0, 482.0)
+2027-01-01 12:22:47 +0000 mouseDown index=1 on=tab
+2027-01-01 12:22:47 +0000 finish dragging=false exact=true
+2027-01-01 12:22:47 +0000 click Beta
+2027-01-01 12:22:47 +0000 click Beta result: frontmost=true
+2027-01-01 12:22:50 +0000 Alpha is drawn at (18.0, 331.0, 307.0, 212.0) for now (Mission Control?), leave group at (100.0, 118.0, 700.0, 482.0)
+2027-01-01 12:22:52 +0000 windows of Beta are back, group at (100.0, 118.0, 700.0, 482.0)
+2027-01-01 12:22:56 +0000 mouseDown index=1 on=tab
+2027-01-01 12:22:56 +0000 finish dragging=false exact=true
+2027-01-01 12:22:56 +0000 click Beta
+2027-01-01 12:22:56 +0000 click Beta result: frontmost=true
+2027-01-01 12:22:59 +0000 Alpha is drawn at (18.0, 331.0, 307.0, 212.0) for now (Mission Control?), leave group at (100.0, 118.0, 700.0, 482.0)
+2027-01-01 12:23:01 +0000 windows of Beta are back, group at (100.0, 118.0, 700.0, 482.0)
+2027-01-01 12:23:05 +0000 mouseDown index=1 on=tab
+2027-01-01 12:23:05 +0000 finish dragging=false exact=true
+2027-01-01 12:23:05 +0000 click Beta
+2027-01-01 12:23:05 +0000 click Beta result: frontmost=true
+2027-01-01 12:23:08 +0000 Alpha is drawn at (18.0, 331.0, 307.0, 212.0) for now (Mission Control?), leave group at (100.0, 118.0, 700.0, 482.0)
+2027-01-01 12:23:10 +0000 windows of Beta are back, group at (100.0, 118.0, 700.0, 482.0)
+2027-01-01 12:23:14 +0000 mouseDown index=2 on=tab
+2027-01-01 12:23:14 +0000 finish dragging=false exact=true
+2027-01-01 12:23:14 +0000 click Gam
+2027-01-01 12:23:14 +0000 click Gam result: frontmost=true
+2027-01-01 12:23:17 +0000 Alpha is drawn at (18.0, 105.0, 307.0, 212.0) for now (Mission Control?), leave group at (100.0, 118.0, 700.0, 482.0)
+2027-01-01 12:23:19 +0000 windows of Gam are back, group at (100.0, 118.0, 700.0, 482.0)
+2027-01-01 12:23:23 +0000 mouseDown index=2 on=tab
+2027-01-01 12:23:23 +0000 finish dragging=false exact=true
+2027-01-01 12:23:23 +0000 click Gam
+2027-01-01 12:23:23 +0000 click Gam result: frontmost=true
+2027-01-01 12:23:26 +0000 Alpha is drawn at (18.0, 105.0, 307.0, 212.0) for now (Mission Control?), leave group at (100.0, 118.0, 700.0, 482.0)
+2027-01-01 12:23:28 +0000 windows of Gam are back, group at (100.0, 118.0, 700.0, 482.0)
+2027-01-01 12:23:32 +0000 mouseDown index=2 on=tab
+2027-01-01 12:23:32 +0000 finish dragging=false exact=true
+2027-01-01 12:23:32 +0000 click Gam
+2027-01-01 12:23:32 +0000 click Gam result: frontmost=true
+2027-01-01 12:23:35 +0000 Alpha is drawn at (18.0, 105.0, 307.0, 212.0) for now (Mission Control?), leave group at (100.0, 118.0, 700.0, 482.0)
+2027-01-01 12:23:37 +0000 windows of Gam are back, group at (100.0, 118.0, 700.0, 482.0)
+2027-01-01 12:23:41 +0000 mouseDown index=2 on=tab
+2027-01-01 12:23:41 +0000 finish dragging=false exact=true
+2027-01-01 12:23:41 +0000 click Gam
+2027-01-01 12:23:41 +0000 click Gam result: frontmost=true
+2027-01-01 12:23:44 +0000 Alpha is drawn at (18.0, 105.0, 307.0, 212.0) for now (Mission Control?), leave group at (100.0, 118.0, 700.0, 482.0)
+2027-01-01 12:23:46 +0000 windows of Gam are back, group at (100.0, 118.0, 700.0, 482.0)
+2027-01-01 12:23:50 +0000 mouseDown index=2 on=tab
+2027-01-01 12:23:50 +0000 finish dragging=false exact=true
+2027-01-01 12:23:50 +0000 click Gam
+2027-01-01 12:23:50 +0000 click Gam result: frontmost=true
+2027-01-01 12:23:53 +0000 Alpha is drawn at (18.0, 105.0, 307.0, 212.0) for now (Mission Control?), leave group at (100.0, 118.0, 700.0, 482.0)
+2027-01-01 12:23:55 +0000 windows of Gam are back, group at (100.0, 118.0, 700.0, 482.0)
+2027-01-01 12:23:59 +0000 mouseDown index=2 on=tab
+2027-01-01 12:23:59 +0000 finish dragging=false exact=true
+2027-01-01 12:23:59 +0000 click Gam
+2027-01-01 12:23:59 +0000 click Gam result: frontmost=true
+2027-01-01 12:24:01 +0000 group follows Gam (100.0, 118.0, 700.0, 482.0) -> (110.0, 124.0, 700.0, 482.0)
+2027-01-01 12:24:07 +0000 group follows Gam (170.0, 164.0, 700.0, 482.0) -> (170.0, 164.0, 617.0, 482.0)
+2027-01-01 12:24:12 +0000 screen frame=(0.0, 0.0, 1024.0, 768.0) visible=(0.0, 63.0, 1024.0, 674.0) safeTop=0.0 left=nil right=nil _HIHideMenuBar=Optional(0) menuBarOnScreen=Optional(true) autoHide=false
+2027-01-01 12:24:12 +0000 new window Omi stays alone: appHadWindows=false allowed=true autoJoin=false resizable=true currentGroupTabs=0 currentGroupOnThisDesktop=false justSwitchedDesktop=false
+2027-01-01 12:24:14 +0000 screen frame=(0.0, 0.0, 1024.0, 768.0) visible=(0.0, 60.0, 1024.0, 677.0) safeTop=0.0 left=nil right=nil _HIHideMenuBar=Optional(0) menuBarOnScreen=Optional(true) autoHide=false
+2027-01-01 12:24:15 +0000 no window under the tab bar of ["Omi"], hide the bar
